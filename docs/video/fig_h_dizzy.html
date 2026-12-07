@@ -1,0 +1,95 @@
+﻿<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>그림 H 어지러우면</title>
+<!-- S3-9: 어지러우면 헤드셋 살짝 올리기 → 손 들기 → 선생님이 도와줌. window.render(초), render_html.py로 영상화. #t=초 로 한 장 미리보기 -->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fbf7ef;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#2b2b3a}
+  svg{position:absolute;left:0;top:0}
+  #steps{position:absolute;left:1060px;top:260px;font-size:60px;font-weight:700;line-height:1.7}
+  #steps div{opacity:0}
+  #steps .n{display:inline-block;width:76px;height:76px;border-radius:50%;background:#3a7bd5;color:#fff;text-align:center;line-height:76px;font-size:44px;margin-right:24px;vertical-align:middle}
+  #bubble{position:absolute;left:720px;top:40px;padding:18px 34px;border-radius:30px;background:#fff;border:5px solid #3a7bd5;font-size:44px;font-weight:700;opacity:0}
+</style></head><body>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- 바닥 -->
+  <ellipse cx="560" cy="860" rx="420" ry="34" fill="#ece5d6"/>
+  <!-- 의자 -->
+  <rect x="410" y="330" width="240" height="270" rx="34" fill="#7a6a58"/>
+  <rect x="512" y="600" width="36" height="200" fill="#5b4f43"/>
+  <path d="M440 830 L530 790 L620 830" stroke="#5b4f43" stroke-width="22" fill="none" stroke-linecap="round"/>
+  <!-- 학생 -->
+  <g id="student">
+    <rect x="430" y="380" width="200" height="240" rx="60" fill="#ff9f43"/>
+    <!-- 왼팔 (내림) -->
+    <rect x="392" y="400" width="44" height="190" rx="22" fill="#ff9f43"/>
+    <!-- 오른팔: 어깨(612,410) 기준으로 돌려 듦 -->
+    <g id="arm"><rect x="602" y="400" width="44" height="190" rx="22" fill="#ff9f43"/><circle cx="624" cy="590" r="26" fill="#f6d1b1"/></g>
+    <circle cx="414" cy="590" r="26" fill="#f6d1b1"/>
+    <circle cx="530" cy="300" r="100" fill="#f6d1b1"/>
+    <path d="M432 280 Q440 190 530 190 Q620 190 628 280 Q600 230 530 232 Q460 230 432 280 Z" fill="#4a3426"/>
+    <!-- 어지러운 눈 (헤드셋 올린 뒤 보임) -->
+    <g id="eyes" fill="none" stroke="#2b2b3a" stroke-width="7" stroke-linecap="round">
+      <path d="M482 300 a14 14 0 1 1 14 14 a8 8 0 1 1 -8 -8"/>
+      <path d="M560 300 a14 14 0 1 1 14 14 a8 8 0 1 1 -8 -8"/>
+    </g>
+    <path d="M505 355 Q530 345 555 355" stroke="#2b2b3a" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <!-- 헤드셋 -->
+    <g id="hmd">
+      <rect x="420" y="290" width="220" height="26" rx="12" fill="#3a3a48"/>
+      <rect x="448" y="262" width="164" height="84" rx="34" fill="#f2f2f5" stroke="#3a3a48" stroke-width="8"/>
+      <rect x="470" y="282" width="120" height="40" rx="18" fill="#2b2b3a"/>
+    </g>
+    <!-- 어지러움 별 -->
+    <g id="dizzy" fill="#f5b041" font-size="54" font-weight="700">
+      <text x="360" y="230">✦</text><text x="660" y="170">✦</text><text x="500" y="120">✦</text>
+    </g>
+  </g>
+  <!-- 앉은 다리: 의자 앞에 무릎, 정강이는 바닥까지 -->
+  <rect x="372" y="585" width="316" height="44" rx="16" fill="#8b7a66"/>
+  <rect x="452" y="610" width="52" height="200" rx="24" fill="#3d4a66"/>
+  <rect x="556" y="610" width="52" height="200" rx="24" fill="#3d4a66"/>
+  <ellipse cx="470" cy="812" rx="40" ry="18" fill="#2b2b3a"/><ellipse cx="590" cy="812" rx="40" ry="18" fill="#2b2b3a"/>
+  <!-- 선생님 -->
+  <g id="teacher">
+    <rect x="800" y="600" width="50" height="230" rx="22" fill="#2f3a4f"/>
+    <rect x="870" y="600" width="50" height="230" rx="22" fill="#2f3a4f"/>
+    <rect x="780" y="350" width="160" height="270" rx="56" fill="#3a7bd5"/>
+    <rect x="745" y="370" width="46" height="200" rx="22" fill="#3a7bd5" transform="rotate(28 768 380)"/>
+    <circle cx="860" cy="270" r="88" fill="#f6d1b1"/>
+    <path d="M772 262 Q778 172 860 172 Q944 172 950 262 Q920 214 860 216 Q800 214 772 262 Z" fill="#2b2b3a"/>
+    <circle cx="830" cy="280" r="9" fill="#2b2b3a"/><circle cx="890" cy="280" r="9" fill="#2b2b3a"/>
+    <path d="M834 315 Q860 335 886 315" stroke="#2b2b3a" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
+<div id="bubble">괜찮아요?</div>
+<div id="steps">
+  <div id="s0"><span class="n">1</span>헤드셋 살짝 올리기</div>
+  <div id="s1"><span class="n">2</span>손 들기</div>
+  <div id="s2"><span class="n">3</span>선생님이 도와줘요</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => x * x * (3 - 2 * x);
+// 장면 시각 (대사 앞 0.25초 포함): 헤드셋 올리기 1.3~, 손 들기 2.8~, 선생님 5.2~
+const LIFT = 1.3, HAND = 2.8, TEACH = 5.2;
+window.render = t => {
+  const lift = ease(clamp((t - LIFT) / 0.6));
+  $("hmd").setAttribute("transform", `translate(0 ${-95 * lift}) rotate(${-6 * lift} 530 300)`);
+  $("eyes").style.opacity = lift;
+  const sway = (1 - clamp((t - TEACH) / 1.0)) * Math.sin(t * 3.2) * 4;
+  $("student").setAttribute("transform", `rotate(${sway} 530 600)`);
+  $("dizzy").setAttribute("transform", `translate(${6 * Math.sin(t * 5)} ${5 * Math.cos(t * 4)})`);
+  $("dizzy").style.opacity = 1 - clamp((t - TEACH - 0.6) / 0.6);
+  const hand = ease(clamp((t - HAND) / 0.5));
+  $("arm").setAttribute("transform", `rotate(${-160 * hand} 624 412)` + (hand >= 1 ? ` rotate(${6 * Math.sin((t - HAND) * 8)} 624 412)` : ""));
+  const tw = ease(clamp((t - TEACH) / 0.7));
+  $("teacher").setAttribute("transform", `translate(${260 * (1 - tw)} 0)`);
+  $("teacher").style.opacity = tw;
+  $("bubble").style.opacity = clamp((t - TEACH - 0.6) / 0.3);
+  $("s0").style.opacity = clamp((t - 0.3) / 0.3);
+  $("s1").style.opacity = clamp((t - HAND + 0.2) / 0.3);
+  $("s2").style.opacity = clamp((t - TEACH) / 0.3);
+};
+window.render(parseFloat((location.hash.match(/t=([\d.]+)/) || [0, 0])[1]));
+</script>
+</body></html>

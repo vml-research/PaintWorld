@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-10",
+  "characterId": 7,
+  "characterVersion": 2,
+  "scanItemId": "scan_d938e53c",
+  "placement": {"bone": "Head", "oldLocalY": 0.15, "verifiedLocalY": 0.45, "scale": 0.35},
+  "editorMeasurement": {
+    "headWorldY": 1.12068963,
+    "headScaleY": 1.57280314,
+    "bodyBoundsTopY": 1.57203555,
+    "previousScanBoundsTopY": 1.49423039,
+    "verifiedScanBoundsBottomY": 1.69083071,
+    "scanActive": true,
+    "rendererEnabled": true,
+    "layer": 8,
+    "shader": "Universal Render Pipeline/Simple Lit"
+  },
+  "userConfirmed": {
+    "questVisible": true,
+    "questColorNormal": true,
+    "questDirectionNormal": true,
+    "paintingAppBothScansAndThumbnailsVisible": true
+  },
+  "notVerified": ["separate PC over Tailscale", "10-20 concurrent players", "Quest 72fps performance"]
+}

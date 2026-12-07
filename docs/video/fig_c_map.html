@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>그림 C 월드 지도</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fbf7ef;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#2b2b3a}
+</style></head><body>
+<!-- 방향은 WorldLayout/WorldBuilder 기준(+z 북, +x 동). 거리는 정확한 비율이 아닌 안내용 -->
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <text x="960" y="90" text-anchor="middle" font-size="60" font-weight="700">광장에서 어느 쪽으로든 걸어가요</text>
+
+  <!-- 땅 -->
+  <rect x="330" y="140" width="1260" height="900" rx="60" fill="#cfe8b0"/>
+  <!-- 길 -->
+  <g stroke="#e6cf9e" stroke-width="44" stroke-linecap="round" fill="none">
+    <path d="M960 590 V300"/><path d="M960 590 H1300"/><path d="M960 590 V890"/><path d="M960 590 H620"/>
+    <path d="M1100 300 H1250"/>
+  </g>
+
+  <!-- 북: 정원 공원 -->
+  <g transform="translate(960,260)">
+    <rect x="-190" y="-90" width="380" height="170" rx="30" fill="#b6dc8a" stroke="#6aa84f" stroke-width="5"/>
+    <circle cx="0" cy="-10" r="40" fill="#8fd3f4" stroke="#fff" stroke-width="6"/>
+    <circle cx="-120" cy="-20" r="26" fill="#6aa84f"/><circle cx="120" cy="-20" r="26" fill="#6aa84f"/>
+    <text x="0" y="60" text-anchor="middle" font-size="36" font-weight="700">정원 공원 · 분수</text>
+  </g>
+  <!-- 북동: 호수 -->
+  <g transform="translate(1370,290)">
+    <ellipse cx="0" cy="0" rx="160" ry="100" fill="#7ec8ec" stroke="#fff" stroke-width="6"/>
+    <rect x="-12" y="-110" width="24" height="220" fill="#a1785a"/>
+    <text x="0" y="150" text-anchor="middle" font-size="36" font-weight="700">호수 · 다리</text>
+  </g>
+  <!-- 동: 마을 -->
+  <g transform="translate(1380,600)">
+    <rect x="-150" y="-110" width="300" height="200" rx="30" fill="#efdcb8" stroke="#c49a5a" stroke-width="5"/>
+    <path d="M-100 -10 l40 -40 l40 40z M-20 -10 l40 -40 l40 40z M60 -10 l40 -40 l40 40z" fill="#c0503e"/>
+    <rect x="-90" y="-10" width="60" height="40" fill="#fff6e6"/><rect x="-10" y="-10" width="60" height="40" fill="#fff6e6"/><rect x="70" y="-10" width="60" height="40" fill="#fff6e6"/>
+    <text x="0" y="70" text-anchor="middle" font-size="36" font-weight="700">마을</text>
+  </g>
+  <!-- 남: 전시관 -->
+  <g transform="translate(960,910)">
+    <rect x="-170" y="-80" width="340" height="150" rx="30" fill="#e8e1f5" stroke="#8a6cff" stroke-width="5"/>
+    <g fill="#8a6cff"><circle cx="-100" cy="-25" r="16"/><circle cx="-50" cy="-25" r="16"/><circle cx="0" cy="-25" r="16"/><circle cx="50" cy="-25" r="16"/><circle cx="100" cy="-25" r="16"/></g>
+    <text x="0" y="40" text-anchor="middle" font-size="36" font-weight="700">캐릭터 전시관</text>
+  </g>
+  <!-- 서: 경기장 문 -->
+  <g transform="translate(540,590)">
+    <path d="M-70 90 V-20 a70 70 0 0 1 140 0 V90" fill="none" stroke="#8b5a2b" stroke-width="20"/>
+    <path d="M-55 90 V-20 a55 55 0 0 1 110 0 V90z" fill="#ff7eb6" opacity="0.75"/>
+    <text x="0" y="150" text-anchor="middle" font-size="36" font-weight="700">물감 경기장 문</text>
+  </g>
+  <!-- 가운데: 광장 -->
+  <g transform="translate(960,590)">
+    <circle cx="0" cy="0" r="165" fill="#f3e2bd" stroke="#c49a5a" stroke-width="6"/>
+    <rect x="-40" y="-110" width="80" height="110" rx="10" fill="#d8eefc" stroke="#7a8aa0" stroke-width="5"/>
+    <text x="0" y="50" text-anchor="middle" font-size="44" font-weight="700">광장</text>
+    <text x="0" y="95" text-anchor="middle" font-size="26" fill="#6b6b80">시작 · 거울</text>
+  </g>
+
+  <!-- 나침반 -->
+  <g transform="translate(1720,220)">
+    <circle r="62" fill="#fff" stroke="#5a5a72" stroke-width="4"/>
+    <path d="M0 -48 L16 8 L0 0 L-16 8z" fill="#d32f2f"/>
+    <text y="50" text-anchor="middle" font-size="34" font-weight="700">북</text>
+  </g>
+</svg>
+<script>
+  // 영상용: fig_c_map.html#village | #fountain | #lake | #gallery → 그 장소에 빨간 고리, 제목 없음 (S3-5 미니맵)
+  const spot = {village:[1380,600,175], fountain:[960,255,160], lake:[1370,300,175], gallery:[960,905,150]}[location.hash.slice(1)];
+  if (spot) {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", spot[0]); c.setAttribute("cy", spot[1]); c.setAttribute("r", spot[2]);
+    c.setAttribute("fill", "none"); c.setAttribute("stroke", "#e53935"); c.setAttribute("stroke-width", 16);
+    document.querySelector("svg").appendChild(c);
+    document.querySelector("svg > text").remove(); // 미니맵으로 잘라 쓰므로 제목은 뺀다
+  }
+</script>
+</body></html>

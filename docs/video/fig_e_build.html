@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>그림 E 빌드</title>
+<!-- S1-7: 반복 → 개발자 모드 → USB 사진 → 빌드·설치 터미널. window.render(초)로 그림, render_html.py로 영상화. #t=초 로 한 장면 미리보기 -->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fbf7ef;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#2b2b3a}
+  .scene{position:absolute;inset:0;opacity:0}
+  svg{display:block}
+  /* 반복 */
+  .node circle{fill:#fff;stroke:#c9c3b6;stroke-width:6;transition:none}
+  .node.on circle{fill:#e3eefc;stroke:#3a7bd5;stroke-width:10}
+  .node text{font-size:54px;font-weight:700;text-anchor:middle;fill:#6b6b80}
+  .node.on text{fill:#2b2b3a}
+  /* 휴대폰 */
+  #phone{position:absolute;left:300px;top:30px;transform:scale(.9);transform-origin:50% 0;width:460px;height:880px;border-radius:64px;background:#2b2b3a;padding:22px;box-sizing:border-box}
+  #screen{width:100%;height:100%;border-radius:44px;background:#f3f5f9;overflow:hidden;position:relative}
+  #screen .bar{height:120px;background:#fff;display:flex;align-items:flex-end;padding:0 28px 22px;box-sizing:border-box;font-size:34px;font-weight:700;border-bottom:2px solid #e3e6ec}
+  #screen .row{display:flex;align-items:center;justify-content:space-between;height:104px;margin:0 20px;padding:0 20px;background:#fff;border-bottom:2px solid #eef0f4;font-size:30px}
+  #screen .row:first-of-type{margin-top:28px;border-radius:18px 18px 0 0}
+  #screen .row.last{border-radius:0 0 18px 18px;border-bottom:0}
+  #screen .row.dev{font-weight:700}
+  .muted{color:#8a8fa0;font-size:26px}
+  #toggle{width:96px;height:56px;border-radius:28px;background:#c9ccd4;position:relative}
+  #knob{position:absolute;top:6px;left:6px;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0003}
+  #tap{position:absolute;width:90px;height:90px;border-radius:50%;background:#3a7bd5;opacity:0;pointer-events:none}
+  #devtext{position:absolute;left:880px;top:250px;font-size:60px;font-weight:700;line-height:1.5}
+  #devtext .step{display:block;opacity:.25}
+  #devtext .step.on{opacity:1}
+  #devtext .arrow{color:#3a7bd5}
+  /* USB 사진 */
+  #photo{position:absolute;left:0;top:-162px;width:1920px;height:1405px;transform-origin:1171px 522px}
+  #photo img{width:100%;height:100%;display:block}
+  #ring{position:absolute;left:1171px;top:522px;width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;border:12px solid #ff3b3b;box-sizing:border-box;box-shadow:0 0 0 6px #fff8,0 0 30px #ff3b3b}
+  #caption{position:absolute;left:90px;top:80px;padding:26px 44px;border-radius:24px;background:#000b;color:#fff;font-size:64px;font-weight:700}
+  #caption b{color:#ff6b6b}
+  /* 터미널 */
+  #term{position:absolute;left:150px;top:40px;width:1620px;height:790px;border-radius:18px;background:#0c1021;box-shadow:0 20px 60px #0004;overflow:hidden}
+  #term .title{height:56px;background:#e8e8ec;display:flex;align-items:center;padding-left:26px;font-size:24px;color:#333}
+  #lines{padding:24px 40px;font-family:Consolas,"Malgun Gothic",monospace;font-size:31px;line-height:1.42;color:#e6e6e6;white-space:pre}
+  .p{color:#ffd866}.ok{color:#5fd38d}.dim{color:#9aa3b5}.cur{background:#e6e6e6;color:#0c1021}
+</style></head><body>
+
+<div class="scene" id="sLoop">
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#9a94a6"/></marker></defs>
+    <g fill="none" stroke="#9a94a6" stroke-width="8" marker-end="url(#ah)">
+      <path d="M1065 250 A300 300 0 0 1 1215 560"/>
+      <path d="M1110 760 A300 300 0 0 1 810 760"/>
+      <path d="M705 560 A300 300 0 0 1 855 250"/>
+    </g>
+    <circle id="dot" r="20" fill="#3a7bd5"/>
+    <g class="node" id="n0" transform="translate(960,200)"><circle r="130"/><text y="18">만들기</text></g>
+    <g class="node" id="n1" transform="translate(1220,680)"><circle r="130"/><text y="18">테스트</text></g>
+    <g class="node" id="n2" transform="translate(700,680)"><circle r="130"/><text y="18">고치기</text></g>
+    <text x="960" y="545" text-anchor="middle" font-size="48" font-weight="700" fill="#3a7bd5">계속 반복!</text>
+  </svg>
+</div>
+
+<div class="scene" id="sDev">
+  <div id="phone"><div id="screen">
+    <div class="bar">‹&nbsp;&nbsp;헤드셋 설정</div>
+    <div class="row"><span>헤드셋</span><span class="muted">연결됨</span></div>
+    <div class="row"><span>Wi-Fi</span><span class="muted">행사용 공유기</span></div>
+    <div class="row dev last"><span>개발자 모드</span><span id="toggle"><span id="knob"></span></span></div>
+    <div id="tap"></div>
+  </div></div>
+  <div id="devtext">
+    <span class="step" id="d0">휴대폰 앱</span>
+    <span class="step" id="d1"><span class="arrow">→</span> 헤드셋 설정</span>
+    <span class="step" id="d2"><span class="arrow">→</span> 개발자 모드 <span style="color:#3a7bd5">켜기</span></span>
+  </div>
+</div>
+
+<div class="scene" id="sUsb" style="background:#000">
+  <div id="photo"><img src="../../Builds/Video/shots/S1-7_Quest.jpg"><div id="ring"></div></div>
+  <div id="caption"><b>USB</b>를 연결하고 빌드합니다</div>
+</div>
+
+<div class="scene" id="sTerm">
+  <div id="term"><div class="title">Windows PowerShell</div><div id="lines"></div></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => x * x * (3 - 2 * x);
+// [시작, 끝] 장면 시각 (조립 시 대사 앞 0.25초 포함). 0.3초 겹쳐 페이드
+const SCENES = [["sLoop", 0, 5.3], ["sDev", 5.3, 9.4], ["sUsb", 9.4, 12.9], ["sTerm", 12.9, 99]];
+const FADE = 0.3;
+
+const SERIALS = ["2G0YC5ZG8X01AB", "2G0YC5ZG8X02CD", "2G0YC5ZG8X03EF", "2G0YC5ZG8X04GH"];
+const CMD1 = "Unity -batchmode -quit -executeMethod BuildScript.BuildQuest";
+const CMD2 = ".\\tools\\deploy.ps1";
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function typed(cmd, t, a, b) { return cmd.slice(0, Math.round(cmd.length * clamp((t - a) / (b - a)))); }
+
+function term(t) {
+  const L = [];
+  const prompt = '<span class="p">PS D:\\PaintWorld&gt;</span> ';
+  const c1 = typed(CMD1, t, 13.1, 14.2);
+  L.push(prompt + esc(c1) + (t < 14.3 ? '<span class="cur"> </span>' : ""));
+  if (t >= 14.35) L.push('<span class="dim">[BuildScript] 릴리스 키로 서명: ../Keystore/jobexperience.keystore</span>');
+  if (t >= 14.45) {
+    const k = clamp((t - 14.45) / 0.8), n = 24, f = Math.round(n * k);
+    L.push(`빌드 중 [${"█".repeat(f)}${"░".repeat(n - f)}] ${Math.round(100 * k)}%`);
+  }
+  if (t >= 15.3) L.push('<span class="ok">[BuildScript] 빌드 성공: Builds/Quest/app.apk (98 MB)</span>');
+  if (t >= 15.4) L.push(prompt + esc(typed(CMD2, t, 15.45, 15.85)) + (t >= 15.4 && t < 15.95 ? '<span class="cur"> </span>' : ""));
+  if (t >= 16.0) L.push(`대상 기기 ${SERIALS.length}대: ${SERIALS.slice(0, 2).join(", ")}, …`);
+  if (t >= 16.15) L.push("", "===== 배포 결과 =====");
+  SERIALS.forEach((s, i) => { if (t >= 16.3 + 0.15 * i) L.push(`<span class="ok">${s.padEnd(24)} 성공</span>`); });
+  if (t >= 17.0) L.push(`성공 ${SERIALS.length} / 전체 ${SERIALS.length}`);
+  if (t >= 17.1) L.push(prompt + (Math.floor(t * 2) % 2 ? '<span class="cur"> </span>' : ""));
+  $("lines").innerHTML = L.join("\n");
+}
+
+window.render = t => {
+  for (const [id, a, b] of SCENES) {
+    const o = Math.min(a === 0 ? 1 : clamp((t - a + FADE) / FADE), clamp((b - t) / FADE));
+    $(id).style.opacity = o;
+  }
+  // 반복: 만들고(0.25~) 테스트하고(1.1~) 고치는 걸(2.2~) 그 뒤 빠르게 돎
+  const loopT = t < 3.3 ? (t < 1.1 ? 0 : t < 2.2 ? 1 : 2) : Math.floor((t - 3.3) / 0.55) % 3;
+  for (let i = 0; i < 3; i++) $("n" + i).classList.toggle("on", i === loopT && t > 0.2);
+  const ang = -Math.PI / 2 + 2 * Math.PI * (t < 3.3 ? t / 3.3 : 1 + (t - 3.3) / 1.65);
+  $("dot").setAttribute("cx", 960 + 300 * Math.cos(ang) * 1.0); $("dot").setAttribute("cy", 520 + 300 * Math.sin(ang));
+  // 개발자 모드: 단계 글자 차례로, 7.9초에 탭 → 켜짐
+  const td = t - 5.3;
+  $("d0").classList.toggle("on", td > 0.2); $("d1").classList.toggle("on", td > 1.0); $("d2").classList.toggle("on", td > 1.9);
+  const on = clamp((t - 7.9) / 0.2);
+  $("knob").style.left = (6 + 40 * ease(on)) + "px";
+  $("toggle").style.background = on > 0.5 ? "#3a7bd5" : "#c9ccd4";
+  const tg = $("toggle").getBoundingClientRect(), sc = $("screen").getBoundingClientRect();
+  const tp = clamp((t - 7.7) / 0.6);
+  Object.assign($("tap").style, { left: ((tg.left - sc.left + tg.width / 2) / 0.9 - 45) + "px", top: ((tg.top - sc.top + tg.height / 2) / 0.9 - 45) + "px",
+    opacity: tp > 0 && tp < 1 ? 0.35 * (1 - tp) : 0, transform: `scale(${0.6 + tp})` });
+  // USB: 포트 쪽으로 천천히 확대, 고리 깜빡임
+  const tu = clamp((t - 9.1) / 3.8);
+  $("photo").style.transform = `scale(${1 + 0.35 * ease(tu)})`;
+  $("ring").style.transform = `scale(${(1 + 0.08 * Math.sin(t * 7)) / (1 + 0.35 * ease(tu)) * 1.15})`;
+  $("caption").style.opacity = clamp((t - 9.6) / 0.3);
+  term(t);
+};
+window.render(parseFloat((location.hash.match(/t=([\d.]+)/) || [0, 0])[1]));
+</script>
+</body></html>

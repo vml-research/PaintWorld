@@ -1,0 +1,137 @@
+{
+  "source": "D:\\ScanLab\\in\\test_5_A.jpg",
+  "submittedAt": "2026-11-10T06:43:18.595591+00:00",
+  "jobId": "3b3165b9c42d",
+  "events": [
+    {
+      "elapsedSeconds": 0.03,
+      "status": "generating",
+      "progress": {
+        "done": 0,
+        "total": 3
+      }
+    },
+    {
+      "elapsedSeconds": 115.09,
+      "status": "generating",
+      "progress": {
+        "done": 1,
+        "total": 3
+      }
+    },
+    {
+      "elapsedSeconds": 265.18,
+      "status": "generating",
+      "progress": {
+        "done": 2,
+        "total": 3
+      }
+    },
+    {
+      "elapsedSeconds": 400.24,
+      "status": "converting",
+      "progress": {
+        "done": 3,
+        "total": 3
+      }
+    },
+    {
+      "elapsedSeconds": 410.26,
+      "status": "choose",
+      "progress": {
+        "done": 3,
+        "total": 3
+      }
+    }
+  ],
+  "elapsedToCandidatesSeconds": 410.26,
+  "job": {
+    "jobId": "3b3165b9c42d",
+    "name": "실물 토끼",
+    "sourceName": "test_5_A.jpg",
+    "status": "choose",
+    "itemId": null,
+    "file": null,
+    "error": null,
+    "createdAt": "2026-11-10T06:43:18+00:00",
+    "kind": "photo",
+    "progress": {
+      "done": 3,
+      "total": 3
+    },
+    "candidates": [
+      {
+        "index": 0,
+        "thumb": "/api/scans/jobs/3b3165b9c42d/candidates/0.png",
+        "triangles": 1410,
+        "ok": true,
+        "error": null
+      },
+      {
+        "index": 1,
+        "thumb": "/api/scans/jobs/3b3165b9c42d/candidates/1.png",
+        "triangles": 1274,
+        "ok": true,
+        "error": null
+      },
+      {
+        "index": 2,
+        "thumb": "/api/scans/jobs/3b3165b9c42d/candidates/2.png",
+        "triangles": 1498,
+        "ok": true,
+        "error": null
+      }
+    ]
+  },
+  "selectedIndex": 0,
+  "registered": {
+    "itemId": "scan_d938e53c",
+    "source": "scan",
+    "file": "scans/d938e53c.glb",
+    "thumb": "scans/d938e53c.png",
+    "createdAt": "2026-11-10T06:54:00+00:00",
+    "name": "실물 토끼",
+    "sourceName": "test_5_A.jpg",
+    "triangles": 1410,
+    "bytes": 60456,
+    "textureSize": [
+      512,
+      512
+    ],
+    "dimensions": [
+      0.4741,
+      0.5,
+      0.3066
+    ],
+    "cleaning": {
+      "removedIslands": 1,
+      "floorRemoved": false,
+      "holesFilled": 6
+    },
+    "seed": 1946821345
+  },
+  "inspection": {
+    "bytes": 60456,
+    "triangles": 1410,
+    "images": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bounds_min": [
+      -0.23704229295253754,
+      -0.2499999850988388,
+      -0.15328733623027802
+    ],
+    "bounds_max": [
+      0.23704229295253754,
+      0.2499999850988388,
+      0.15328733623027802
+    ],
+    "problems": []
+  },
+  "duplicateChoiceStatus": 409,
+  "workerUnauthorizedStatus": 401,
+  "workFolderRemoved": true
+}

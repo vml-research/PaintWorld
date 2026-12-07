@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>그림 A 시스템 구조</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fbf7ef;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#2b2b3a}
+  svg{display:block}
+</style></head><body>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a5a72"/></marker>
+  </defs>
+  <text x="960" y="120" text-anchor="middle" font-size="64" font-weight="700">그림을 보내면, 헤드셋이 받아서 입혀요</text>
+
+  <!-- 색칠 PC -->
+  <g transform="translate(150,300)">
+    <rect x="0" y="0" width="380" height="250" rx="24" fill="#fff" stroke="#e0a43a" stroke-width="6"/>
+    <rect x="30" y="30" width="320" height="190" rx="12" fill="#ffe7bf"/>
+    <circle cx="190" cy="105" r="42" fill="#ff8a5c"/><rect x="152" y="140" width="76" height="62" rx="20" fill="#5cb8ff"/>
+    <rect x="160" y="250" width="60" height="40" fill="#c9c2b4"/><rect x="100" y="290" width="180" height="18" rx="9" fill="#c9c2b4"/>
+    <text x="190" y="370" text-anchor="middle" font-size="46" font-weight="700">색칠 컴퓨터</text>
+    <text x="190" y="420" text-anchor="middle" font-size="34" fill="#6b6b80">캐릭터 칠하기</text>
+  </g>
+
+  <!-- 스캔 폰 -->
+  <g transform="translate(250,800)">
+    <rect x="0" y="0" width="110" height="190" rx="20" fill="#fff" stroke="#8a6cff" stroke-width="6"/>
+    <circle cx="55" cy="90" r="30" fill="#d9cfff"/><circle cx="55" cy="90" r="14" fill="#8a6cff"/>
+    <text x="150" y="85" font-size="40" font-weight="700">휴대폰 사진</text>
+    <text x="150" y="135" font-size="32" fill="#6b6b80">물건 → 3D 장식</text>
+  </g>
+
+  <!-- 서버 -->
+  <g transform="translate(800,330)">
+    <rect x="0" y="0" width="320" height="340" rx="28" fill="#fff" stroke="#3aa877" stroke-width="6"/>
+    <rect x="40" y="40" width="240" height="60" rx="12" fill="#d6f3e5"/><circle cx="240" cy="70" r="12" fill="#3aa877"/>
+    <rect x="40" y="120" width="240" height="60" rx="12" fill="#d6f3e5"/><circle cx="240" cy="150" r="12" fill="#3aa877"/>
+    <rect x="40" y="200" width="240" height="60" rx="12" fill="#d6f3e5"/><circle cx="240" cy="230" r="12" fill="#3aa877"/>
+    <text x="160" y="410" text-anchor="middle" font-size="46" font-weight="700">서버 컴퓨터</text>
+    <text x="160" y="460" text-anchor="middle" font-size="34" fill="#6b6b80">캐릭터 보관</text>
+  </g>
+
+  <!-- 헤드셋 3대 -->
+  <g font-size="34">
+    <g transform="translate(1450,230)"><rect width="260" height="130" rx="60" fill="#fff" stroke="#3a7bd5" stroke-width="6"/><circle cx="85" cy="65" r="30" fill="#cfe1fb"/><circle cx="175" cy="65" r="30" fill="#cfe1fb"/></g>
+    <g transform="translate(1450,450)"><rect width="260" height="130" rx="60" fill="#fff" stroke="#3a7bd5" stroke-width="6"/><circle cx="85" cy="65" r="30" fill="#cfe1fb"/><circle cx="175" cy="65" r="30" fill="#cfe1fb"/></g>
+    <g transform="translate(1450,670)"><rect width="260" height="130" rx="60" fill="#fff" stroke="#3a7bd5" stroke-width="6"/><circle cx="85" cy="65" r="30" fill="#cfe1fb"/><circle cx="175" cy="65" r="30" fill="#cfe1fb"/></g>
+    <text x="1580" y="880" text-anchor="middle" font-size="46" font-weight="700">헤드셋</text>
+    <text x="1580" y="930" text-anchor="middle" fill="#6b6b80">모두 같은 세계에</text>
+  </g>
+
+  <!-- 화살표 -->
+  <g stroke="#5a5a72" stroke-width="8" fill="none" marker-end="url(#ar)">
+    <path d="M540 425 H780"/>
+    <path d="M370 820 C560 800 660 700 790 655"/>
+    <path d="M1130 440 L1430 300"/>
+    <path d="M1130 500 H1430"/>
+    <path d="M1130 560 L1430 720"/>
+  </g>
+  <text x="660" y="395" text-anchor="middle" font-size="34" font-weight="700" fill="#b9771a">보내기</text>
+  <text x="1240" y="300" text-anchor="middle" font-size="34" font-weight="700" fill="#2c64b5">받아서 입히기</text>
+</svg>
+</body></html>

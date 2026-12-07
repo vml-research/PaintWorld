@@ -1,0 +1,24 @@
+{
+  "id": 7,
+  "name": "토끼검증",
+  "texture": "7.png",
+  "accessories": [
+    {
+      "itemId": "scan_d938e53c",
+      "source": "scan",
+      "file": "scans/d938e53c.glb",
+      "bone": "Head",
+      "pos": [
+        0,
+        0.45,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "scale": 0.35
+    }
+  ]
+}

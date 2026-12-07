@@ -1,0 +1,404 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using JobExperienceWorld.Character;
+using JobExperienceWorld.Config;
+using JobExperienceWorld.DebugTools;
+using JobExperienceWorld.Network;
+using JobExperienceWorld.World;
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.InputSystem;
+using UnityEngine.Networking;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace JobExperienceWorld.Player
+{
+    /// <summary>
+    /// 손 카메라 (광장 구역에서만, 이 기기에서만 — 네트워크 없음).
+    /// VR: 주로 쓰는 손 A/X 꺼내기·넣기, 그 손 트리거 찰칵, 그립 셀카 전환. 데스크톱: P 꺼내기, 왼쪽 클릭 찰칵, V 셀카.
+    /// 카메라 뒷면 화면에 미리보기(두 프레임에 한 번), 찰칵하면 1280×960 JPG를 캐릭터 서버 POST /api/photos로 보낸다.
+    /// 내 아바타는 평소 내 눈에 숨겨져 있어서, 사진 카메라가 그리는 동안만 보이게 하고 눈에 붙은 것(비네트·페이드)은 가린다.
+    /// </summary>
+    public class PhotoCamera : MonoBehaviour
+    {
+        [SerializeField] private Material _bodyMaterial;
+        [SerializeField] private Material _lensMaterial;
+        [Tooltip("URP Unlit. 실행 중 인스턴스를 만들어 미리보기 텍스처를 넣는다")]
+        [SerializeField] private Material _screenMaterial;
+
+        private const int PreviewWidth = 320, PreviewHeight = 240, PhotoWidth = 1280, PhotoHeight = 960, JpgQuality = 85, MaxPending = 10;
+        private const float FreezeTime = 0.8f, FlashTime = 0.08f, RetryInterval = 10f, TriggerPress = 0.55f;
+        private static readonly Vector3 HoldPosition = new Vector3(0f, 0.04f, 0.07f);
+        private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+
+        public static PhotoCamera Local { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Local = null;
+
+        /// <summary>카메라를 꺼내 들고 있는가 (다른 입력과 겹치지 않게 확인용)</summary>
+        public bool IsOut => _out;
+
+        private OVRCameraRig _rig;
+        private GameObject _model;
+        private Camera _camera;
+        private Material _screen;
+        private RenderTexture _preview, _photo, _photoResolved;
+        private TextMesh _status;
+        private AudioSource _audio;
+        private AudioClip _shutterClip;
+        private bool _out, _selfie, _capturing, _shooting, _triggerWas, _gripWas;
+        private float _freezeUntil, _flashUntil, _statusUntil, _nextRetry, _hapticUntil;
+        private readonly Queue<byte[]> _pending = new Queue<byte[]>();
+        private UnityWebRequest _upload;
+        private byte[] _uploading;
+        private CharacterAppearance _avatar;
+        private readonly List<Renderer> _eyeRenderers = new List<Renderer>();
+        private readonly List<Renderer> _hiddenEye = new List<Renderer>();
+
+        private bool Desktop => PlayerLocomotion.Local != null && PlayerLocomotion.Local.IsDesktopMode;
+
+        private void Awake()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                enabled = false; // 헤드리스 서버
+                return;
+            }
+
+            Local = this;
+            _rig = GetComponent<OVRCameraRig>();
+        }
+
+        private void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
+            RenderPipelineManager.endCameraRendering += OnEndCamera;
+        }
+
+        private void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
+            RenderPipelineManager.endCameraRendering -= OnEndCamera;
+            PutAway();
+        }
+
+        private void OnDestroy()
+        {
+            if (Local == this) Local = null;
+            _upload?.Dispose();
+            if (_model != null) Destroy(_model);
+            if (_screen != null) Destroy(_screen);
+            foreach (var rt in new[] { _preview, _photo, _photoResolved })
+            {
+                if (rt != null) Destroy(rt);
+            }
+
+            if (_shutterClip != null) Destroy(_shutterClip);
+        }
+
+        private void Update()
+        {
+            UpdateUpload();
+            var allowed = _rig != null && NetworkPlayer.Local != null && (WorldZones.Instance == null || WorldZones.Instance.Current == 0);
+            if (!allowed)
+            {
+                PutAway();
+                return;
+            }
+
+            var desktop = Desktop;
+            var keyboard = Keyboard.current;
+            if (desktop ? keyboard != null && keyboard.pKey.wasPressedThisFrame : OVRInput.GetDown(ControlSettings.SpecialButton))
+            {
+                if (_out) PutAway();
+                else TakeOut();
+            }
+
+            if (!_out) return;
+
+            AttachToHand(desktop);
+            var trigger = desktop ? Mouse.current != null && Mouse.current.leftButton.isPressed : OVRInput.Get(ControlSettings.FireTrigger) > TriggerPress;
+            var grip = desktop ? keyboard != null && keyboard.vKey.isPressed : OVRInput.Get(ControlSettings.MainGrip) > TriggerPress;
+            if (trigger && !_triggerWas && !_capturing) StartCoroutine(Shoot());
+            if (grip && !_gripWas) SetSelfie(!_selfie);
+            _triggerWas = trigger;
+            _gripWas = grip;
+
+            // 미리보기는 두 프레임에 한 번, 찍은 직후엔 잠깐 멈춘 화면
+            if (!_shooting) _camera.enabled = Time.time >= _freezeUntil && (Time.frameCount & 1) == 0;
+            _screen.SetTexture(BaseMapId, Time.time < _flashUntil ? Texture2D.whiteTexture : _preview);
+            if (_statusUntil > 0f && Time.time > _statusUntil)
+            {
+                _statusUntil = 0f;
+                _status.text = Hint();
+            }
+
+            if (_hapticUntil > 0f && Time.time > _hapticUntil && !desktop)
+            {
+                _hapticUntil = 0f;
+                OVRInput.SetControllerVibration(0f, 0f, ControlSettings.MainController);
+            }
+        }
+
+        private string Hint() => Desktop ? "클릭 찰칵 · V 셀카 · P 넣기" : "트리거 찰칵 · 그립 셀카 · A 넣기";
+
+        private void TakeOut()
+        {
+            if (_model == null) Build();
+            _out = true;
+            _triggerWas = _gripWas = true; // 꺼낸 순간 이미 눌린 트리거로 찍히지 않게
+            _avatar = NetworkPlayer.Local.GetComponentInChildren<CharacterAppearance>(true);
+            _eyeRenderers.Clear();
+            _rig.centerEyeAnchor.GetComponentsInChildren(true, _eyeRenderers);
+            _eyeRenderers.RemoveAll(r => r.transform.IsChildOf(_model.transform));
+            _status.text = Hint();
+            _statusUntil = 0f;
+            _model.SetActive(true);
+            SetSelfie(false);
+        }
+
+        private void PutAway()
+        {
+            if (!_out) return;
+            _out = false;
+            _shooting = false;
+            if (_model != null) _model.SetActive(false);
+            if (_hapticUntil > 0f && !Desktop) OVRInput.SetControllerVibration(0f, 0f, ControlSettings.MainController);
+            _hapticUntil = 0f;
+        }
+
+        private void AttachToHand(bool desktop)
+        {
+            var anchor = desktop ? _rig.centerEyeAnchor : ControlSettings.MainHandAnchor(_rig);
+            if (_model.transform.parent != anchor) _model.transform.SetParent(anchor, false);
+            _model.transform.localPosition = desktop ? NetworkPlayer.DesktopRightHand + new Vector3(0f, 0.05f, 0.05f) : HoldPosition;
+            _model.transform.localRotation = Quaternion.identity;
+        }
+
+        private void SetSelfie(bool selfie)
+        {
+            _selfie = selfie;
+            // 앞면 렌즈(+z) ↔ 화면 쪽 렌즈(−z, 화면 위). 셀카 미리보기는 거울처럼 좌우를 뒤집어 보여 준다 (저장 사진은 그대로).
+            _camera.transform.localPosition = selfie ? new Vector3(0f, 0.032f, -0.02f) : new Vector3(0.035f, 0.012f, 0.03f);
+            _camera.transform.localRotation = selfie ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+            _camera.fieldOfView = selfie ? 75f : 55f; // 셀카는 팔 길이에서 찍으니 넓게
+            _screen.SetTextureScale(BaseMapId, new Vector2(selfie ? -1f : 1f, 1f));
+            _screen.SetTextureOffset(BaseMapId, new Vector2(selfie ? 1f : 0f, 0f));
+        }
+
+        // ───────────── 찍기 ─────────────
+
+        private IEnumerator Shoot()
+        {
+            _capturing = _shooting = true;
+            _camera.targetTexture = _photo;
+            _camera.enabled = true;
+            yield return new WaitForEndOfFrame();
+            _camera.enabled = false;
+            _camera.targetTexture = _preview;
+            _shooting = false;
+            if (!_out)
+            {
+                _capturing = false;
+                yield break;
+            }
+
+            _freezeUntil = Time.time + FreezeTime;
+            _flashUntil = Time.time + FlashTime;
+            Graphics.Blit(_photo, _photoResolved); // MSAA 풀기 (AsyncGPUReadback은 MSAA 텍스처를 못 읽는다)
+            Graphics.Blit(_photoResolved, _preview); // 화면에 찍힌 사진을 잠깐 보여 준다
+            _audio.PlayOneShot(_shutterClip);
+            if (!Desktop)
+            {
+                OVRInput.SetControllerVibration(0.5f, 0.6f, ControlSettings.MainController);
+                _hapticUntil = Time.time + 0.08f;
+            }
+
+            var request = AsyncGPUReadback.Request(_photoResolved, 0, TextureFormat.RGBA32);
+            yield return new WaitUntil(() => request.done);
+            if (request.hasError)
+            {
+                _capturing = false;
+                Debug.LogWarning("[PhotoCamera] 사진 읽기 실패 (AsyncGPUReadback)");
+                yield break;
+            }
+
+            var pixels = request.GetData<byte>().ToArray();
+            // sRGB 텍스처 바이트를 그대로 JPG에 쓴다 (UNorm으로 넘겨 다시 변환하지 않게)
+            var encode = Task.Run(() => ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8A8_UNorm, PhotoWidth, PhotoHeight, 0, JpgQuality));
+            yield return new WaitUntil(() => encode.IsCompleted);
+            _capturing = false;
+            if (encode.IsFaulted)
+            {
+                Debug.LogWarning($"[PhotoCamera] JPG 만들기 실패: {encode.Exception?.GetBaseException().Message}");
+                yield break;
+            }
+
+            if (_pending.Count >= MaxPending)
+            {
+                _pending.Dequeue();
+                Debug.LogWarning("[PhotoCamera] 못 보낸 사진이 많아 가장 오래된 사진을 버렸습니다.");
+            }
+
+            _pending.Enqueue(encode.Result);
+            _nextRetry = 0f;
+            ShowStatus("찰칵! 보내는 중…");
+        }
+
+        private void ShowStatus(string text)
+        {
+            if (_status == null) return;
+            _status.text = text;
+            _statusUntil = Time.time + 2.5f;
+        }
+
+        // ───────────── 보내기 ─────────────
+
+        private void UpdateUpload()
+        {
+            if (_upload != null)
+            {
+                if (!_upload.isDone) return;
+                var ok = _upload.result == UnityWebRequest.Result.Success;
+                if (ok)
+                {
+                    ShowStatus("사진을 보냈어요 ✓");
+                }
+                else
+                {
+                    Debug.LogWarning($"[PhotoCamera] 사진 업로드 실패 ({_upload.responseCode} {_upload.error}), {RetryInterval:0}초 뒤 다시 보냄");
+                    _pending.Enqueue(_uploading);
+                    _nextRetry = Time.time + RetryInterval;
+                    ShowStatus("서버에 못 보냄 · 다시 보내는 중");
+                }
+
+                _upload.Dispose();
+                _upload = null;
+                _uploading = null;
+            }
+
+            if (_pending.Count == 0 || Time.time < _nextRetry || AppConfigLoader.Current == null) return;
+            _uploading = _pending.Dequeue();
+            var form = new WWWForm();
+            form.AddField("device", LogShipper.Device());
+            form.AddField("characterId", NetworkPlayer.Local != null ? NetworkPlayer.Local.CharacterId : LocalPlayerChoice.CharacterId);
+            form.AddBinaryData("file", _uploading, "photo.jpg", "image/jpeg");
+            _upload = UnityWebRequest.Post(AppConfigLoader.Current.HttpBaseUrl + "/api/photos", form);
+            _upload.timeout = 15;
+            _upload.SendWebRequest();
+        }
+
+        // ───────────── 셀카: 사진 카메라가 그릴 때만 내 아바타를 보이고, 눈에 붙은 것은 가린다 ─────────────
+
+        private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _camera || camera == null) return;
+            if (_avatar != null) _avatar.SetVisualsHidden(false);
+            _hiddenEye.Clear();
+            foreach (var r in _eyeRenderers)
+            {
+                if (r != null && r.enabled && !r.forceRenderingOff)
+                {
+                    r.forceRenderingOff = true;
+                    _hiddenEye.Add(r);
+                }
+            }
+        }
+
+        private void OnEndCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _camera || camera == null) return;
+            if (_avatar != null) _avatar.SetVisualsHidden(true);
+            foreach (var r in _hiddenEye)
+            {
+                if (r != null) r.forceRenderingOff = false;
+            }
+
+            _hiddenEye.Clear();
+        }
+
+        // ───────────── 모델 ─────────────
+
+        private void Build()
+        {
+            _model = new GameObject("PhotoCamera");
+            Part(PrimitiveType.Cube, new Vector3(0f, 0f, 0f), new Vector3(0.13f, 0.085f, 0.035f), Quaternion.identity, _bodyMaterial);
+            Part(PrimitiveType.Cylinder, new Vector3(0.035f, 0.012f, 0.022f), new Vector3(0.042f, 0.008f, 0.042f), Quaternion.Euler(90f, 0f, 0f), _lensMaterial);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.032f, -0.0178f), new Vector3(0.012f, 0.001f, 0.012f), Quaternion.Euler(90f, 0f, 0f), _lensMaterial);
+
+            _preview = new RenderTexture(PreviewWidth, PreviewHeight, 24, GraphicsFormat.R8G8B8A8_SRGB) { name = "PhotoPreview" };
+            _photo = new RenderTexture(new RenderTextureDescriptor(PhotoWidth, PhotoHeight, GraphicsFormat.R8G8B8A8_SRGB, 24) { msaaSamples = 4 }) { name = "PhotoShot" };
+            _photoResolved = new RenderTexture(PhotoWidth, PhotoHeight, 0, GraphicsFormat.R8G8B8A8_SRGB) { name = "PhotoShotResolved" };
+            _screen = new Material(_screenMaterial);
+            var screen = Part(PrimitiveType.Quad, new Vector3(0f, -0.004f, -0.0179f), new Vector3(0.112f, 0.065f, 1f), Quaternion.identity, _screen);
+            screen.name = "Screen";
+
+            var lens = new GameObject("Lens");
+            lens.transform.SetParent(_model.transform, false);
+            _camera = lens.AddComponent<Camera>();
+            _camera.enabled = false;
+            _camera.targetTexture = _preview;
+            _camera.nearClipPlane = 0.03f;
+            _camera.farClipPlane = _rig.centerEyeAnchor.TryGetComponent<Camera>(out var eye) ? eye.farClipPlane : 1000f;
+            _camera.depth = -10f;
+            _camera.allowHDR = false;
+            var data = _camera.GetUniversalAdditionalCameraData();
+            data.allowXRRendering = false; // 헤드셋 두 눈이 아니라 RenderTexture 한 장에 그린다
+            data.renderPostProcessing = false;
+            data.renderShadows = false;
+
+            var label = new GameObject("Status");
+            label.transform.SetParent(_model.transform, false);
+            label.transform.localPosition = new Vector3(0f, 0.058f, -0.0175f);
+            _status = label.AddComponent<TextMesh>();
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _status.font = font;
+            label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            _status.anchor = TextAnchor.LowerCenter;
+            _status.alignment = TextAlignment.Center;
+            _status.fontSize = 48;
+            _status.characterSize = 0.0012f;
+            _status.color = Color.white;
+
+            _audio = _model.AddComponent<AudioSource>();
+            _audio.playOnAwake = false;
+            _audio.spatialBlend = 0f;
+            _shutterClip = CreateShutterClip();
+            _model.SetActive(false);
+        }
+
+        private GameObject Part(PrimitiveType type, Vector3 position, Vector3 scale, Quaternion rotation, Material material)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(_model.transform, false);
+            go.transform.SetLocalPositionAndRotation(position, rotation);
+            go.transform.localScale = scale;
+            var renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return go;
+        }
+
+        // 셔터 소리: 짧은 딸깍 두 번 (오디오 파일 없이 합성)
+        private static AudioClip CreateShutterClip()
+        {
+            const int rate = 44100;
+            var samples = new float[(int)(rate * 0.16f)];
+            var random = new System.Random(77);
+            for (var i = 0; i < samples.Length; i++)
+            {
+                var t = i / (float)rate;
+                var click = Mathf.Exp(-t * 90f) + 0.7f * (t > 0.07f ? Mathf.Exp(-(t - 0.07f) * 70f) : 0f);
+                samples[i] = ((float)random.NextDouble() * 2f - 1f) * click * 0.5f;
+            }
+
+            var clip = AudioClip.Create("PhotoShutter", samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+    }
+}

@@ -1,0 +1,47 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Spectator.uss" />
+    <!-- 관전 화면 (지시서 018). 마우스를 막지 않게 SpectatorView가 모든 요소의 picking을 끈다. -->
+    <ui:VisualElement name="spectator" class="spectator">
+        <ui:VisualElement class="spectator__top">
+            <ui:VisualElement name="mode-chip" class="spectator__chip">
+                <ui:VisualElement class="spectator__chip-dot" />
+                <ui:Label name="mode-label" text="경기장 관전" class="spectator__chip-label" />
+            </ui:VisualElement>
+            <ui:VisualElement name="feed" class="spectator__feed" />
+        </ui:VisualElement>
+        <ui:VisualElement class="spectator__middle">
+            <ui:Label name="empty" text="경기장에 아무도 없어요" class="spectator__empty" />
+        </ui:VisualElement>
+        <ui:VisualElement class="spectator__bottom">
+            <ui:VisualElement name="card" class="spectator__card">
+                <ui:VisualElement name="card-stripe" class="spectator__stripe" />
+                <ui:VisualElement class="spectator__card-body">
+                    <ui:VisualElement class="spectator__name-row">
+                        <ui:Label name="card-name" text="7번 민수" class="spectator__name" />
+                        <ui:Label name="card-id" text="#1" class="spectator__id" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="card-stats" class="spectator__stats">
+                        <ui:VisualElement name="card-swatch" class="spectator__swatch" />
+                        <ui:Label name="card-color" text="빨강" class="spectator__stat" />
+                        <ui:Label text="·" class="spectator__sep" />
+                        <ui:Label text="HP" class="spectator__stat spectator__stat--muted" />
+                        <ui:VisualElement class="spectator__hp">
+                            <ui:VisualElement name="card-hp-fill" class="spectator__hp-fill" />
+                        </ui:VisualElement>
+                        <ui:Label text="·" class="spectator__sep" />
+                        <ui:Label name="card-downs" text="다운시킨 수 3" class="spectator__stat" />
+                    </ui:VisualElement>
+                    <ui:Label name="card-down" text="다운 — 곧 부활" class="spectator__down" />
+                    <ui:Label name="card-zone" text="경기장" class="spectator__zone" />
+                    <ui:VisualElement class="spectator__timer">
+                        <ui:VisualElement name="timer-fill" class="spectator__timer-fill" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="score" class="spectator__score">
+                <ui:Label text="경기장 점수" class="spectator__score-title" />
+                <ui:VisualElement name="score-rows" class="spectator__score-rows" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

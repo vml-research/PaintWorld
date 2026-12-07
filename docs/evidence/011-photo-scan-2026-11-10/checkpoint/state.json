@@ -1,0 +1,6 @@
+{
+  "savedAt": "2026-11-10T07:29:07.222998+00:00",
+  "jobs": [],
+  "reason": "User requested save and stop",
+  "note": "Worker token intentionally excluded. Choose jobs require manual recovery from saved candidates after restart."
+}

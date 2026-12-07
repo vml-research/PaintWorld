@@ -1,0 +1,56 @@
+{
+  "scans": [
+    {
+      "itemId": "scan_d938e53c",
+      "source": "scan",
+      "file": "scans/d938e53c.glb",
+      "thumb": "scans/d938e53c.png",
+      "createdAt": "2026-11-10T06:54:00+00:00",
+      "name": "실물 토끼",
+      "sourceName": "test_5_A.jpg",
+      "triangles": 1410,
+      "bytes": 60456,
+      "textureSize": [
+        512,
+        512
+      ],
+      "dimensions": [
+        0.4741,
+        0.5,
+        0.3066
+      ],
+      "cleaning": {
+        "removedIslands": 1,
+        "floorRemoved": false,
+        "holesFilled": 6
+      },
+      "seed": 1946821345
+    },
+    {
+      "itemId": "scan_06254173",
+      "source": "scan",
+      "file": "scans/06254173.glb",
+      "thumb": "scans/06254173.png",
+      "createdAt": "2026-11-10T07:12:16+00:00",
+      "name": "테스트",
+      "sourceName": "17942941016953511717617765361436.jpg",
+      "triangles": 1450,
+      "bytes": 64440,
+      "textureSize": [
+        512,
+        512
+      ],
+      "dimensions": [
+        0.4682,
+        0.5,
+        0.3799
+      ],
+      "cleaning": {
+        "removedIslands": 3,
+        "floorRemoved": false,
+        "holesFilled": 4
+      },
+      "seed": 304285009
+    }
+  ]
+}

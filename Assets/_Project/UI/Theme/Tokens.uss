@@ -1,0 +1,41 @@
+/* 디자인 토큰: UI Toolkit 화면의 색·글자 크기·간격·시간은 여기서만 정한다.
+   관전 화면(지시서 018)은 프로젝터를 멀리서 보므로 글자를 크게 잡는다 (1920x1080 기준 px). */
+:root {
+    --color-surface: rgba(12, 14, 18, 0.72);
+    --color-surface-strong: rgba(12, 14, 18, 0.86);
+    --color-border-subtle: rgba(255, 255, 255, 0.10);
+    --color-text: #f4f6fa;
+    --color-text-muted: #aab3c2;
+    --color-accent: #5ec8ff;
+    --color-live: #ff4d5e;
+    --color-positive: #6fdc8c;
+    --color-warning: #ffcc4d;
+    --color-danger: #ff5a4a;
+    --color-track: rgba(255, 255, 255, 0.18);
+    --color-neutral-stripe: #f4f6fa;
+    --color-text-shadow: rgba(0, 0, 0, 0.85);
+
+    --font-caption: 24px;
+    --font-body: 32px;
+    --font-title: 44px;
+    --font-display: 64px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 16px;
+    --space-4: 24px;
+    --space-5: 32px;
+    --space-6: 48px;
+
+    --radius: 12px;
+    --radius-small: 6px;
+
+    --time-fast: 0.1s;
+    --time-normal: 0.2s;
+    --time-slow: 0.35s;
+
+    /* 폰트 경로는 var()로 넘기면 적용되지 않아 직접 쓴다 (굵은 글자 경로는 각 화면 USS에). */
+    -unity-font-definition: url("../Fonts/Pretendard-Regular-SDF.asset");
+    color: var(--color-text);
+    font-size: var(--font-body);
+}

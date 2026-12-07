@@ -1,0 +1,173 @@
+# 새 서버 PC 네트워크 설정 (IP 고정·포트·방화벽)
+
+서버 역할을 다른 PC로 옮길 때 그 PC에서 따라 하는 문서. 새 PC의 Claude Code·Codex가 이 문서를 읽고 **확인 명령을 실행해 결과를 보고**할 수 있게 썼다.
+공유기 관리 화면에서 하는 단계(🙋)는 사람이 하고, 나머지는 에이전트가 실행·확인한다.
+
+## 지금 상태 (2026-11-18 밤, A PC로 이전 완료)
+
+서버는 **A PC**(ASUS 공유기)로 옮겼고, 개발 PC는 **AI 작업기(TRELLIS.2)** 만 맡는다. 두 PC는 다른 공간·다른 공유기라 **Tailscale**로 잇는다.
+
+```
+[학생 PC 20대] 학교망 10.50.119.x
+      │ HTTP 10.50.119.78:8081 (ASUS 포트포워딩)
+      ▼
+[ASUS 공유기] WAN 10.50.119.78 ── LAN 192.168.50.0/24 (Wi-Fi ASUS_B4)
+      ├─ A PC 192.168.50.100: 게임 서버(서버_관제.bat) + 캐릭터 서버 8081 + Blender 변환
+      └─ Quest: serverIp 192.168.50.100 (게임 UDP 7777, HTTP 8081)
+A PC ──Tailscale──▶ 개발 PC 100.66.110.115:8090 (WSL TRELLIS 작업기, 사진→3D 후보)
+```
+
+| 항목 | 값 |
+|---|---|
+| **서버 PC (A PC)** | ASUS 공유기, `192.168.50.100` (수동 할당), Tailscale `100.107.231.44` (`desktop-tmgig9s`) |
+| ASUS 공유기 | 내부망 `192.168.50.0/24`, 게이트웨이 `192.168.50.1`, Wi-Fi `ASUS_B4`, **WAN(학교망) `10.50.119.78`** (학교 DHCP라 바뀔 수 있음 → 학교 전산실에 고정 요청) |
+| ASUS 포트포워딩 | TCP `8081` → `192.168.50.100:8081` (학생 PC 업로드·`/download`용) |
+| 학생 PC 20대 | 학교망 `10.50.119.x`, 페인팅 앱 `serverUrl = http://10.50.119.78:8081` (`/download`에서 PC 번호별로 받으면 자동) |
+| Quest | ASUS Wi-Fi, `serverIp = 192.168.50.100` (APK 기본값, 2026-11-18 재빌드) |
+| **AI 작업기 (개발 PC)** | 이전 서버 PC `192.168.0.9`(ipTIME, WAN `10.50.119.77`), Tailscale `100.66.110.115` (`desktop-e6h34dg`), WSL 미러 모드, TCP `8090` |
+| A PC 환경 변수 | `TRELLIS_WORKER_URL=http://100.66.110.115:8090`, `TRELLIS_WORKER_TOKEN=<공유 비밀>` (토큰은 두 PC에만, 저장소에 적지 않음) |
+| 포트 | TCP `8081` = 캐릭터 서버(HTTP), UDP `7777` = 게임 서버(NGO), TCP `8090` = AI 작업기 |
+| 개발 PC 정리 | 캐릭터 서버 끔, ipTIME UPnP 매핑(8081/7777 → `.9`) 삭제 → `10.50.119.77:8081`은 더 이상 응답 안 함 |
+
+아래 0~10단계는 새 서버 PC를 처음 세울 때의 절차다. A PC 이전 때 실제로 한 일과 겪은 문제는 맨 아래 "A PC 이전 기록"에 있다.
+
+## 0. 준비
+- 두 저장소를 같은 폴더에 나란히 받는다 (예: `D:\Unity\PaintWorld`, `D:\Unity\3D_Paninting`).
+  - VR: `https://github.com/jsea0614/PaintWorld` 브랜치 `feature/title-screen-arena-room`
+  - 색칠 앱·서버: `https://github.com/jsea0614/3D_Paninting` `main`
+- 서버 PC에는 **Unity가 필요 없다.** Python 3.12 이상 + `uv`, 그리고 빌드된 게임 서버 폴더(`Builds/Server/`, 빌드 PC에서 복사)만 있으면 된다.
+- 기존 캐릭터·스캔·사진을 이어 쓰려면 지금 서버 PC의 `3D_Paninting/Server/data/` 폴더를 통째로 복사한다 (Git에 없음).
+
+## 1. 새 PC를 공유기에 연결하고 MAC 확인
+가능하면 **유선**으로 연결한다. 유선과 Wi-Fi는 MAC이 다르므로 행사 때 쓸 연결의 MAC을 적는다.
+
+```powershell
+Get-NetAdapter | Where-Object Status -eq 'Up' | Format-Table Name, InterfaceDescription, MacAddress, LinkSpeed
+ipconfig /all
+```
+확인: 게이트웨이가 `192.168.50.1`인 어댑터의 `MacAddress`(예: `AA-BB-CC-DD-EE-FF`)를 보고한다.
+
+## 2. 🙋 공유기에서 IP 예약 (ASUS, 등록함)
+1. 브라우저로 `http://router.asus.com`(또는 `http://192.168.50.1`) → 로그인.
+2. 고급 설정 → LAN → **DHCP 서버** → "DHCP 목록 주변에 수동으로 IP 할당 활성화" = 예.
+3. 수동 할당 표에 위 MAC + `192.168.50.100` → + → 적용. (또는 네트워크 맵 → 클라이언트 → 그 PC → MAC and IP 주소 바인딩)
+
+## 3. 새 IP 받기
+```powershell
+ipconfig /release
+ipconfig /renew
+Get-NetIPAddress -AddressFamily IPv4 | Where-Object IPAddress -like '192.168.50.*' | Format-Table InterfaceAlias, IPAddress
+Test-Connection 192.168.50.1 -Count 2
+```
+확인: `IPAddress = 192.168.50.100`, 게이트웨이 ping 성공.
+
+## 4. 네트워크 프로필을 "개인"으로 (관리자 PowerShell)
+```powershell
+Get-NetConnectionProfile
+Set-NetConnectionProfile -InterfaceAlias '<위에서 본 어댑터 이름>' -NetworkCategory Private
+```
+확인: `NetworkCategory : Private`.
+
+## 5. 방화벽 열기 (관리자 PowerShell)
+```powershell
+New-NetFirewallRule -DisplayName 'PaintWorld HTTP' -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow -Profile Any
+New-NetFirewallRule -DisplayName 'PaintWorld Game' -Direction Inbound -Protocol UDP -LocalPort 7777 -Action Allow -Profile Any
+Get-NetFirewallRule -DisplayName 'PaintWorld*' | Format-Table DisplayName, Enabled, Direction, Action
+```
+처음 `JobExperienceServer.exe`·`python.exe`를 실행할 때 Windows 방화벽 창이 뜨면 "개인 네트워크" 허용을 누른다.
+
+## 6. 절전 끄기
+절전 중 DHCP 임대가 끝나 IP가 바뀐 적이 있다 (2026-11-18).
+```powershell
+powercfg /change standby-timeout-ac 0
+powercfg /change hibernate-timeout-ac 0
+powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE
+```
+확인: AC 전원 설정 값 `0x00000000`.
+
+## 7. 포트 연결을 새 PC로 옮기기
+학교망 기기(학생 PC 등)가 공유기 바깥 주소로 서버에 들어오게 하는 단계. A PC는 ASUS 수동 포트포워딩(아래 🙋)으로 TCP 8081만 열었다(Quest는 ASUS Wi-Fi에 직접 붙어 7777은 열 필요 없음). UPnP로 할 때는 많은 공유기가 매핑을 "요청한 PC 자신의 IP"로만 허용하므로 **새 PC에서** 실행한다.
+
+```powershell
+$m = (New-Object -ComObject HNetCfg.NATUPnP).StaticPortMappingCollection
+if ($m -eq $null) { 'UPnP 사용 불가 → 아래 🙋 수동 포트포워드로' } else {
+  $m | Format-Table ExternalPort, Protocol, InternalClient, InternalPort, Enabled, Description
+  try { $m.Remove(8081, 'TCP') } catch {}
+  try { $m.Remove(7777, 'UDP') } catch {}
+  $null = $m.Add(8081, 'TCP', 8081, '192.168.50.100', $true, 'PaintWorld HTTP')
+  $null = $m.Add(7777, 'UDP', 7777, '192.168.50.100', $true, 'PaintWorld Game')
+  $m | Format-Table ExternalPort, Protocol, InternalClient, InternalPort, Enabled, Description
+}
+```
+확인: 8081/TCP·7777/UDP의 `InternalClient = 192.168.50.100`.
+
+🙋 UPnP가 안 되면: ASUS 고급 설정 → WAN → **가상 서버 / 포트 포워딩**에서 TCP 8081, UDP 7777 → `192.168.50.100` 규칙을 만든다. 바깥 주소는 ASUS 네트워크 맵의 WAN IP로 확인한다.
+
+## 8. Quest 주소
+Quest가 ASUS Wi-Fi에 직접 붙으면 따로 할 일 없음: APK 기본값이 `192.168.50.100`이고, Quest Devices 창에서 config 칸을 비우고 설치하면 기기에 남은 예전 config.json도 이 값으로 덮어쓴다. 바깥 주소로 들어오게 하려면 그 주소를 넣은 config.json 파일을 골라 설치한다.
+
+## 9. 서버 켜서 확인
+```powershell
+cd ..\3D_Paninting\Server
+uv sync
+Start-Process -WindowStyle Minimized uv -ArgumentList 'run','main.py','--port','8081'
+# 게임 서버 (빌드 PC에서 복사한 Builds\Server 폴더에서)
+Start-Process .\JobExperienceServer.exe -ArgumentList '-batchmode','-nographics','-server','-serverIp','127.0.0.1','-logFile','server.log'
+```
+```powershell
+Invoke-RestMethod http://127.0.0.1:8081/api/health
+Invoke-RestMethod http://192.168.50.100:8081/api/health
+Invoke-RestMethod http://10.50.119.78:8081/api/health   # ASUS 바깥 주소, 공유기 안에서 실패하면 학교망 PC에서 확인
+Get-NetUDPEndpoint -LocalPort 7777
+```
+확인: health 3개 모두 `status`가 나옴, UDP 7777 리슨.
+마지막으로 학생 PC 브라우저에서 `http://10.50.119.78:8081/api/characters`, Quest에서 `http://192.168.50.100:8081/api/characters`가 열리는지, Quest 앱이 접속해 캐릭터가 보이는지 사람이 확인한다.
+
+## 10. 끝나면
+- 이전 서버 PC(`192.168.0.9`)의 서버는 끈다 (같은 데이터를 두 곳에서 받지 않게).
+- 결과(새 MAC, IP, 매핑 표, health 결과)를 `docs/BOARD.md` 인계 기록에 남기고, 위 "지금 상태" 표를 새 값으로 고친다.
+
+## 문제가 생기면
+| 증상 | 확인 |
+|---|---|
+| IP가 `192.168.50.100`이 아님 | 예약한 MAC이 실제 연결 어댑터(유선/Wi-Fi)와 같은지, `ipconfig /renew` 다시 |
+| 내부(`192.168.50.100`)는 되는데 바깥 주소 안 됨 | 7단계 매핑 대상, 공유기 재시작 뒤 UPnP 매핑이 남았는지 |
+| 바깥 주소 자체가 바뀜 | ASUS 네트워크 맵의 WAN IP → 학생 PC 페인팅 앱 `config.json`의 `serverUrl` 바꾸기(또는 `/download`에서 다시 받기) |
+| 캐릭터 서버가 켜지자마자 꺼짐(관제 앱에서 1분에 3번 → 멈춤) | `3D_Paninting\Server`에서 `uv run main.py --port 8081`로 직접 실행해 오류 확인. `Contract\item_ids.json` 없음 → 그 파일 복사(서버가 시작할 때 읽음) |
+| 관제 앱 "Python 가상환경(.venv)도 uv도 없어요", [최초 설치]도 실패 | `winget install --id astral-sh.uv -e` → **새** PowerShell 창에서 `uv sync` → 같은 창에서 `서버_관제.bat` (`setx`·새 설치는 새 창에만 적용) |
+| 스캔 변환 실패 | Blender 필요(A PC). `winget install --id BlenderFoundation.Blender -e --version 5.2.3` (최신 5.3을 받으면 기본 경로가 달라 `BLENDER` 환경 변수 필요) |
+| Quest에 캐릭터가 안 뜸 | 기기 `config.json`에 예전 주소가 남음: `adb shell cat /sdcard/Android/data/com.jobexperience.world/files/config.json` → `serverIp`를 `192.168.50.100`으로 push 후 앱 재시작 |
+| 사진 업로드 503 / 작업기 연결 안 됨 | A PC `http://127.0.0.1:8081/api/scans/worker`: `configured:false` = 환경 변수 미적용, `ok:false` = 작업기 꺼짐·Tailscale·방화벽 |
+| HTTP는 되는데 게임 접속 안 됨 | `Get-NetUDPEndpoint -LocalPort 7777`, 방화벽 UDP 규칙, 게임 서버 `server.log` |
+
+## A PC 이전 기록 (2026-11-18)
+
+### 서버 묶음 (`Builds/Dist/PaintWorldServer.zip`)
+- 구조: `PaintWorldServer/GameServer/`(게임 서버 빌드 + `서버_관제.bat`·`서버_실행.bat`) 옆에 `PaintWorldServer/3D_Paninting/Server/`(캐릭터 서버 + data). 관제 앱이 exe 기준 `../3D_Paninting/Server`를 찾아 캐릭터 서버를 자동 시작한다.
+- **빠진 파일:** `3D_Paninting/Contract/item_ids.json`이 없어 캐릭터 서버가 시작하자마자 꺼졌다 → A PC에 손으로 넣음. zip(`Builds/Dist/`, `3D_Paninting/Server/data/share/`)에는 그날 추가함. zip을 새로 만들 때도 `Contract/item_ids.json`을 넣을 것.
+- `서버_실행.bat`(헤드리스)은 관제 패널이 없어 캐릭터 서버를 켜지 않는다. 운영은 `서버_관제.bat`.
+- **업데이트 (2026-11-20부터):** 이미 설치된 서버 PC는 `Builds/Dist/PaintWorldServer_update.zip`(게임 서버 빌드 + 캐릭터 서버 코드 + `Contract/item_ids.json` + 색칠 앱 빌드 `3D_Paninting/Builds/PaintApp`(`Backups/` 제외), **`data/` 없음**)으로 덮어쓴다. 색칠 앱 빌드가 빠지면 캐릭터 서버가 `/download/PaintApp_{n}.zip`을 만들 수 없어 학생 PC가 색칠 앱을 못 받는다(`main.py` `DEFAULT_PAINTAPP_DIR`). 전체 zip(`PaintWorldServer.zip`)에는 개발 PC의 `data/`(캐릭터·스캔·로그·사진)가 들어 있어 덮어쓰면 서버 PC에 올라온 학생 데이터를 옛 데이터로 덮는다 → 새로 설치할 때만 쓴다.
+  1. `서버_관제.bat` 창을 닫는다 (실행 중이면 exe를 덮어쓸 수 없다).
+  2. zip 맨 위가 `PaintWorldServer/`이므로 `PaintWorldServer` 폴더의 **바로 위 폴더**에 풀고 "덮어쓰기".
+  3. `서버_관제.bat`을 다시 켠다. 전달은 Tailscale `tailscale file cp <zip> desktop-tmgig9s:`(A PC는 Taildrop 받은 파일 폴더에서 꺼냄).
+- 서버 PC 준비물: `uv`(Python은 uv가 받음), Blender 5.2(스캔 변환). Unity·GPU는 필요 없음.
+
+### 학생 PC → A PC
+- 학생 PC는 학교망 `10.50.119.x`라 ASUS 바깥 주소 `10.50.119.78:8081`(ASUS 포트포워딩 TCP 8081 → `.100`)로 들어온다.
+- 처음에는 `10.50.119.77`(개발 PC의 ipTIME 바깥 주소, UPnP → 개발 PC)로 보내 캐릭터가 개발 PC에 쌓였다 → 1·3·17번을 A PC에 `POST /api/character`로 다시 올리고(한글 이름은 JSON을 파일로 보내야 안 깨짐), 개발 PC 서버를 끄고 UPnP 매핑을 지웠다.
+
+### AI 작업기 (개발 PC → A PC, Tailscale)
+- 두 PC 모두 Tailscale 설치·같은 계정 로그인. 직접 연결이 안 돼 DERP 중계(도쿄, 약 80 ms)로 통신하지만 사진·GLB 전송에는 충분.
+- 개발 PC: `%UserProfile%\.wslconfig`에 `[wsl2] networkingMode=mirrored` → WSL이 Tailscale IP를 그대로 씀(portproxy 불필요). 방화벽은 Windows 규칙 `PaintWorld TRELLIS` + Hyper-V 규칙 `PaintWorldTrellis`(TCP 8090, 원격 주소 `100.107.231.44`만), 절전 끔.
+- 작업기 실행(개발 PC, 행사 때는 WSL 창에서 직접):
+  ```bash
+  wsl -d Ubuntu-24.04
+  cd ~/TRELLIS.2 && source .venv/bin/activate
+  python /mnt/d/Unity/3D_Paninting/Server/worker/trellis_worker.py --host 0.0.0.0 --port 8090 --token '<공유 비밀>'
+  ```
+- 확인: A PC에서 `curl.exe -H 'X-Worker-Token: <공유 비밀>' http://100.66.110.115:8090/health` → 200, 작업기 로그에 `100.107.231.44 ... 200 OK`. 개발 PC 자신에서 자기 IP로 부르면 방화벽(원격 주소 제한) 때문에 시간 초과가 정상.
+- A PC: `setx TRELLIS_WORKER_URL "http://100.66.110.115:8090"`, `setx TRELLIS_WORKER_TOKEN "<공유 비밀>"` 후 새 창에서 `서버_관제.bat`.
+
+### Quest
+- 기기 `config.json`이 `192.168.0.10`으로 남아 있어 접속 못 함 → `192.168.50.100`으로 고치고 재시작, 게임 서버 접속(clientId 1) 확인.
+- 11-18 19:37 APK는 `192.168.0.100`이 들어 있어 다시 빌드(빌드 IP 자동 적용 끈 상태, `StreamingAssets/config.json` = `192.168.50.100`).

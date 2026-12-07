@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>그림 B 컨트롤러</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fbf7ef;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#2b2b3a}
+</style></head><body>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <text class="keep" x="960" y="110" text-anchor="middle" font-size="64" font-weight="700">왼손은 움직이기, 오른손은 쏘기·찍기</text>
+
+  <!-- 왼손 컨트롤러 -->
+  <g transform="translate(560,560)">
+    <ellipse cx="0" cy="0" rx="170" ry="190" fill="#3b3d4a"/>
+    <ellipse cx="0" cy="0" rx="120" ry="140" fill="#4a4d5c"/>
+    <circle class="k-stick" cx="-30" cy="-40" r="44" fill="#22232b" stroke="#ffb74d" stroke-width="8"/>
+    <circle cx="55" cy="35" r="26" fill="#22232b"/><text x="55" y="45" text-anchor="middle" font-size="28" fill="#cfd2dc" font-weight="700">X</text>
+    <circle cx="20" cy="95" r="26" fill="#22232b"/><text x="20" y="105" text-anchor="middle" font-size="28" fill="#cfd2dc" font-weight="700">Y</text>
+    <circle cx="-75" cy="60" r="16" fill="#22232b" stroke="#9ccc65" stroke-width="6"/>
+    <path class="k-jump" d="M60 -190 q60 -30 100 20" stroke="#4fc3f7" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <text x="0" y="280" text-anchor="middle" font-size="44" font-weight="700">왼손</text>
+  </g>
+  <!-- 왼손 설명 -->
+  <g font-size="40">
+    <line class="k-stick" x1="530" y1="520" x2="330" y2="380" stroke="#ffb74d" stroke-width="5"/>
+    <text class="k-stick" x="320" y="370" text-anchor="end" font-weight="700" fill="#e08a00">스틱: 걷기</text>
+    <line class="k-jump" x1="660" y1="380" x2="700" y2="250" stroke="#4fc3f7" stroke-width="5"/>
+    <text class="k-jump" x="700" y="235" text-anchor="middle" font-weight="700" fill="#1b88c2">뒤쪽 검지 버튼: 점프</text>
+    <line x1="485" y1="620" x2="330" y2="700" stroke="#9ccc65" stroke-width="5"/>
+    <text x="320" y="715" text-anchor="end" font-weight="700" fill="#5d9b2a">☰ 메뉴: 설정</text>
+  </g>
+
+  <!-- 오른손 컨트롤러 -->
+  <g transform="translate(1360,560)">
+    <ellipse cx="0" cy="0" rx="170" ry="190" fill="#3b3d4a"/>
+    <ellipse cx="0" cy="0" rx="120" ry="140" fill="#4a4d5c"/>
+    <circle cx="30" cy="-40" r="44" fill="#22232b"/>
+    <circle cx="-55" cy="35" r="26" fill="#22232b" stroke="#f06292" stroke-width="8"/><text x="-55" y="45" text-anchor="middle" font-size="28" fill="#fff" font-weight="700">A</text>
+    <circle class="k-b" cx="-20" cy="95" r="26" fill="#22232b" stroke="#ba68c8" stroke-width="8"/><text class="k-b" x="-20" y="105" text-anchor="middle" font-size="28" fill="#fff" font-weight="700">B</text>
+    <path d="M-60 -190 q-60 -30 -100 20" stroke="#ef5350" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <path d="M150 40 q40 60 10 130" stroke="#8d6e63" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <text x="0" y="280" text-anchor="middle" font-size="44" font-weight="700">오른손</text>
+  </g>
+  <!-- 오른손 설명 -->
+  <g font-size="40">
+    <line x1="1260" y1="380" x2="1220" y2="250" stroke="#ef5350" stroke-width="5"/>
+    <text x="1220" y="235" text-anchor="middle" font-weight="700" fill="#d32f2f">뒤쪽 검지 버튼: 쏘기 · 찰칵</text>
+    <line x1="1305" y1="595" x2="1140" y2="760" stroke="#f06292" stroke-width="5"/>
+    <text x="1130" y="800" text-anchor="end" font-weight="700" fill="#c2185b">A: 카메라 (광장에서)</text>
+    <line class="k-b" x1="1362" y1="672" x2="1480" y2="850" stroke="#ba68c8" stroke-width="5"/>
+    <text class="k-b" x="1490" y="880" font-weight="700" fill="#8e24aa">B: 눈높이 맞추기</text>
+    <line x1="1530" y1="640" x2="1600" y2="700" stroke="#8d6e63" stroke-width="5"/>
+    <text x="1610" y="715" font-weight="700" fill="#6d4c41">옆 그립: 셀카</text>
+  </g>
+
+  <text x="960" y="1030" text-anchor="middle" font-size="38" fill="#6b6b80">방향 바꾸기는 스틱이 아니라 몸(의자)을 돌려요</text>
+</svg>
+<script>
+  // 영상용: fig_b_controller.html#stick | #jump | #b → 그 버튼만 밝게 (나머지 흐리게, 컨트롤러 몸통·제목은 그대로)
+  const k = location.hash.slice(1);
+  if (k) document.querySelectorAll("svg circle, svg path, svg line, svg text").forEach(e => {
+    if (e.classList.contains("k-" + k)) e.style.filter = "drop-shadow(0 0 14px #fff6a8) drop-shadow(0 0 6px #ffd54f)";
+    else if (!e.classList.contains("keep")) e.style.opacity = 0.18;
+  });
+</script>
+</body></html>
