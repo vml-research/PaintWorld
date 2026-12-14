@@ -158,16 +158,22 @@ namespace JobExperienceWorld.Network
             _characterBinding?.Load(current);
         }
 
-        /// <summary>운영자 "경기장으로": 포털과 같은 순서(페이드 → 경기장 방 입구 홀로 순간이동 → 부활 위치 → 페이드 인).</summary>
-        internal void MoveRigToArena()
+        /// <summary>운영자 "구역으로" (지시서 024): 광장은 스폰 지점, 다른 방은 포털과 같은 순서(페이드 → 방 입구 홀로 순간이동 → 부활 위치 → 페이드 인).</summary>
+        internal void MoveRigToZone(ZoneKind kind)
         {
-            if (_cameraRig != null && _cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion))
+            if (kind == ZoneKind.Plaza)
             {
-                StartCoroutine(TravelToArena(locomotion));
+                MoveRigToSpawnPoint();
+                return;
+            }
+
+            if (WorldLayout.HallOf(kind, out var hall, out var yaw) && _cameraRig != null && _cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion))
+            {
+                StartCoroutine(TravelToHall(locomotion, hall, yaw));
             }
         }
 
-        private System.Collections.IEnumerator TravelToArena(PlayerLocomotion locomotion)
+        private System.Collections.IEnumerator TravelToHall(PlayerLocomotion locomotion, Vector3 hall, float yaw)
         {
             const float fadeSeconds = 0.25f; // ZonePortal과 같음
             var zones = WorldZones.Instance;
@@ -178,11 +184,11 @@ namespace JobExperienceWorld.Network
 
             if (locomotion != null)
             {
-                var rotation = Quaternion.Euler(0f, WorldLayout.ArenaHallYaw, 0f);
+                var rotation = Quaternion.Euler(0f, yaw, 0f);
                 // 여러 명을 한꺼번에 옮기면 한 점에 겹치므로 번호대로 0.9 m 간격(옆 7칸 × 뒤 3줄)으로 벌린다.
                 // 로비는 z ±5, 동쪽 끝(x −16)에 광장 포털이 있어 뒤로는 1.8 m까지만 (원래 좌표 x −18.45)
                 var slot = (int)(OwnerClientId % 21);
-                var point = WorldLayout.ArenaHallPoint + rotation * new Vector3((slot % 7 - 3) * 0.9f, 0f, -(slot / 7) * 0.9f);
+                var point = hall + rotation * new Vector3((slot % 7 - 3) * 0.9f, 0f, -(slot / 7) * 0.9f);
                 locomotion.TeleportTo(point, rotation);
                 locomotion.SetRespawnPoint(point, rotation);
             }

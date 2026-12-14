@@ -402,6 +402,9 @@ namespace JobExperienceWorld.Paint
             {
                 surface.ClearPaint();
             }
+
+            PaintArena.Instance?.ClearWorldSplats();
+            AvatarPaint.ClearAll();
         }
 
         private IEnumerator StampLater(PaintImpact impact, float delay)

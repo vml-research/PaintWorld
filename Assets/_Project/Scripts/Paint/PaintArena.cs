@@ -519,6 +519,17 @@ namespace JobExperienceWorld.Paint
         /// 면에 물감 자국 하나 (자국마다 모양이 다르고, 퍼지고, 기운 면이면 흘러내린다). travel = 공이 날아온 방향 (비스듬하면 그쪽으로 길게).
         /// 상자 충돌이면 셰이더가 그 면 밖을 잘라 모서리에서 허공에 걸치지 않고, 그 밖의 충돌은 아래에 면이 없는 만큼 작게 찍는다.
         /// </summary>
+        /// <summary>벽·바닥 물감 자국을 모두 지운다 (물감 초기화·라운드 시작).</summary>
+        public void ClearWorldSplats()
+        {
+            foreach (var splat in _worldSplats)
+            {
+                if (splat != null) Destroy(splat);
+            }
+
+            _worldSplats.Clear();
+        }
+
         public void AddWorldSplat(RaycastHit hit, Vector3 travel, int colorIndex)
         {
             PaintSfx.Instance?.Play(PaintSfx.Clip.Splat, hit.point, 0.4f);

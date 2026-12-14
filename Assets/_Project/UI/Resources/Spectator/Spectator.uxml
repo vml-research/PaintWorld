@@ -39,7 +39,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="score" class="spectator__score">
-                <ui:Label text="경기장 점수" class="spectator__score-title" />
+                <ui:Label name="score-title" text="경기장 점수" class="spectator__score-title" />
                 <ui:VisualElement name="score-rows" class="spectator__score-rows" />
             </ui:VisualElement>
         </ui:VisualElement>

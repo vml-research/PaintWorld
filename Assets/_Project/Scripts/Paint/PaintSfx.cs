@@ -5,13 +5,13 @@ namespace JobExperienceWorld.Paint
     /// <summary>코드로 만든 물감 효과음. 3D 소스는 12개를 재사용하고 내 피드백은 2D로 낸다.</summary>
     public class PaintSfx : MonoBehaviour
     {
-        public enum Clip { Fire, Splat, HitConfirm, Hurt, Down, Respawn, InkPack, RailCharge, RailFire, SpecialReady, SpecialStart, Deny }
+        public enum Clip { Fire, Splat, HitConfirm, Hurt, Down, Respawn, InkPack, RailCharge, RailFire, SpecialReady, SpecialStart, Deny, Beep, Whistle }
 
         private const int SampleRate = 22050;
         private const int PoolSize = 12;
         private const float MinInterval = 0.05f;
-        private readonly AudioClip[] _clips = new AudioClip[12];
-        private readonly float[] _lastPlayed = new float[12];
+        private readonly AudioClip[] _clips = new AudioClip[14];
+        private readonly float[] _lastPlayed = new float[14];
         private readonly AudioSource[] _sources = new AudioSource[PoolSize];
         private readonly float[] _started = new float[PoolSize];
         private AudioSource _source2D;
@@ -27,7 +27,7 @@ namespace JobExperienceWorld.Paint
         private void Awake()
         {
             Instance = this;
-            var durations = new[] { 0.08f, 0.15f, 0.1f, 0.15f, 0.5f, 0.35f, 0.2f, 0.1f, 0.25f, 0.35f, 0.5f, 0.12f };
+            var durations = new[] { 0.08f, 0.15f, 0.1f, 0.15f, 0.5f, 0.35f, 0.2f, 0.1f, 0.25f, 0.35f, 0.5f, 0.12f, 0.15f, 0.8f };
             for (var i = 0; i < _clips.Length; i++)
             {
                 _clips[i] = CreateClip((Clip)i, durations[i]);
@@ -145,6 +145,8 @@ namespace JobExperienceWorld.Paint
                     case Clip.Down: frequency = Mathf.Lerp(700f, 200f, progress); break;
                     case Clip.Respawn: frequency = progress < 0.5f ? 523f : 784f; break;
                     case Clip.InkPack: frequency = Mathf.Lerp(300f, 900f, progress); break;
+                    case Clip.Beep: frequency = 880f; break;
+                    case Clip.Whistle: frequency = 2200f + 180f * Mathf.Sin(2f * Mathf.PI * 28f * time); break; // 호루라기 떨림
                 }
 
                 phase += 2f * Mathf.PI * frequency / SampleRate;
@@ -164,7 +166,7 @@ namespace JobExperienceWorld.Paint
                 }
 
                 var fade = Mathf.Clamp01(time / 0.005f) * Mathf.Clamp01((duration - time - 1f / SampleRate) / 0.005f);
-                var decay = clip == Clip.RailCharge ? 1f : Mathf.Exp(-progress * (clip == Clip.Fire || clip == Clip.Splat ? 6f : 3f));
+                var decay = clip == Clip.RailCharge || clip == Clip.Whistle ? 1f : Mathf.Exp(-progress * (clip == Clip.Fire || clip == Clip.Splat ? 6f : 3f));
                 if (clip == Clip.SpecialReady)
                 {
                     var note = progress * 3f % 1f;

@@ -120,7 +120,7 @@ namespace JobExperienceWorld.Player
             if (!_out) return;
 
             AttachToHand(desktop);
-            var trigger = desktop ? Mouse.current != null && Mouse.current.leftButton.isPressed : OVRInput.Get(ControlSettings.FireTrigger) > TriggerPress;
+            var trigger = desktop ? Mouse.current != null && Mouse.current.leftButton.isPressed && !DesktopMenu.IsOpen : OVRInput.Get(ControlSettings.FireTrigger) > TriggerPress;
             var grip = desktop ? keyboard != null && keyboard.vKey.isPressed : OVRInput.Get(ControlSettings.MainGrip) > TriggerPress;
             if (trigger && !_triggerWas && !_capturing) StartCoroutine(Shoot());
             if (grip && !_gripWas) SetSelfie(!_selfie);

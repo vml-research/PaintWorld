@@ -1,4 +1,5 @@
 using JobExperienceWorld.Network;
+using JobExperienceWorld.World;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -13,7 +14,8 @@ namespace JobExperienceWorld.Server
     {
         public const string Announce = "JE.Announce";
         public const string ToPlaza = "JE.ToPlaza";
-        public const string ToArena = "JE.ToArena";
+        public const string ToArena = "JE.ToArena"; // 예전 이름 (지금은 ToZone(Arena)를 보낸다, 받는 쪽은 그대로 둔다)
+        public const string ToZone = "JE.ToZone";   // byte = ZoneKind (지시서 024)
         public const string KickReason = "운영자가 연결을 끊었어요";
         public const int MaxAnnouncementLength = 60;
         public const float AnnouncementSeconds = 6f;
@@ -46,9 +48,12 @@ namespace JobExperienceWorld.Server
         public static void SendToPlaza(ulong clientId) => SendMove(ToPlaza, clientId, "광장으로");
 
         /// <summary>경기장 방 입구 홀로 보낸다 (이미 경기장 방에 있는지는 부르는 쪽이 거른다).</summary>
-        public static void SendToArena(ulong clientId) => SendMove(ToArena, clientId, "경기장으로");
+        public static void SendToArena(ulong clientId) => SendToZone(clientId, ZoneKind.Arena);
 
-        private static void SendMove(string message, ulong clientId, string label)
+        /// <summary>그 구역 입구로 보낸다 (광장 = 스폰 지점).</summary>
+        public static void SendToZone(ulong clientId, ZoneKind kind) => SendMove(ToZone, clientId, $"{WorldZones.Label(kind)}(으)로", (byte)kind);
+
+        private static void SendMove(string message, ulong clientId, string label, byte value = 0)
         {
             var manager = NetworkManager.Singleton;
             if (manager == null || !manager.IsServer)
@@ -58,7 +63,7 @@ namespace JobExperienceWorld.Server
 
             using (var writer = new FastBufferWriter(1, Allocator.Temp))
             {
-                writer.WriteByteSafe(0);
+                writer.WriteByteSafe(value);
                 manager.CustomMessagingManager.SendNamedMessage(message, clientId, writer, NetworkDelivery.Reliable);
             }
 
@@ -118,8 +123,27 @@ namespace JobExperienceWorld.Server
                     return; // 다운 중엔 관전석 → 부활 흐름을 깨지 않는다
                 }
 
-                local.MoveRigToArena();
+                local.MoveRigToZone(ZoneKind.Arena);
                 AnnouncementDisplay.Show("운영자가 경기장으로 옮겨 줬어요", 3f);
+            });
+
+            messaging.RegisterNamedMessageHandler(ToZone, (sender, reader) =>
+            {
+                var local = NetworkPlayer.Local;
+                if (sender != NetworkManager.ServerClientId || local == null)
+                {
+                    return;
+                }
+
+                reader.ReadByteSafe(out var value);
+                var kind = (ZoneKind)value;
+                if (local.TryGetComponent<JobExperienceWorld.Paint.PaintPlayerState>(out var paint) && paint.IsDown)
+                {
+                    return; // 다운 중엔 관전석 → 부활 흐름을 깨지 않는다
+                }
+
+                local.MoveRigToZone(kind);
+                AnnouncementDisplay.Show($"운영자가 {WorldZones.Label(kind)}(으)로 옮겨 줬어요", 3f);
             });
         }
 
@@ -131,6 +155,7 @@ namespace JobExperienceWorld.Server
                 messaging.UnregisterNamedMessageHandler(Announce);
                 messaging.UnregisterNamedMessageHandler(ToPlaza);
                 messaging.UnregisterNamedMessageHandler(ToArena);
+                messaging.UnregisterNamedMessageHandler(ToZone);
             }
         }
     }

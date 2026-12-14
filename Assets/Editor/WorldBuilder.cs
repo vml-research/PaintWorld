@@ -3,6 +3,7 @@ using System.Linq;
 using JobExperienceWorld.Character;
 using JobExperienceWorld.Paint;
 using JobExperienceWorld.Player;
+using JobExperienceWorld.Race;
 using JobExperienceWorld.World;
 using Oculus.Interaction.Editor.QuickActions;
 using UnityEditor;
@@ -81,6 +82,8 @@ public static class WorldBuilder
         BuildGardenPark(environment);
         var arenaRoom = BuildArenaRoom();
         BuildArenaGate(environment);
+        var raceRoom = BuildRaceRoom();
+        BuildRaceGate(environment);
         BuildGallery(environment);
         BuildDecor(environment);
         BuildNature(environment);
@@ -90,7 +93,7 @@ public static class WorldBuilder
         SetupLocomotion();
         SetupPhotoCamera();
         BuildSettingsMenu();
-        SetupZones(environment, arenaRoom);
+        SetupZones(environment, arenaRoom, raceRoom);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -276,22 +279,15 @@ public static class WorldBuilder
         const float signZ = PanelWallZ - 0.2f;
         Sign(plaza, "Sign_Title", new Vector3(0f, 3.1f, signZ), Vector3.back, 4.5f, 0.7f, "VR 월드", null, 240);
 
-        // 벽 가운데 거울, 바로 왼쪽에 캐릭터 선택 패널 (조작법 판은 사용자 요청으로 뺐음, 2026-11-16)
-        MoveRoot("CharacterMirror", new Vector3(0f, 0f, PanelWallZ - 0.35f), Quaternion.LookRotation(Vector3.back));
-        const float mirrorEdge = PlazaHalf + 3f;
-        PlaceMirror("CharacterMirror_E", new Vector3(mirrorEdge, 0f, 6.5f), Vector3.right);
-        PlaceMirror("CharacterMirror_W", new Vector3(-mirrorEdge, 0f, 6.5f), Vector3.left);
-        PlaceMirror("CharacterMirror_S", new Vector3(6.5f, 0f, -mirrorEdge), Vector3.back);
-        MoveRoot("CharacterSelectPanel", new Vector3(-1.75f, 1.6f, PanelWallZ - 0.25f), Quaternion.identity);
+        // 벽에 거울 5개 한 줄, 거울마다 위에 캐릭터 선택 패널 (지시서 027, 조작법 판은 사용자 요청으로 뺐음 2026-11-16)
+        PlaceMirrorRow();
 
         // 광장 출구 안내판 (광장 안쪽을 본다, 제목만 크게 — 사용자 수정 2026-11-16, 북쪽 판은 삭제)
         const float gateSign = PlazaHalf + 1.6f - ArchSignOut; // 동·서·남 출구 아치(BuildPlazaDecor edge) 앞
         Sign(plaza, "Sign_ToVillage", new Vector3(gateSign, ArchSignY, 0f), Vector3.left, 3f, 1f, "마을", null, 240);
-        Sign(plaza, "Sign_ToArena", new Vector3(-gateSign, ArchSignY, 0f), Vector3.right, 3f, 1f, "물감총 아레나", null, 240);
+        Sign(plaza, "Sign_ToArena", new Vector3(-gateSign, ArchSignY, 0f), Vector3.right, 3f, 1f, PlazaWestSign, null, 240);
         Sign(plaza, "Sign_ToSouth", new Vector3(0f, ArchSignY, -gateSign), Vector3.forward, 3.4f, 1f, "캐릭터 전시관", null, 240);
-        // 손 카메라 안내 (거울 오른쪽, PhotoCamera)
-        Sign(plaza, "Sign_Photo", new Vector3(3.7f, 1.6f, signZ), Vector3.back, 2.8f, 1.3f, "사진 찍기",
-            "A 버튼(왼손잡이 X): 카메라 꺼내기·넣기\n트리거: 찰칵 · 그립: 셀카\n사진은 선생님 PC로 모여요", 200, 100);
+        BuildPhotoSign(plaza, wall);
 
         // 광장에서 각 구역으로 가는 길
         PathStrip(new Vector3(-8.5f, 0f, PlazaHalf), new Vector3(-8.5f, 0f, 16f), 3f);
@@ -593,6 +589,7 @@ public static class WorldBuilder
         turf.transform.SetParent(arena, false);
         turf.AddComponent<Unity.Netcode.NetworkObject>();
         turf.AddComponent<TurfManager>();
+        turf.AddComponent<ArenaMatch>(); // 3분 라운드 (지시서 023)
 
         // 영역 + 물감 효과
         var paintArena = arena.gameObject.AddComponent<PaintArena>();
@@ -824,6 +821,211 @@ public static class WorldBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    // ───────────────────────────── 장애물 레이스 방 (지시서 024) ─────────────────────────────
+    // 원점 근처 좌표로 RaceRoom 루트 아래 짓고 루트를 WorldLayout.RaceShift만큼 옮긴다. 코스는 +x 방향, 폭 10 m (z ±5), 땅에 붙은 낮은 코스.
+    // 출발 홀(x −15~0) → 도는 막대 2개 → 망치 3개 → 문 5개 → 꺼지는 발판 12개(아래 슬라임 웅덩이) → 골인(x 74) → 골인 마당(포털 2개).
+    private const string PlazaWestSign = "아레나 · 레이스"; // 광장 서쪽 출구 (지시서 024)
+    private const float RaceMinX = -16f, RaceMaxX = 92f, RaceHalfZ = 5f, RaceYardX = 76f, RaceYardHalfZ = 10f;
+    private const float RacePitMinX = 58f, RacePitMaxX = 70f, RaceGoalX = 74f;
+    private static readonly Vector3 RaceCenter = new Vector3((RaceMinX + RaceMaxX) / 2f, 0f, 0f);
+
+    private static Transform BuildRaceRoom()
+    {
+        var room = new GameObject("RaceRoom").transform; // 광장 Environment 밖 (WorldZones가 구역별로 끈다)
+        var floor = Mat("Race_Floor", new Color(0.55f, 0.6f, 0.95f));
+        var obstacle = Mat("Race_Obstacle", new Color(1f, 0.45f, 0.6f));
+        var post = Mat("Race_Post", new Color(0.95f, 0.95f, 1f));
+        var rail = Mat("World_Rail", new Color(0.35f, 0.38f, 0.45f));
+        var pad = Mat("Race_CheckpointPad", new Color(1f, 0.85f, 0.3f));
+
+        // 바닥: 웅덩이 자리만 비우고 깐다 (윗면 y 0) + 벽 너머 넓은 잔디 (충돌 없음)
+        Block(room, "Floor_Start", new Vector3((RaceMinX + RacePitMinX) / 2f, -0.05f, 0f), new Vector3(RacePitMinX - RaceMinX, 0.1f, RaceHalfZ * 2f), floor);
+        Block(room, "Floor_Goal", new Vector3((RacePitMaxX + RaceMaxX) / 2f, -0.05f, 0f), new Vector3(RaceMaxX - RacePitMaxX, 0.1f, RaceYardHalfZ * 2f), floor);
+        Decor(room, "OuterGrass", RaceCenter + new Vector3(0f, -0.06f, 0f), new Vector3(500f, 0.02f, 500f),
+            GroundMat("World_GroundGrass", "Grass/Grass_lighted/Grass_lighted_up", 4f, Color.white));
+
+        // 낮은 난간 (나무 울타리로 바뀜): 코스 양옆, 출발 홀 서쪽 끝, 골인 마당 둘레
+        foreach (var z in new[] { -RaceHalfZ, RaceHalfZ })
+        {
+            Block(room, $"Rail_{(z > 0 ? "N" : "S")}", new Vector3((RaceMinX + RaceYardX) / 2f, 0.5f, z), new Vector3(RaceYardX - RaceMinX, 1f, 0.2f), rail);
+            Block(room, $"Rail_Yard_{(z > 0 ? "N" : "S")}", new Vector3((RaceYardX + RaceMaxX) / 2f, 0.5f, z * 2f), new Vector3(RaceMaxX - RaceYardX, 1f, 0.2f), rail);
+            Block(room, $"Rail_YardIn_{(z > 0 ? "N" : "S")}", new Vector3(RaceYardX, 0.5f, z * 1.5f), new Vector3(0.2f, 1f, RaceHalfZ), rail);
+        }
+
+        Block(room, "Rail_W", new Vector3(RaceMinX, 0.5f, 0f), new Vector3(0.2f, 1f, RaceHalfZ * 2f), rail);
+        Block(room, "Rail_E", new Vector3(RaceMaxX, 0.5f, 0f), new Vector3(0.2f, 1f, RaceYardHalfZ * 2f), rail);
+
+        // 출발 홀: 광장 포털 + 안내 + 기록판 + 출발 아치
+        Portal(room, "Portal_ToPlaza", new Vector3(-13f, 0f, 0f), 90f, -1f, WorldLayout.RaceGatePoint, WorldLayout.RaceGateYaw, "광장으로 나가기");
+        Sign(room, "Sign_RaceRules", new Vector3(-5f, 2.2f, -RaceHalfZ + 0.3f), Vector3.forward, 3.4f, 2f, "장애물 레이스",
+            "출발선을 넘으면 시간을 재요\n막대·망치에 맞거나 떨어지면\n마지막 체크포인트로 돌아가요", 170, 105);
+        var boards = new[]
+        {
+            Sign(room, "Board_Hall", new Vector3(-5f, 2.4f, RaceHalfZ - 0.3f), Vector3.back, 3.2f, 2.8f, "레이스 기록", "-", 170, 115),
+            Sign(room, "Board_Goal", new Vector3(RaceGoalX + 6f, 2.4f, RaceYardHalfZ - 0.3f), Vector3.back, 3.2f, 2.8f, "레이스 기록", "-", 170, 115),
+        };
+        foreach (var board in boards)
+        {
+            board.alignment = TextAnchor.UpperLeft;
+            board.supportRichText = true;
+            board.resizeTextForBestFit = true; // 10줄이 차면 줄인다
+            board.resizeTextMinSize = 50;
+            board.resizeTextMaxSize = 115;
+        }
+
+        Prop(room, $"{ArmoryRoot}/Decorative Props/Entrance Arch/EntranceArch", new Vector3(0f, 0f, 0f), 90f);
+        Sign(room, "Sign_Start", new Vector3(-ArchSignOut, ArchSignY, 0f), Vector3.left, 3.6f, 0.8f, "출발", null, 240);
+        Decor(room, "StartLine", new Vector3(0.5f, 0.01f, 0f), new Vector3(0.3f, 0.02f, RaceHalfZ * 2f), post);
+
+        // 1. 도는 막대 2개 (반지름 4.5 m, 6초에 한 바퀴, 뛰어넘는 높이: 윗면 0.48 m, 점프 0.7 m)
+        for (var i = 0; i < 2; i++)
+        {
+            var x = 10f + i * 11f;
+            Block(room, $"Spinner{i}_Post", new Vector3(x, 0.4f, 0f), new Vector3(0.5f, 0.8f, 0.5f), post);
+            var spinner = new GameObject($"Spinner{i}").transform;
+            spinner.SetParent(room, false);
+            spinner.localPosition = new Vector3(x, 0f, 0f);
+            Block(spinner, "Bar", new Vector3(x, 0.35f, 0f), new Vector3(9f, 0.25f, 0.25f), obstacle);
+            spinner.gameObject.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Spin, i == 0 ? Vector3.up : Vector3.down, 6f, i * 1.5f, 0f, 0f, 0f, true);
+        }
+
+        // 2. 흔들리는 망치 3개 (좌우 ±60°, 3초 주기, 위상을 1초씩 어긋나게)
+        var hammer = Mat("Race_Hammer", new Color(1f, 0.6f, 0.2f));
+        for (var i = 0; i < 3; i++)
+        {
+            var x = 33f + i * 6f;
+            Block(room, $"Hammer{i}_PostN", new Vector3(x, 2.3f, RaceHalfZ + 0.4f), new Vector3(0.4f, 4.6f, 0.4f), post);
+            Block(room, $"Hammer{i}_PostS", new Vector3(x, 2.3f, -RaceHalfZ - 0.4f), new Vector3(0.4f, 4.6f, 0.4f), post);
+            Block(room, $"Hammer{i}_Beam", new Vector3(x, 4.7f, 0f), new Vector3(0.4f, 0.3f, RaceHalfZ * 2f + 1.2f), post);
+            var pivot = new GameObject($"Hammer{i}").transform;
+            pivot.SetParent(room, false);
+            pivot.localPosition = new Vector3(x, 4.5f, 0f);
+            Block(pivot, "Arm", new Vector3(x, 2.85f, 0f), new Vector3(0.15f, 3.3f, 0.15f), post);
+            Block(pivot, "Head", new Vector3(x, 1f, 0f), new Vector3(1f, 1f, 1.6f), hammer);
+            pivot.gameObject.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Swing, Vector3.right, 3f, i, 60f, 0f, 0f, true);
+        }
+
+        // 3. 문 5개: 0·3번은 4초 중 앞 2초, 1·4번은 뒤 2초 열림 (땅으로 내려감), 가운데는 늘 닫힘
+        var door = Mat("Race_Door", new Color(1f, 0.85f, 0.25f));
+        for (var i = 0; i < 5; i++)
+        {
+            var z = -4f + i * 2f;
+            var go = Block(room, $"Door{i}", new Vector3(52f, 1.2f, z), new Vector3(0.4f, 2.4f, 1.95f), door);
+            if (i != 2)
+            {
+                var first = i == 0 || i == 3;
+                go.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Door, Vector3.up, 4f, 0f, 2.5f, first ? 0f : 2f, first ? 2f : 4f, true);
+            }
+        }
+
+        Block(room, "Door_Lintel", new Vector3(52f, 2.55f, 0f), new Vector3(0.5f, 0.3f, RaceHalfZ * 2f), post);
+
+        // 4. 꺼지는 발판: 4줄 × 3칸, 칸마다 6초 중 2초 사라짐 (한 줄에 늘 2칸은 남음), 사라지기 0.6초 전 떨림
+        var tile = Mat("Race_Tile", new Color(0.35f, 0.9f, 1f));
+        for (var c = 0; c < 4; c++)
+        {
+            for (var r = 0; r < 3; r++)
+            {
+                var go = Block(room, $"Tile{c}_{r}", new Vector3(RacePitMinX + 1.5f + c * 3f, -0.15f, (r - 1) * 3.33f), new Vector3(2.75f, 0.3f, 3.1f), tile);
+                go.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Tile, Vector3.up, 6f, (r + c) % 3 * 2f, 0f, 0f, 2f, false);
+            }
+        }
+
+        var pitCenter = new Vector3((RacePitMinX + RacePitMaxX) / 2f, 0f, 0f);
+        var pitSize = new Vector3(RacePitMaxX - RacePitMinX, 0f, RaceHalfZ * 2f);
+        Block(room, "Pit_Floor", pitCenter + new Vector3(0f, -1.05f, 0f), new Vector3(pitSize.x, 0.1f, pitSize.z), floor);
+        Decor(room, "Pit_Slime", pitCenter + new Vector3(0f, -0.9f, 0f), new Vector3(pitSize.x, 0.05f, pitSize.z), Mat("Race_Slime", new Color(0.4f, 0.85f, 0.3f)));
+        foreach (var z in new[] { -1f, 1f })
+        {
+            Block(room, $"Pit_Side{(z > 0 ? "N" : "S")}", pitCenter + new Vector3(0f, -0.05f, z * (RaceHalfZ + 2.5f)), new Vector3(pitSize.x, 0.1f, 5f), floor);
+        }
+
+        var fall = new GameObject("Pit_FallZone");
+        fall.transform.SetParent(room, false);
+        fall.transform.localPosition = pitCenter + new Vector3(0f, -0.8f, 0f);
+        fall.AddComponent<FallZone>().Size = new Vector3(pitSize.x, 1.1f, pitSize.z); // 윗면 y −0.25 (발판 위에 선 발 높이 0보다 아래)
+
+        // 구간마다 체크포인트 (코스 방향을 보게)
+        var forward = Quaternion.Euler(0f, 90f, 0f);
+        var checkpoints = new[] { 28f, 48f, 56f, 72f }.Select((x, i) =>
+        {
+            Checkpoint(room, $"Checkpoint{i + 1}", new Vector3(x, 0f, 0f), forward, new Vector3(RaceHalfZ * 2f, 3f, 2f), pad, $"체크포인트 {i + 1}");
+            return room.Find($"Checkpoint{i + 1}").GetComponent<TutorialCheckpoint>();
+        }).ToArray();
+
+        // 5. 골인 아치 + 골인 마당 포털 (광장으로 / 처음부터)
+        Prop(room, $"{ArmoryRoot}/Decorative Props/Entrance Arch/EntranceArch", new Vector3(RaceGoalX, 0f, 0f), 90f);
+        Sign(room, "Sign_Goal", new Vector3(RaceGoalX - ArchSignOut, ArchSignY, 0f), Vector3.left, 3.6f, 0.8f, "골인!", null, 240);
+        Decor(room, "GoalLine", new Vector3(RaceGoalX + 0.5f, 0.01f, 0f), new Vector3(0.3f, 0.02f, RaceHalfZ * 2f), post);
+        Portal(room, "Portal_GoalToPlaza", new Vector3(RaceMaxX - 2f, 0f, -5f), 270f, 1f, WorldLayout.RaceGatePoint, WorldLayout.RaceGateYaw, "광장으로");
+        Portal(room, "Portal_Retry", new Vector3(RaceMaxX - 2f, 0f, 5f), 270f, 1f, WorldLayout.RaceHallPoint, WorldLayout.RaceHallYaw, "처음부터");
+
+        // 시간 재기 (이 기기) + 기록 (서버, 씬에 놓인 NetworkObject)
+        var course = new GameObject("RaceCourse").transform;
+        course.SetParent(room, false);
+        var start = new GameObject("StartGate").transform;
+        start.SetParent(course, false);
+        start.SetPositionAndRotation(new Vector3(0.5f, 0f, 0f), forward);
+        var finish = new GameObject("FinishGate").transform;
+        finish.SetParent(course, false);
+        finish.SetPositionAndRotation(new Vector3(RaceGoalX + 0.5f, 0f, 0f), forward);
+        var timer = new SerializedObject(course.gameObject.AddComponent<RaceTimer>());
+        timer.FindProperty("_start").objectReferenceValue = start;
+        timer.FindProperty("_finish").objectReferenceValue = finish;
+        timer.FindProperty("_gateSize").vector3Value = new Vector3(RaceHalfZ * 2f, 3f, 1f);
+        var list = timer.FindProperty("_checkpoints");
+        list.arraySize = checkpoints.Length;
+        for (var i = 0; i < checkpoints.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = checkpoints[i];
+        timer.ApplyModifiedPropertiesWithoutUndo();
+
+        var recordsGo = new GameObject("RaceRecords");
+        recordsGo.transform.SetParent(room, false);
+        recordsGo.AddComponent<Unity.Netcode.NetworkObject>();
+        var records = new SerializedObject(recordsGo.AddComponent<RaceRecords>());
+        var boardList = records.FindProperty("_boards");
+        boardList.arraySize = boards.Length;
+        for (var i = 0; i < boards.Length; i++) boardList.GetArrayElementAtIndex(i).objectReferenceValue = boards[i];
+        records.ApplyModifiedPropertiesWithoutUndo();
+
+        // 먼 산·구름 (충돌 없음)
+        var random = new System.Random(1024);
+        for (var i = 0; i < 6; i++)
+        {
+            var dir = Quaternion.Euler(0f, i * 60f + Range(random, -10f, 10f), 0f) * Vector3.forward;
+            Prop(room, $"{RpgRoot}/Nature/Terrain/rpgpp_lt_mountain_01", RaceCenter + dir * Range(random, 180f, 220f), Range(random, 0f, 360f), Range(random, 0.7f, 1f), false);
+        }
+
+        for (var i = 0; i < 4; i++)
+        {
+            var dir = Quaternion.Euler(0f, i * 90f + Range(random, -20f, 20f), 0f) * Vector3.forward;
+            Prop(room, $"{RpgRoot}/Nature/Sky/rpgpp_lt_cloud_0{1 + i % 2}", RaceCenter + dir * Range(random, 80f, 130f) + Vector3.up * Range(random, 50f, 70f),
+                Range(random, 0f, 360f), Range(random, 0.8f, 1.2f), false);
+        }
+
+        // 움직이는 장애물은 정적 배칭하면 안 움직인다
+        foreach (var moving in room.GetComponentsInChildren<RaceObstacle>())
+        {
+            foreach (var t in moving.GetComponentsInChildren<Transform>())
+            {
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+            }
+        }
+
+        ReplaceRailsWithFences(room);
+        room.position = WorldLayout.RaceShift;
+        return room;
+    }
+
+    // 광장 쪽 레이스 입구 (아레나 입구 남쪽): 아치 + 물감 막 포털 + 뒤 벽
+    private static void BuildRaceGate(Transform parent)
+    {
+        var gate = new GameObject("RaceGate").transform;
+        gate.SetParent(parent, false);
+        var z = WorldLayout.RaceGatePoint.z;
+        Portal(gate, "Portal_ToRace", new Vector3(-22f, 0f, z), 90f, -1f, WorldLayout.RaceHallPoint, WorldLayout.RaceHallYaw, "장애물 레이스");
+        Block(gate, "Gate_Back", new Vector3(-24.4f, 2.1f, z), new Vector3(0.4f, 4.2f, 7.6f), Mat("World_LobbyWall", new Color(0.55f, 0.65f, 0.8f)));
+    }
+
     // 광장 쪽 아레나 입구 (예전 로비 자리): 아치 + 물감 막 포털 + 점수판 사본. 로비 바깥 무기 거치대·허수아비는 BuildArenaLobbyDecor가 그대로 둔다.
     private static void BuildArenaGate(Transform parent)
     {
@@ -865,22 +1067,13 @@ public static class WorldBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    // 구역별 렌더: 0 = 광장(기본), 1 = 경기장 방. 포털 이동용 눈앞 검은 판도 여기서 만든다.
-    private static void SetupZones(Transform environment, Transform arenaRoom)
+    // 구역별 렌더: 0 = 광장(기본), 1 = 경기장 방, 2 = 장애물 레이스 방 (025 미로는 3). 포털 이동용 눈앞 검은 판도 여기서 만든다.
+    private static void SetupZones(Transform environment, Transform arenaRoom, Transform raceRoom)
     {
         var go = new GameObject("WorldZones");
         var zones = go.AddComponent<WorldZones>();
         var so = new SerializedObject(zones);
-        var list = so.FindProperty("_zones");
-        list.arraySize = 2;
-
-        var hubRoots = environment.gameObject.scene.GetRootGameObjects()
-            .Where(g => g == environment.gameObject || g.name == "CharacterSelectPanel" || g.TryGetComponent<CharacterPreview>(out _))
-            .Select(g => g.transform).ToArray();
-        SetZone(list.GetArrayElementAtIndex(0), "광장", new Bounds(), hubRoots, false);
-        // 방 둘레 + 관전석 높이 + 여유 (떨어지는 중에도 방으로 본다)
-        var roomBounds = new Bounds(RoomCenter + WorldLayout.ArenaShift + new Vector3(0f, 10f, 0f), new Vector3(RoomMaxX - RoomMinX + 20f, 60f, RoomHalfZ * 2f + 20f));
-        SetZone(list.GetArrayElementAtIndex(1), "물감총 경기장", roomBounds, new[] { arenaRoom }, true);
+        SetRoomZones(so, environment, arenaRoom, raceRoom);
 
         var rig = Object.FindAnyObjectByType<OVRCameraRig>(FindObjectsInactive.Include);
         if (rig != null)
@@ -895,9 +1088,22 @@ public static class WorldBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void SetZone(SerializedProperty zone, string name, Bounds area, Transform[] roots, bool dynamic)
+    private static void SetRoomZones(SerializedObject so, Transform environment, Transform arenaRoom, Transform raceRoom)
+    {
+        var list = so.FindProperty("_zones");
+        list.arraySize = 3;
+        SetZone(list.GetArrayElementAtIndex(0), "광장", new Bounds(), HubRoots(environment), false);
+        // 방 둘레 + 관전석 높이 + 여유 (떨어지는 중에도 방으로 본다)
+        var roomBounds = new Bounds(RoomCenter + WorldLayout.ArenaShift + new Vector3(0f, 10f, 0f), new Vector3(RoomMaxX - RoomMinX + 20f, 60f, RoomHalfZ * 2f + 20f));
+        SetZone(list.GetArrayElementAtIndex(1), "물감총 경기장", roomBounds, new[] { arenaRoom }, true, ZoneKind.Arena);
+        var raceBounds = new Bounds(RaceCenter + WorldLayout.RaceShift + new Vector3(0f, 10f, 0f), new Vector3(RaceMaxX - RaceMinX + 30f, 60f, RaceYardHalfZ * 2f + 30f));
+        SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", raceBounds, new[] { raceRoom }, false, ZoneKind.Race);
+    }
+
+    private static void SetZone(SerializedProperty zone, string name, Bounds area, Transform[] roots, bool dynamic, ZoneKind kind = ZoneKind.Plaza)
     {
         zone.FindPropertyRelative("Name").stringValue = name;
+        zone.FindPropertyRelative("Kind").enumValueIndex = (int)kind;
         zone.FindPropertyRelative("Area").boundsValue = area;
         var rootList = zone.FindPropertyRelative("Roots");
         rootList.arraySize = roots.Length;
@@ -2269,6 +2475,8 @@ public static class WorldBuilder
         (13f, 16f, 16f, 66f),     // x=14 길 (광장 북쪽 길 ~ 호수 북쪽 길)
         (-9f, -49f, 9f, -31f),    // 전시관 부지
         (-26f, -8f, -12f, 8f),    // 아레나 입구 문 + 바깥 소품 (아레나·로비는 경기장 방으로 옮겨 빈 땅은 자연물로 채운다)
+        (-26f, -14f, -16f, -6f),  // 장애물 레이스 입구 (지시서 024)
+        (-26f, 6f, -16f, 14f),    // 공포 미로 입구 자리 (지시서 025, 아직 비어 있음)
         (13f, -25f, 58f, 24f),    // 마을 + 텃밭 + 포토존 (VillageCenter 33, 0을 180° 돌린 범위)
         (LakeX - LakeRadiusX - 9f, LakeZ - LakeRadiusZ - 6f, LakeX + LakeRadiusX + 4f, LakeZ + LakeRadiusZ + 6f), // 호수 + 피크닉
         (13f, 26f, 43f, 30f), (13f, 62f, 43f, 66f), // 다리 남·북쪽 연결 길
@@ -2408,7 +2616,7 @@ public static class WorldBuilder
         {
             var point = new GameObject($"SpawnPoint_{i}").transform;
             point.SetParent(spawnPoints.transform, false);
-            point.position = new Vector3(-4f + (i % 5) * 2f, 0f, -1.5f - (i / 5) * 1.6f);
+            point.position = new Vector3(-4f + (i % 5) * 2f, 0f, 7.5f - (i / 5) * 1.6f); // 북쪽 벽 거울 줄 정면 5~9.8 m (지시서 027)
             point.rotation = Quaternion.identity;
         }
     }
@@ -2637,6 +2845,155 @@ public static class WorldBuilder
 
     private static GameObject FindRoot(string name) =>
         EditorSceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(g => g.name == name);
+
+    // ───────────── 광장 거울 줄 (지시서 027) ─────────────
+
+    private static readonly float[] MirrorRowX = { -4.4f, -2.2f, 0f, 2.2f, 4.4f };
+    private const float MirrorPanelY = 2.25f; // 패널 1.85~2.65 m (거울 유리 0.4~1.6 m, 이름표 1.75 m 위)
+
+    // 가운데는 원본 거울·패널을 옮기고, 나머지는 CharacterMirror_1~4 / CharacterSelectPanel_1~4로 복제한다.
+    private static void PlaceMirrorRow()
+    {
+        foreach (var go in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+        {
+            var isMirrorCopy = go.name.StartsWith("CharacterMirror_") && go.name != "CharacterMirror_Village";
+            if (isMirrorCopy || go.name.StartsWith("CharacterSelectPanel_"))
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        var copy = 1;
+        foreach (var x in MirrorRowX)
+        {
+            var mirrorPosition = new Vector3(x, 0f, PanelWallZ - 0.35f);
+            var panelPosition = new Vector3(x, MirrorPanelY, PanelWallZ - 0.25f);
+            if (Mathf.Approximately(x, 0f))
+            {
+                MoveRoot("CharacterMirror", mirrorPosition, Quaternion.LookRotation(Vector3.back));
+                MoveRoot("CharacterSelectPanel", panelPosition, Quaternion.identity);
+                continue;
+            }
+
+            PlaceMirror($"CharacterMirror_{copy}", mirrorPosition, Vector3.back);
+            var panel = Object.Instantiate(FindRoot("CharacterSelectPanel"), panelPosition, Quaternion.identity);
+            panel.name = $"CharacterSelectPanel_{copy}";
+            copy++;
+        }
+    }
+
+    // 손 카메라 안내: 스폰 동쪽에 혼자 선 판 (거울 줄과 겹치지 않게, 스폰 쪽을 본다)
+    private static void BuildPhotoSign(Transform plaza, Material wall)
+    {
+        var center = new Vector3(8f, 1.6f, 6f);
+        Block(plaza, "Sign_Photo_Board", center + new Vector3(0.08f, 0f, 0f), new Vector3(0.1f, 1.4f, 2.9f), wall);
+        Block(plaza, "Sign_Photo_Post", new Vector3(center.x + 0.08f, 0.45f, center.z), new Vector3(0.12f, 0.9f, 0.12f), wall);
+        Sign(plaza, "Sign_Photo", center, Vector3.left, 2.8f, 1.3f, "사진 찍기",
+            "A 버튼(왼손잡이 X): 카메라 꺼내기·넣기\n트리거: 찰칵 · 그립: 셀카\n찍은 사진은 자리의 QR로 휴대폰에 받아요", 200, 100);
+    }
+
+    // 광장 둘레 거울·패널·스폰만 지금 World 씬에 다시 적용한다 (MCP에서 부름, 확인 창 없음). 다른 구역은 건드리지 않는다.
+    public static void ApplyPlazaMirrorRow()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+
+        // 원본 거울을 새 크기로 다시 만들면 복제본(마을 거울)도 새로 복제해야 크기가 맞는다
+        var village = FindRoot("CharacterMirror_Village");
+        var villagePose = village != null ? (village.transform.position, village.transform.forward) : (Vector3.zero, Vector3.zero);
+        CharacterSetupBuilder.RefreshMirror();
+        if (village != null)
+        {
+            Object.DestroyImmediate(village);
+            PlaceMirror("CharacterMirror_Village", villagePose.Item1, villagePose.Item2);
+        }
+
+        PlaceMirrorRow();
+
+        var plaza = FindRoot("Environment")?.transform.Find("CentralPlaza");
+        if (plaza != null)
+        {
+            foreach (var name in new[] { "Sign_Photo", "Sign_Photo_Board", "Sign_Photo_Post" })
+            {
+                var old = plaza.Find(name);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+
+            BuildPhotoSign(plaza, Mat("World_LobbyWall", new Color(0.55f, 0.65f, 0.8f)));
+        }
+
+        SetupSpawnPoints();
+
+        var zones = Object.FindAnyObjectByType<WorldZones>();
+        var environment = FindRoot("Environment");
+        if (zones != null && environment != null)
+        {
+            var so = new SerializedObject(zones);
+            SetZone(so.FindProperty("_zones").GetArrayElementAtIndex(0), "광장", new Bounds(), HubRoots(environment.transform), false);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[WorldBuilder] 광장 거울 줄 적용 (거울·패널 5개, 사진 안내판, 스폰, 광장 구역)");
+    }
+
+    /// <summary>
+    /// 지금 World 씬에 장애물 레이스만 더한다 (지시서 024, 월드 전체를 다시 짓지 않음): 레이스 방·광장 입구를 다시 만들고,
+    /// 입구 자리의 자연물을 치우고, 구역 3개(광장·경기장·레이스)를 다시 정한 뒤 저장한다. 여러 번 불러도 같다.
+    /// </summary>
+    public static void ApplyRaceRoom()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        var environment = FindRoot("Environment")?.transform;
+        var arenaRoom = FindRoot("ArenaRoom")?.transform;
+        var zones = Object.FindAnyObjectByType<WorldZones>();
+        if (environment == null || arenaRoom == null || zones == null)
+        {
+            Debug.LogError("[WorldBuilder] World 씬(Environment·ArenaRoom·WorldZones)이 열려 있지 않습니다.");
+            return;
+        }
+
+        var oldRoom = FindRoot("RaceRoom");
+        if (oldRoom != null) Object.DestroyImmediate(oldRoom);
+        var oldGate = environment.Find("RaceGate");
+        if (oldGate != null) Object.DestroyImmediate(oldGate.gameObject);
+
+        // 레이스·미로 입구 자리의 자연물 (Build는 NatureKeepOut으로 처음부터 비운다)
+        var nature = environment.Find("Nature");
+        if (nature != null)
+        {
+            foreach (var child in nature.Cast<Transform>().ToArray())
+            {
+                var p = child.position;
+                if (p.x > -26f && p.x < -16f && Mathf.Abs(p.z) > 6f && Mathf.Abs(p.z) < 14f)
+                {
+                    Object.DestroyImmediate(child.gameObject);
+                }
+            }
+        }
+
+        var raceRoom = BuildRaceRoom();
+        BuildRaceGate(environment);
+        var westSign = environment.Find("CentralPlaza/Sign_ToArena/Title");
+        if (westSign != null) westSign.GetComponent<Text>().text = PlazaWestSign;
+        var so = new SerializedObject(zones);
+        SetRoomZones(so, environment, arenaRoom, raceRoom);
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[WorldBuilder] 장애물 레이스 방 적용 (레이스 방, 광장 입구, 구역 3개)");
+    }
+
+    // 광장 구역에서 끄고 켤 루트: 환경 + 캐릭터 패널(복제 포함) + 거울
+    private static Transform[] HubRoots(Transform environment) =>
+        environment.gameObject.scene.GetRootGameObjects()
+            .Where(g => g == environment.gameObject || g.TryGetComponent<CharacterSelectPanel>(out _) || g.TryGetComponent<CharacterPreview>(out _))
+            .Select(g => g.transform).ToArray();
 
     private static void PlaceMirror(string name, Vector3 position, Vector3 forward)
     {

@@ -59,7 +59,7 @@ namespace JobExperienceWorld.Title
         private float _nextRefresh;
         private float _startedAt;
         private bool _everLoaded;
-        private bool _entering;
+        private bool _entering, _preselected;
         private int _selected = NetworkPlayer.NoCharacter;
 
         private void Awake()
@@ -204,6 +204,13 @@ namespace JobExperienceWorld.Title
                 }
 
                 _buttons[id] = button;
+            }
+
+            // 실행 인수 -characterId로 정해진 캐릭터(학생 PC, 지시서 022)가 목록에 있으면 처음 한 번 미리 고른다.
+            if (!_preselected && _selected == NetworkPlayer.NoCharacter && _buttons.ContainsKey(LocalPlayerChoice.CharacterId))
+            {
+                _preselected = true;
+                Select(LocalPlayerChoice.CharacterId);
             }
 
             // 고른 캐릭터가 목록에서 사라졌으면 선택을 푼다.

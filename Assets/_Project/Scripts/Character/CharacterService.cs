@@ -105,8 +105,43 @@ namespace JobExperienceWorld.Character
             }
         }
 
-        /// <summary>서버의 캐릭터 목록. 버전 변화도 여기서 반영한다. 실패 시 null.</summary>
+        // 광장 패널 5개·전시관·타이틀이 함께 부르므로 짧게 캐시하고 받는 중인 요청은 같이 기다린다 (지시서 027)
+        private const float ListCacheSeconds = 4f;
+        private CharacterSummary[] _cachedList;
+        private float _cachedListTime = float.NegativeInfinity;
+        private List<Action<CharacterSummary[]>> _listWaiters;
+
+        /// <summary>서버의 캐릭터 목록. 버전 변화도 여기서 반영한다. 실패 시 null. 4초 안에 받은 목록은 다시 쓴다.</summary>
         public IEnumerator LoadList(Action<CharacterSummary[]> onDone)
+        {
+            if (_cachedList != null && Time.unscaledTime - _cachedListTime < ListCacheSeconds)
+            {
+                onDone(_cachedList);
+                yield break;
+            }
+
+            var done = false;
+            CharacterSummary[] result = null;
+            if (_listWaiters == null)
+            {
+                _listWaiters = new List<Action<CharacterSummary[]>>();
+                StartCoroutine(FetchList()); // 이 서비스에서 돌려야 부른 쪽이 코루틴을 멈춰도 대기자가 남지 않는다
+            }
+
+            _listWaiters.Add(list =>
+            {
+                result = list;
+                done = true;
+            });
+            while (!done)
+            {
+                yield return null;
+            }
+
+            onDone(result);
+        }
+
+        private IEnumerator FetchList()
         {
             string text = null;
             yield return GetText("/api/characters", t => text = t);
@@ -127,9 +162,16 @@ namespace JobExperienceWorld.Character
             if (list != null)
             {
                 UpdateVersions(list);
+                _cachedList = list;
+                _cachedListTime = Time.unscaledTime;
             }
 
-            onDone(list);
+            var waiters = _listWaiters;
+            _listWaiters = null;
+            foreach (var waiter in waiters)
+            {
+                waiter(list);
+            }
         }
 
         /// <summary>

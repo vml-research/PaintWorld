@@ -28,7 +28,7 @@ namespace JobExperienceWorld.Paint
             if (_state == null) return;
             if (_specialPrompt == null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 _specialPrompt = PaintSpecialPrompt.Create(this);
-            if (!inArena || _state.IsDown || _state.SpecialActive || _muzzle == null) return;
+            if (!inArena || _state.IsDown || _state.SpecialActive || _muzzle == null || !ArenaMatch.CanFire) return;
             var desktop = Locomotion.Local != null && Locomotion.Local.IsDesktopMode;
             var pressed = desktop ? Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame : OVRInput.GetDown(Controls.SpecialButton);
             if (!pressed) return;

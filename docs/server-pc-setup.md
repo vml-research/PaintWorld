@@ -26,6 +26,7 @@ A PC ──Tailscale──▶ 개발 PC 100.66.110.115:8090 (WSL TRELLIS 작업�
 | Quest | ASUS Wi-Fi, `serverIp = 192.168.50.100` (APK 기본값, 2026-11-18 재빌드) |
 | **AI 작업기 (개발 PC)** | 이전 서버 PC `192.168.0.9`(ipTIME, WAN `10.50.119.77`), Tailscale `100.66.110.115` (`desktop-e6h34dg`), WSL 미러 모드, TCP `8090` |
 | A PC 환경 변수 | `TRELLIS_WORKER_URL=http://100.66.110.115:8090`, `TRELLIS_WORKER_TOKEN=<공유 비밀>` (토큰은 두 PC에만, 저장소에 적지 않음) |
+| A PC 환경 변수 (사진 QR 카드, 지시서 021) | `EVENT_WIFI_SSID`·`EVENT_WIFI_PASSWORD`(행사 ASUS Wi-Fi, 값은 저장소에 적지 않음), `EVENT_PUBLIC_HOST=192.168.50.100:8081`. 설정 뒤 캐릭터 서버를 새 창에서 다시 켠다. 서버 코드 갱신 뒤 `uv sync`(QR 모듈 `segno`)를 인터넷 되는 동안 한 번 |
 | 포트 | TCP `8081` = 캐릭터 서버(HTTP), UDP `7777` = 게임 서버(NGO), TCP `8090` = AI 작업기 |
 | 개발 PC 정리 | 캐릭터 서버 끔, ipTIME UPnP 매핑(8081/7777 → `.9`) 삭제 → `10.50.119.77:8081`은 더 이상 응답 안 함 |
 
@@ -146,7 +147,7 @@ Get-NetUDPEndpoint -LocalPort 7777
 - 구조: `PaintWorldServer/GameServer/`(게임 서버 빌드 + `서버_관제.bat`·`서버_실행.bat`) 옆에 `PaintWorldServer/3D_Paninting/Server/`(캐릭터 서버 + data). 관제 앱이 exe 기준 `../3D_Paninting/Server`를 찾아 캐릭터 서버를 자동 시작한다.
 - **빠진 파일:** `3D_Paninting/Contract/item_ids.json`이 없어 캐릭터 서버가 시작하자마자 꺼졌다 → A PC에 손으로 넣음. zip(`Builds/Dist/`, `3D_Paninting/Server/data/share/`)에는 그날 추가함. zip을 새로 만들 때도 `Contract/item_ids.json`을 넣을 것.
 - `서버_실행.bat`(헤드리스)은 관제 패널이 없어 캐릭터 서버를 켜지 않는다. 운영은 `서버_관제.bat`.
-- **업데이트 (2026-11-20부터):** 이미 설치된 서버 PC는 `Builds/Dist/PaintWorldServer_update.zip`(게임 서버 빌드 + 캐릭터 서버 코드 + `Contract/item_ids.json` + 색칠 앱 빌드 `3D_Paninting/Builds/PaintApp`(`Backups/` 제외), **`data/` 없음**)으로 덮어쓴다. 색칠 앱 빌드가 빠지면 캐릭터 서버가 `/download/PaintApp_{n}.zip`을 만들 수 없어 학생 PC가 색칠 앱을 못 받는다(`main.py` `DEFAULT_PAINTAPP_DIR`). 전체 zip(`PaintWorldServer.zip`)에는 개발 PC의 `data/`(캐릭터·스캔·로그·사진)가 들어 있어 덮어쓰면 서버 PC에 올라온 학생 데이터를 옛 데이터로 덮는다 → 새로 설치할 때만 쓴다.
+- **업데이트 (2026-11-20부터):** 이미 설치된 서버 PC는 `Builds/Dist/PaintWorldServer_update.zip`(게임 서버 빌드 + 캐릭터 서버 코드 + `Contract/item_ids.json` + 색칠 앱 빌드 `3D_Paninting/Builds/PaintApp`(`Backups/` 제외), **`data/` 없음**)으로 덮어쓴다. 색칠 앱 빌드가 빠지면 캐릭터 서버가 `/download/PaintApp_{n}.zip`을 만들 수 없어 학생 PC가 색칠 앱을 못 받는다(`main.py` `DEFAULT_PAINTAPP_DIR`). 학생 PC 게임(지시서 022)도 같은 방식이라 업데이트 zip에 `PaintWorld/Builds/WindowsClient`(Windows 클라이언트 빌드)를 넣는다(`DEFAULT_GAMECLIENT_DIR`, 없으면 `/download/GameClient_{n}.zip`이 404). 학생 PC는 바깥 주소 `10.50.119.78`로 받으므로 게임도 그 주소로 접속한다 → ASUS 포트포워딩 UDP 7777이 필요하고, 학교망이 UDP를 막는지 학생 PC 1대로 먼저 확인한다. 전체 zip(`PaintWorldServer.zip`)에는 개발 PC의 `data/`(캐릭터·스캔·로그·사진)가 들어 있어 덮어쓰면 서버 PC에 올라온 학생 데이터를 옛 데이터로 덮는다 → 새로 설치할 때만 쓴다.
   1. `서버_관제.bat` 창을 닫는다 (실행 중이면 exe를 덮어쓸 수 없다).
   2. zip 맨 위가 `PaintWorldServer/`이므로 `PaintWorldServer` 폴더의 **바로 위 폴더**에 풀고 "덮어쓰기".
   3. `서버_관제.bat`을 다시 켠다. 전달은 Tailscale `tailscale file cp <zip> desktop-tmgig9s:`(A PC는 Taildrop 받은 파일 폴더에서 꺼냄).

@@ -12,7 +12,7 @@ namespace JobExperienceWorld.Player
     ///   스틱 회전은 없다 (멀미가 심해서 뺐다). 방향은 몸·회전 의자를 돌려 바꾼다.
     ///   왼손잡이 설정(ControlSettings)이면 양손이 바뀐다 (오른쪽 스틱 이동, 오른손 트리거 점프, Y 시점 맞추기).
     /// 헤드셋이 없으면(Windows 데스크톱 클라이언트·시뮬레이터 없는 에디터) 키보드·마우스로 같은 동작을 한다:
-    ///   WASD 이동, Space 점프, Q/E 회전, 마우스 오른쪽 드래그 둘러보기.
+    ///   WASD 이동, Space 점프, Q/E 회전, 마우스 오른쪽 드래그 둘러보기, 화면 클릭 = 마우스 잠금 시선 + Esc 메뉴(DesktopMenu, 지시서 022).
     /// 앉은 키와 상관없이 눈높이를 서 있는 높이(_standingEyeHeight)로 맞춘다 (추적 원점 = 눈높이).
     /// CharacterController로 중력·계단·경사·점프를 처리하고, 떨어지면 마지막 체크포인트로 돌아간다.
     /// </summary>
@@ -152,8 +152,13 @@ namespace JobExperienceWorld.Player
                 SetRespawnPoint(transform.position, transform.rotation);
             }
 
+            if (_desktop && !Network.NetworkBootstrap.IsServerLaunch())
+            {
+                DesktopMenu.Create(transform);
+            }
+
             Debug.Log(_desktop
-                ? "[PlayerLocomotion] 데스크톱 조작: WASD 이동, Space 점프, Q/E 회전, 마우스 오른쪽 드래그 둘러보기"
+                ? "[PlayerLocomotion] 데스크톱 조작: WASD 이동, Space 점프, Q/E 회전, 화면 클릭 후 마우스 둘러보기, Esc 메뉴"
                 : "[PlayerLocomotion] 컨트롤러 조작: 왼쪽 스틱 이동, 왼손 트리거 점프, B 시점 맞추기 (회전은 몸으로)");
         }
 
@@ -383,7 +388,7 @@ namespace JobExperienceWorld.Player
             {
                 var keyboard = Keyboard.current;
                 value = Vector2.zero;
-                if (keyboard != null)
+                if (keyboard != null && !DesktopMenu.IsOpen)
                 {
                     if (keyboard.wKey.isPressed) value.y += 1f;
                     if (keyboard.sKey.isPressed) value.y -= 1f;
@@ -408,7 +413,7 @@ namespace JobExperienceWorld.Player
         {
             if (_desktop)
             {
-                return Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+                return Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame && !DesktopMenu.IsOpen;
             }
 
             // 다른 손(기본 왼손) 검지 트리거. 주로 쓰는 손 트리거는 물감총, 그립은 잡기 (ControlSettings)
@@ -442,7 +447,8 @@ namespace JobExperienceWorld.Player
                 turned = true;
             }
 
-            if (mouse != null && mouse.rightButton.isPressed)
+            // 마우스 잠금(화면 클릭) 중이면 버튼 없이, 아니면 오른쪽 드래그로 (테스트용). 메뉴가 열려 있으면 안 돈다.
+            if (mouse != null && !DesktopMenu.IsOpen && (Cursor.lockState == CursorLockMode.Locked || mouse.rightButton.isPressed))
             {
                 var delta = mouse.delta.ReadValue() * DesktopLookSensitivity;
                 transform.Rotate(0f, delta.x, 0f);
@@ -519,15 +525,5 @@ namespace JobExperienceWorld.Player
             }
         }
 
-#if UNITY_EDITOR || UNITY_STANDALONE
-        private void OnGUI()
-        {
-            if (_desktop)
-            {
-                GUI.Label(new Rect(10, Screen.height - 30, 700, 24),
-                    "데스크톱 조작: WASD 이동, Space 점프, Q/E 회전, 마우스 오른쪽 드래그로 둘러보기");
-            }
-        }
-#endif
     }
 }

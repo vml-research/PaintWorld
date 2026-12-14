@@ -21,7 +21,6 @@ namespace JobExperienceWorld.Server
     {
         public const float Dwell = 8f;
         private const float ActionWindow = 5f, CutInMinWatch = 3f, DownSwitchDelay = 2f, Poll = 0.25f;
-        private const int ArenaZone = 1, PlazaZone = 0;
         // 아레나 중심: 원래 자리 x −40 에서 ArenaShift만큼 옮긴 곳
         private static readonly Vector3 ArenaCenter = new Vector3(-40f, 0f, 0f) + WorldLayout.ArenaShift;
 
@@ -170,8 +169,9 @@ namespace JobExperienceWorld.Server
                 return true;
             }
 
-            var zone = WorldZones.Instance != null ? WorldZones.Instance.ZoneAt(player.Feet.position) : PlazaZone;
-            return Mode == SpectatorMode.Arena ? zone == ArenaZone : zone == PlazaZone;
+            // 레이스·미로는 "전체"에서만 비춘다
+            var kind = WorldZones.Instance != null ? WorldZones.Instance.KindAt(player.Feet.position) : ZoneKind.Plaza;
+            return kind == (Mode == SpectatorMode.Arena ? ZoneKind.Arena : ZoneKind.Plaza);
         }
 
         // 맞으면(HP가 줄면) 볼거리로 기록한다

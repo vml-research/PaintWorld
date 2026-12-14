@@ -54,6 +54,15 @@ namespace JobExperienceWorld.Paint
             EnsureOverlay();
         }
 
+        /// <summary>모든 아바타 몸 물감을 지운다 (물감 초기화·라운드 시작).</summary>
+        public static void ClearAll()
+        {
+            foreach (var paint in FindObjectsByType<AvatarPaint>(FindObjectsSortMode.None))
+            {
+                if (paint._layer != null) PaintStamper.Clear(paint._layer);
+            }
+        }
+
         /// <summary>맞은 지점(월드)에 물감 한 방울. normal = 맞은 면 바깥 방향, radius = 반지름(m).</summary>
         public void Stamp(Vector3 point, Vector3 normal, Color color, float radius)
         {

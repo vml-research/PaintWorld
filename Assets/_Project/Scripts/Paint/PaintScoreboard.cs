@@ -63,16 +63,33 @@ namespace JobExperienceWorld.Paint
 
             _rows.Sort((a, b) => b.percent.CompareTo(a.percent));
             _builder.Clear();
-            if (_rows.Count == 0)
+
+            // 라운드 (지시서 023): 맨 위 남은 시간, 결과 중에는 1~3위와 MVP
+            var status = ArenaMatch.StatusText(out var urgent);
+            if (status.Length > 0)
             {
-                _builder.Append("아직 아무도 없어요");
+                _builder.Append(urgent ? "<color=#FF4A4A><b>" : "<b>").Append(status).Append(urgent ? "</b></color>\n" : "</b>\n");
             }
 
-            for (var i = 0; i < _rows.Count && i < _maxRows; i++)
+            var match = ArenaMatch.Instance;
+            if (match != null && match.IsSpawned && match.CurrentPhase == ArenaMatch.Phase.Results)
             {
-                var (color, percent) = _rows[i];
-                var hex = ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[color]);
-                _builder.Append($"<color=#{hex}>■</color> {percent:0.0}%  {NamesFor(color)}\n");
+                AppendResults();
+            }
+            else
+            {
+                if (_rows.Count == 0)
+                {
+                    _builder.Append("아직 아무도 없어요");
+                }
+
+                var maxRows = status.Length > 0 ? _maxRows - 1 : _maxRows;
+                for (var i = 0; i < _rows.Count && i < maxRows; i++)
+                {
+                    var (color, percent) = _rows[i];
+                    var hex = ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[color]);
+                    _builder.Append($"<color=#{hex}>■</color> {percent:0.0}%  {NamesFor(color)}\n");
+                }
             }
 
             _feed.RemoveAll(entry => Time.time - entry.time >= 20f);
@@ -90,6 +107,39 @@ namespace JobExperienceWorld.Paint
             {
                 _last = content;
                 _text.text = content;
+            }
+        }
+
+        // 결과 중에는 점수·다운 수가 멈춰 있어 지금 값이 곧 결과다
+        private void AppendResults()
+        {
+            var shown = 0;
+            foreach (var (color, percent) in _rows)
+            {
+                if (percent <= 0f || shown >= 3) break;
+                shown++;
+                var hex = ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[color]);
+                _builder.Append($"{shown}위 <color=#{hex}>■ {PaintPalette.Names[color]}</color> {percent:0.0}%  {NamesFor(color)}\n");
+            }
+
+            if (shown == 0)
+            {
+                _builder.Append("칠한 사람이 없어요\n");
+            }
+
+            PlayerPaintGun mvp = null;
+            foreach (var gun in PlayerPaintGun.All)
+            {
+                if (gun.State != null && gun.State.Downs > 0 && (mvp == null || gun.State.Downs > mvp.State.Downs))
+                {
+                    mvp = gun;
+                }
+            }
+
+            if (mvp != null)
+            {
+                var name = mvp.NetPlayer != null ? mvp.NetPlayer.DisplayName : $"플레이어 {mvp.OwnerClientId}";
+                _builder.Append($"MVP {name} (다운 {mvp.State.Downs})\n");
             }
         }
 

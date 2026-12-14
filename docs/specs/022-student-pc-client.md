@@ -1,6 +1,6 @@
 # 022 — 학생 PC에서 게임 플레이
 
-상태: 대기
+상태: 완료
 <!-- 담당: Claude / Codex / 누구나. 검토: 필요 / 생략 (필요면 구현 완료 → 다른 에이전트가 검토 완료) -->
 담당: Claude
 검토: 생략
@@ -45,12 +45,18 @@ VR이 어지러운 학생이 자기 자리 PC(학생 PC 20대)에서 같은 월�
 - VR 기기에서는 이 메뉴가 붙지 않는다 (`IsDesktopMode`).
 
 ## 완료 조건
-- [ ] 컴파일 오류 없음, Windows 클라이언트 빌드
-- [ ] 마우스 잠금 시선·Esc 메뉴·광장으로·종료 동작
-- [ ] `/download/GameClient_7.zip`을 받아 풀고 실행 → 7번 캐릭터로 입장
-- [ ] 서버 pytest 통과 (zip 안 config·bat 내용 테스트)
-- [ ] 학생 PC 1대에서 학교망으로 실제 접속 (사용자와 함께)
+- [x] 컴파일 오류 없음, Windows 클라이언트 빌드
+- [x] 마우스 잠금 시선·Esc 메뉴·광장으로·종료 동작
+- [x] `/download/GameClient_7.zip`을 받아 풀고 실행 → 7번 캐릭터로 입장
+- [x] 서버 pytest 통과 (zip 안 config·bat 내용 테스트)
+- [ ] 학생 PC 1대에서 학교망으로 실제 접속 (사용자와 함께, 포트포워딩 UDP 7777 뒤)
 
 ## 확인 절차
 - 에디터 Server Play + 빌드 클라이언트 2개(`-serverIp 127.0.0.1`)
 - 로컬 캐릭터 서버 `/download`에서 zip을 받아 다른 폴더에 풀고 실행
+
+## 구현 메모 (2026-12-14, Claude)
+- 지시서와 다른 점: 서버 주소는 zip 안 `config.json`을 바꾸지 않고 `게임_시작.bat` 실행 인수(`-serverIp {접속한 호스트} -httpPort {포트}`)로 넘긴다. zip에 같은 이름 파일을 덧붙이면 항목이 둘이 되고, 실행 인수가 config.json보다 우선이라 결과가 같다. `BuildScript` bat 정리는 하지 않음 (zip이 빌드 폴더의 `.bat`·`.log`·`*_DoNotShip`·`RuntimeActionBindings.json`을 뺀다).
+- `-characterId`는 `AppConfig`가 아니라 `LocalPlayerChoice` 처음 값으로 읽는다 (World를 바로 열어도 적용).
+- 메뉴는 게임을 멈추지 않는다 (멀티플레이). "종료" 확인 창은 없음.
+- 확인: 로컬 캐릭터 서버 `/download/GameClient_7.zip`(98 MB, 약 10초) → Windows 압축 풀기(한글 bat 이름 정상) → bat 실행 → 타이틀에 7번 미리 선택 → 시작 → 에디터 Host에 clientId 1 = 캐릭터 7, 화면 클릭 후 마우스 이동으로 시선 회전, 에디터에서 메뉴·광장으로(경기장 → 스폰) 확인.

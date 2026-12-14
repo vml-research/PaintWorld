@@ -13,11 +13,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 대기
 | 지시서 | 담당 | 메모 |
 |---|---|---|
-| 021 사진 QR로 휴대폰 받기 | 누구나 | `3D_Paninting/Server` 위주 |
-| 022 학생 PC에서 게임 플레이 | Claude | ASUS UDP 7777 포트포워딩 필요(사용자) |
-| 023 물감 게임 라운드 | 누구나 | 3분 라운드 자동 반복 |
-| 024 장애물 레이스 + 구역 일반화 | Claude | 025보다 먼저 |
-| 025 공포 미로 (AI 귀신) | Claude | 024 구역 일반화 필요 |
+| 025 공포 미로 (AI 귀신) | Claude | 추가 예정 (2026-12-14), 024가 포털·구역 자리를 남김 |
 
 ## 검토 대기 (`구현 완료`)
 | 지시서 | 구현 | 메모 |
@@ -27,18 +23,43 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| 024 장애물 레이스 방(`RaceShift` z +600, 막대·망치·문·꺼지는 발판, `RaceTimer`·`RaceRecords` 기록판·관제 상위 3·초기화) + 구역 일반화(`ZoneKind`, `JE.ToZone`, 관제 구역별 이동), 025 미로 자리(x −22·z 10, `MazeShift`) — 미커밋 | Claude | 2026-12-14 |
+| 022 학생 PC 게임(`/download/GameClient_{n}.zip` + `게임_시작.bat` `-characterId n`, `DesktopMenu` 마우스 잠금·Esc 메뉴·힌트) — 미커밋, 학교망 접속은 사용자 | Claude | 2026-12-14 |
+| 021 사진 QR(`/photos/{n}`·zip·`/photos/cards` A4 카드, `segno`, 관제 [사진 카드], 광장 안내 문구) — 미커밋, 휴대폰 왕복은 리허설 | Claude | 2026-12-14 |
+| 027 광장 거울 5개 한 줄 + 거울마다 캐릭터 패널, 스폰을 정면으로, 목록 4초 캐시 — 미커밋 | Claude | 2026-12-14 |
+| 023 물감 라운드(`ArenaMatch`: 카운트다운 5초 → 3분 → 결과 15초, 점수판·HUD·관전 타이머, 관제 자유/라운드·지금 끝내기, 초기화 때 벽·몸 자국도 지움) — 미커밋 | Claude | 2026-12-14 |
 | AGENTS.md·CLAUDE.md git 추적 해제(로컬 유지, `.gitignore`), 사람용 `README.md` 추가 | Claude | 2026-12-07 |
 | 020 광장 거울 5개 · 기기별 반사 전환 · 관제 대상 선택 | Codex | 2026-12-02 |
 | 색칠 앱 장식 서랍 부위별 묶음 + UX/UI 검토 11개 모두 수정(마우스 안내·미리보기 기즈모·비활성 대비·포인트 부족·글자 18px·서랍 높이/부위 칩·빼기 강조·머리글·모드 버튼·붓 크기·장식 아이콘 다시 굽기) — 미커밋 | Claude | 2026-11-29 |
 | 026 장식 포인트 예산제(가격 16종·스캔 50·기본 100, 색칠 앱 회색·`포인트 n / 예산`, 서버 `/api/points`·`OverBudget`) + 경기장 적립(100칸 +5, 다운 +10, `PointsReporter`), 관제 [포인트 초기화] — 미커밋 | Claude | 2026-11-29 |
 | 019 기본 장식 11개 추가(총 16개, 아이콘 포함), 색칠 앱 빌드 갱신 | Claude | 2026-11-25 |
-| 관제 화면 거울: 관전 중이면 그 사람, 아니면 거울 앞 6 m 안 가장 가까운 사람, 없으면 숨김 (`CharacterPreview`), 에디터 서버 + 데스크톱 클라이언트로 확인, 게임 서버 재빌드 → `PaintWorldServer_update.zip`(GameServer 교체 + 색칠 앱 빌드 16:34 추가, 446개) A PC에 Taildrop, server-pc-setup 업데이트 zip 구성 갱신 | Claude | 2026-11-20 |
-| 거울 T자세 신고 조사: 에디터 Host·Client·Title 경로(로컬 15:12 서버 빌드)로 재현 안 됨, Quest 재확인 결과 정상 — 코드 변경 없음 | Claude | 2026-11-20 |
-| 설명영상 내레이션 제거, 자막 포함 영상 8,848프레임 동일 확인 | Codex | 2026-11-20 |
-| 설명영상 4:10 자막 문구 수정, 두 줄 자막 24곳 배경 통합 | Codex | 2026-11-20 |
-| 체험 설명영상 자막 59개 수정, MP4·SRT 반영 및 원본 음성 일치 확인 | Codex | 2026-11-20 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-14 Claude — 024 장애물 레이스 + 구역 일반화
+- 한 일: `Scripts/Race/`(RaceObstacle·RaceTimer·RaceRecords), `ZoneKind`·`KindAt`·`HallOf`, `JE.ToZone`(옛 `JE.ToArena` 유지), 관제 구역별 이동·레이스 기록·초기화, `WorldBuilder.BuildRaceRoom/BuildRaceGate/ApplyRaceRoom`(World.unity에 적용·저장), 디버그 순간이동 9번, `TutorialCheckpoint.Rearm`.
+- 남은 일: Quest 72fps·멀미 체감, 데스크톱 클라이언트로 완주·장애물 위치 비교, 025 미로(입구 x −22·z 10, `MazeShift`, `ZoneKind.Maze` 자리만), 서버 갱신 zip에 새 게임 서버·WindowsClient, 커밋(021~024·027 모두 미커밋).
+- 주의: `WorldBuilder.Portal()`은 x 방향 아치만 된다. 레이스 기록은 서버 메모리뿐. `RaceObstacle` 기준 위치는 Awake(옮긴 뒤) 값.
+
+### 2026-12-14 Claude — 022 학생 PC 게임
+- 한 일: 서버 `paintapp_dist.py`에 `GameClientDist`(빌드 `../../PaintWorld/Builds/WindowsClient`, zip 안 `PaintWorldGame/게임_시작.bat` = `-client -serverIp {접속 호스트} -httpPort -characterId n`, `.bat`·`.log`·`_DoNotShip` 제외), `/api/gameclient`·`/download/GameClient_{n}.zip`, `/download` 페이지 게임 영역, 테스트 2개(전체 142 통과). VR 앱: `DesktopMenu`(UI Toolkit `UI/Resources/Desktop/`), `PlayerLocomotion` 마우스 잠금 시선·메뉴 중 입력 막기(총·카메라도), `LocalPlayerChoice` `-characterId`, 타이틀 미리 고르기. zip 받아 실행 → 7번으로 입장 확인.
+- 남은 일: (사용자) ASUS UDP 7777 포트포워딩, 학생 PC 1대 학교망 접속, 업데이트 zip에 `PaintWorld/Builds/WindowsClient` 포함. 커밋.
+- 주의: 서버 `data/dist_game/`에 약 100 MB 캐시가 생긴다. 메뉴는 게임을 멈추지 않는다.
+
+### 2026-12-14 Claude — 021 사진 QR
+- 한 일: `3D_Paninting/Server` `photos.py`(`list_for`·`path_of`(이름 규칙 정규식)·`zip_for`), 새 `photo_pages.py`(휴대폰 페이지·A4 카드·Wi-Fi 이스케이프·카드 주소), `main.py` 라우트 4개(segno는 카드에서만 import → 없으면 그 페이지만 503), `segno` 의존성, 테스트 12개(전체 140 통과). 임시 서버로 업로드→`/photos/7`→파일·zip·카드 200, Edge로 카드 렌더(QR 42 mm, A4 4장). PaintWorld 관제 [사진 카드], 광장 안내 "찍은 사진은 자리의 QR로 휴대폰에 받아요"(씬 반영).
+- 남은 일: (사용자) A PC 환경 변수 3개·`uv sync`·카드 인쇄·휴대폰 왕복. 커밋(두 저장소).
+- 주의: 3D_Paninting은 지금 `feature/builtin-accessories-019` 브랜치에서 작업함. 카드 Wi-Fi QR은 WPA만.
+
+### 2026-12-14 Claude — 027 광장 거울 한 줄
+- 한 일: 빌더 `PlaceMirrorRow`(거울·패널 5쌍), `BuildPhotoSign`(스폰 동쪽 독립 판), 스폰 z 2.7~7.5, 광장 구역 roots를 컴포넌트로 찾음, 거울 유리 0.4~1.6 m. `WorldBuilder.ApplyPlazaMirrorRow()`로 World 씬 광장만 적용(두 번 실행해도 개수 같음). `CharacterSelectPanel` ←→ 한 프레임 한 패널, `CharacterService.LoadList` 4초 캐시. Host Play: 스폰 즉시 가까운 거울(_1) 반사, 가운데 앞으로 가면 가운데로 바뀜, 한 번 넘기면 5패널·거울 같이 바뀜, 목록 요청 20초 4회, 경기장에서 패널 5개 Canvas 꺼짐.
+- 남은 일: Quest에서 거울·패널 높이 체감(리허설), Quest·서버 빌드는 최종 배포 때, 커밋(사용자 요청 시).
+- 주의: 동·서·남 거울은 없앰. 원본 거울을 다시 만들면 복제본 크기가 안 맞으므로 `ApplyPlazaMirrorRow`가 마을 거울을 다시 복제함. 전체 `WorldBuilder.Build`도 같은 배치로 만든다.
+
+### 2026-12-14 Claude — 023 물감 게임 라운드
+- 한 일: `Paint/ArenaMatch.cs`(`PaintTurf`에 붙음, 씬 반영·빌더 추가). 카운트다운 때 `TurfManager.ServerReset` + 아레나·다운한 사람 `ServerRoundStart`, 카운트다운·결과 중 `ServerCanAct`·클라 입력이 `ArenaMatch.CanFire`로 막음, 결과 때 필살기 끊음. `ClearRpc`가 벽·바닥 자국(`PaintArena.ClearWorldSplats`)·몸 물감(`AvatarPaint.ClearAll`)도 지움. 점수판 타이머·결과(1~3위·MVP), VR HUD·데스크톱 화면 위·관전 점수 제목, 삑·호루라기(`PaintSfx` Beep·Whistle), 관제 [자유/라운드 모드]·[지금 끝내기]. 에디터 Host로 대기→카운트다운→진행→결과→다음·자유 모드·자국 지우기 확인, 새 Windows 클라이언트가 진행 중 접속해 남은 시간 받음·라운드 전환 예외 없음.
+- 남은 일: 실제 사격 막힘·점수판 결과 화면·소리는 눈·귀로 안 봄. Quest·서버 빌드는 최종 배포 때. 커밋(사용자 요청 시).
+- 주의: 에디터·debug 빌드는 라운드 30초(`DebugFlags.Enabled`). World 씬 저장 때 Unity가 순서·Text `m_MaxSize`를 다시 써서 diff가 큼(내용 변경은 `ArenaMatch` 추가뿐). `Builds/WindowsClient`를 이번 코드로 다시 빌드함.
 
 ### 2026-12-02 Codex — 020 광장 거울 5개
 - 한 일: 월드 빌더·씬에 거울 5개 배치. Host Play에서 다섯 거울과 경기장 왕복, 한 화면의 두 거울 중 한쪽만 반사하는 장면 확인. 에디터 관제 서버에 무화면 클라이언트 2개를 연결하고 서버에서 머리 위치를 지정해 가까운 사람과 관전 대상 우선 선택을 확인.
@@ -113,28 +134,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: 사용자가 준 명령의 테두리 문자 `│`를 제거해 공식 `https://chatgpt.com/codex/install.ps1`을 비대화식으로 실행. Codex CLI 0.169.0→0.170.0 갱신, 사용자 PATH 기존 등록 및 설치 실행 파일 `--version`의 `codex-cli 0.170.0` 출력 확인.
 - 남은 일: 새 PowerShell 창에서 `codex` 실행. 로그인·실제 대화 실행은 확인하지 않음.
 - 주의: 저장소 변경은 docs/BOARD.md뿐이며 기존 미커밋 변경 유지. Unity·씬·빌드·커밋 조작 없음. 샌드박스 내부 버전 조회 시 홈 디렉터리를 찾지 못해 PATH 별칭 생성 경고가 있었으나 버전 출력·종료 코드는 정상.
-
-### 2026-11-18 Claude — 017 서버 관제 앱 구현
-- 한 일: `Scripts/Server/`(ServerConsole·ServerObserverCamera·CharacterServerProcess·ServerMessages·AnnouncementDisplay) 추가, NetworkBootstrap(창 모드 Server면 관제, 공지·광장으로 처리기, 퇴장이면 재접속 안 함)·NetworkPlayer(화면 있는 서버도 캐릭터 받음, MoveRigToSpawnPoint internal)·CharacterGallery(관찰 카메라 거리)·BuildScript(`서버_관제.bat`) 수정. 에디터 Server Play + Windows 클라이언트로 공지·광장으로·퇴장 확인, 빌드 서버로 캐릭터 서버 자동 시작·재시작·종료 정리, 헤드리스 무관제 확인. 클라이언트·서버 Windows 빌드 새로 만듦.
-- 남은 일: Codex 검토. 실제 키·마우스 조작(자유 비행·숫자 키·패널 클릭), 칠한 상태에서 물감 초기화, Quest APK 재빌드·설치 후 VR 공지 판·퇴장 안내 확인.
-- 주의: 씬·프리팹 변경 없음(런타임 AddComponent). WorldZones는 이미 Camera.main 대체가 있어 안 고침. 서버 화면에 물감 자국은 안 보일 수 있음(범위 밖). 캐릭터 서버 로그는 `Builds/Server/Logs/character-server.log`에 이어 씀.
-
-### 2026-11-18 Claude — 서버 관제 앱 지시서·새 서버 PC 설정 문서
-- 한 일: 사용자와 설계 합의(방식 A: 게임 서버 exe 창 모드 = 관제 앱, 서버 PC 앞 운영자용, 공지·강제 퇴장·광장으로 보내기 포함) → `docs/specs/017-server-console.md` 작성. 새 서버 PC(목표 192.168.0.10) IP 예약·방화벽·절전·UPnP 이전·확인 명령 문서 `docs/server-pc-setup.md` 작성.
-- 남은 일: 017 구현(대기, 검토 필요). 새 PC에서 setup 문서 실행. 두 문서는 미커밋이라 새 PC에서 보려면 커밋·푸시 필요.
-- 주의: 코드·씬 변경 없음. 017은 Quest APK 재빌드·재설치가 필요(공지·퇴장 표시). 서버 화면의 물감 자국 표시는 범위 밖으로 둠.
-
-### 2026-11-18 Claude — Quest 캐릭터 안 뜸 (서버 IP 변경)
-- 한 일: 원인 = PC가 절전(11/17 20:25~11/18 15:37) 중 DHCP 임대(2시간) 만료, .6을 휴대폰이 가져가 PC가 192.168.0.9를 받음 → UPnP 매핑·APK 기본값(.6)이 빗나감. 사용자가 ipTIME A2004MU에서 .9(MAC 10-7C-61-49-A9-D8) DHCP 예약 등록. UPnP 10.50.119.77:8081/TCP·7777/UDP → 192.168.0.9로 다시 만듦(WAN /api/health 200, Quest→10.50.119.77:8081 TCP 연결 확인). Quest 2G0YC5ZH1G03C2에 serverIp=10.50.119.77 config.json push·앱 재시작.
-- 남은 일: Quest가 절전이라 앱 안 캐릭터 목록 수신은 미확인(헤드셋 쓰고 확인). Quest 2G0YC5ZH1D01YG는 어제 config 그대로(10.50.119.77)라 따로 손대지 않음.
-- 주의: 10.50.119.77은 학교망이 공유기에 주는 주소라 바뀔 수 있음 → 바뀌면 Quest config 재push·UPnP 재확인. Quest→서버 ping 약 90 ms. 행사 때는 같은 공유기 직결 권장. 코드·씬 변경 없음.
-
-### 2026-11-17 Codex — Quest 앱 이름 PaintSurvivor→PaintWorld 실제 교체
-- 한 일: 사용자 목표 이름 PaintWorld 확인. Product Name 설정은 PaintWorld이나 기존 Builds/Quest/app.apk의 aapt2 application-label(한국어 포함)은 PaintSurvivor였고, 기기 base.apk와 구 APK 해시 13231247… 일치로 예전 APK 재설치가 원인임을 확인. BuildScript.BuildQuest로 재빌드, 새 APK label=PaintWorld 확인 후 deploy.ps1 -Serial 2G0YC5ZH19054G로 단일 Quest 설치 성공. 기기 base.apk와 새 APK SHA-256 7c75a874a696d2597007069c555ebe6c342721ead29fdc02f96fa672f3ee8f49 일치 확인. Unity Error 0, Quest Devices 새로고침.
-- 남은 일: 헤드셋 라이브러리에서 실제 표시 이름이 PaintWorld로 갱신됐는지 사용자 확인. 다른 Quest는 아직 새 APK를 설치하지 않음.
-- 주의: 새 코드는 수정하지 않았고 추적 파일 변경은 docs/BOARD.md뿐(기존 미커밋 변경 유지), 빌드 산출물 Builds/Quest/app.apk 교체. 설치는 -r 갱신이며 명시적 삭제·숨기기·기기 재부팅·커밋 없음. Meta 라이브러리 캐시 때문에 이름이 안 바뀐 것이라는 앞선 추정은 근거가 없었음. 빌드 기본 서버 주소는 기존 BuildServerIp에 따라 192.168.0.6이며, 기기 persistent config가 있으면 우선함.
-
-### 2026-11-17 Codex — Quest Devices 완전 삭제 버튼 연동 보강
-- 한 일: QuestDeviceWindow의 기존 adb uninstall 버튼을 완전 삭제로 표시하고 config.json 포함 로컬 데이터 삭제·미복원 안내. 종료 코드와 독립된 Success 줄을 확인하고 pm list packages -u로 대상 패키지가 남지 않았는지 재검증. 예외 시 작업 잠금 해제·목록 갱신, 작업 중 새로고침 차단, 이름 변경 시 APK 재빌드 안내 추가. AGENTS.md 사용법 갱신. Unity refresh→Error 0, 비파괴 판정 8개 RED→GREEN 통과, git diff --check 통과.
-- 남은 일: 설치된 Quest에서 사용자가 완전 삭제 버튼으로 실삭제 확인. 현재 연결된 Quest 3(2G0YC5ZH19054G)는 com.jobexperience.world 패키지 조회(-u 포함)가 이미 비어 있어 실제 삭제를 실행하지 않음. Quest Devices 창 열어 둠.
-- 주의: 수정 파일은 Assets/Editor/QuestDeviceWindow.cs·AGENTS.md·docs/BOARD.md. 기존 미커밋 변경 유지, 씬·Play·APK·기기 데이터 변경 및 커밋 없음. 현재 기기에서 이름이 남아 보이는 UI는 직접 확인하지 않았으며, 재부팅이나 이름 변경 재빌드도 실행하지 않음.

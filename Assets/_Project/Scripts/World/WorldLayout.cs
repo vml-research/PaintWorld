@@ -18,5 +18,39 @@ namespace JobExperienceWorld.World
         /// <summary>광장 쪽 입구 앞 (광장 쪽 = 동쪽을 본다)</summary>
         public static readonly Vector3 HubGatePoint = new Vector3(-18.5f, 0.05f, 0f);
         public const float HubGateYaw = 90f;
+
+        // 장애물 레이스 방 (지시서 024): 원점 근처 좌표(코스는 +x 방향)로 지은 뒤 RaceShift만큼 옮긴다.
+        public static readonly Vector3 RaceShift = new Vector3(0f, 0f, 600f);
+        /// <summary>레이스 방 출발 홀 (코스 = 동쪽을 본다)</summary>
+        public static readonly Vector3 RaceHallPoint = new Vector3(-8f, 0.05f, 0f) + RaceShift;
+        public const float RaceHallYaw = 90f;
+        /// <summary>광장 쪽 레이스 입구 앞 (아레나 입구 남쪽, 광장 쪽 = 동쪽을 본다)</summary>
+        public static readonly Vector3 RaceGatePoint = new Vector3(-18.5f, 0.05f, -10f);
+        public const float RaceGateYaw = 90f;
+
+        // 공포 미로 자리 (지시서 025, 아직 방 없음): 광장 입구는 아레나 입구 북쪽 (x −22, z 10), 방은 x +600.
+        public static readonly Vector3 MazeShift = new Vector3(600f, 0f, 0f);
+        public static readonly Vector3 MazeGatePoint = new Vector3(-18.5f, 0.05f, 10f);
+        public const float MazeGateYaw = 90f;
+
+        /// <summary>운영자 "구역으로 보내기"의 도착 지점. 광장·아직 없는 방은 false (광장은 스폰 지점을 쓴다).</summary>
+        public static bool HallOf(ZoneKind kind, out Vector3 point, out float yaw)
+        {
+            switch (kind)
+            {
+                case ZoneKind.Arena:
+                    point = ArenaHallPoint;
+                    yaw = ArenaHallYaw;
+                    return true;
+                case ZoneKind.Race:
+                    point = RaceHallPoint;
+                    yaw = RaceHallYaw;
+                    return true;
+                default:
+                    point = default;
+                    yaw = 0f;
+                    return false;
+            }
+        }
     }
 }

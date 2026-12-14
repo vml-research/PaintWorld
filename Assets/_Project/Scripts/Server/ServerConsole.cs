@@ -34,6 +34,7 @@ namespace JobExperienceWorld.Server
             public ulong Rtt;
             public bool InArena;
             public bool InArenaRoom;
+            public ZoneKind Kind;
         }
 
         private readonly struct LogLine
@@ -245,9 +246,9 @@ namespace JobExperienceWorld.Server
                 var feet = row.Player != null ? row.Player.Feet : null;
                 if (feet != null)
                 {
-                    var zone = WorldZones.Instance != null ? WorldZones.Instance.ZoneAt(feet.position) : 0;
-                    row.Zone = zone == 0 ? "광장" : zone == 1 ? "경기장" : zone.ToString();
-                    row.InArenaRoom = zone == 1;
+                    row.Kind = WorldZones.Instance != null ? WorldZones.Instance.KindAt(feet.position) : ZoneKind.Plaza;
+                    row.Zone = WorldZones.Label(row.Kind);
+                    row.InArenaRoom = row.Kind == ZoneKind.Arena;
                     row.InArena = PaintArena.Instance != null && PaintArena.Instance.Contains(feet.position);
                     if (row.InArena)
                     {
@@ -292,6 +293,8 @@ namespace JobExperienceWorld.Server
             DrawSpectator();
             Section("경기장");
             DrawArena();
+            Section("장애물 레이스");
+            DrawRace();
             Section("공지");
             DrawAnnouncement();
             Section("캐릭터 서버");
@@ -433,11 +436,22 @@ namespace JobExperienceWorld.Server
                     ServerMessages.SendToPlaza(target.ClientId);
                 }
 
+                // 광장 말고 구역마다 버튼 (지금 그 구역이면 회색, 지시서 024)
                 var enabled = GUI.enabled;
-                GUI.enabled = enabled && !row.InArenaRoom && row.Player != null;
-                if (GUILayout.Button("경기장", GUILayout.Width(56)))
+                var zones = WorldZones.Instance != null ? WorldZones.Instance.Zones : null;
+                for (var z = 0; zones != null && z < zones.Count; z++)
                 {
-                    ServerMessages.SendToArena(target.ClientId);
+                    var kind = zones[z].Kind;
+                    if (kind == ZoneKind.Plaza)
+                    {
+                        continue;
+                    }
+
+                    GUI.enabled = enabled && row.Kind != kind && row.Player != null;
+                    if (GUILayout.Button(WorldZones.Label(kind), GUILayout.Width(56)))
+                    {
+                        ServerMessages.SendToZone(target.ClientId, kind);
+                    }
                 }
 
                 GUI.enabled = enabled;
@@ -524,6 +538,29 @@ namespace JobExperienceWorld.Server
                 GUILayout.Label("아직 칠한 사람 없음", _small);
             }
 
+            // 라운드 (지시서 023): 자유/라운드 전환, 진행 중이면 바로 끝내기
+            var match = ArenaMatch.Instance;
+            if (match != null && match.IsSpawned)
+            {
+                GUILayout.BeginHorizontal();
+                var status = ArenaMatch.StatusText(out _);
+                GUILayout.Label(match.RoundMode ? $"라운드 모드 · {(status.Length > 0 ? status : "사람 기다리는 중")}" : "자유 모드 (시간 제한 없음)", _label);
+                if (GUILayout.Button(match.RoundMode ? "자유 모드로" : "라운드 모드로", GUILayout.Width(120)))
+                {
+                    match.ServerSetRoundMode(!match.RoundMode);
+                }
+
+                var wasEnabled = GUI.enabled;
+                GUI.enabled = wasEnabled && match.CurrentPhase == ArenaMatch.Phase.Playing;
+                if (GUILayout.Button("지금 끝내기", GUILayout.Width(120)))
+                {
+                    match.ServerEndNow();
+                }
+
+                GUI.enabled = wasEnabled;
+                GUILayout.EndHorizontal();
+            }
+
             if (GUILayout.Button("물감 초기화", GUILayout.Width(120)))
             {
                 Confirm("경기장에 칠해진 물감과 점수를 모두 지울까요?", () =>
@@ -547,6 +584,34 @@ namespace JobExperienceWorld.Server
                     }));
             }
             GUI.enabled = _confirmText == null;
+        }
+
+        // 지시서 024: 레이스 최고 기록 상위 3개 + 초기화
+        private void DrawRace()
+        {
+            var records = JobExperienceWorld.Race.RaceRecords.Instance;
+            if (records == null || !records.IsSpawned)
+            {
+                GUILayout.Label("레이스 방 없음", _small);
+                return;
+            }
+
+            var rank = 0;
+            foreach (var record in records.Top)
+            {
+                if (++rank > 3) break;
+                GUILayout.Label($"{rank}. {record.Name}  {JobExperienceWorld.Race.RaceRecords.Format(record.Seconds)}", _label);
+            }
+
+            if (rank == 0)
+            {
+                GUILayout.Label("아직 완주한 사람 없음", _small);
+            }
+
+            if (GUILayout.Button("기록 초기화", GUILayout.Width(120)))
+            {
+                Confirm("장애물 레이스 기록을 모두 지울까요?", () => JobExperienceWorld.Race.RaceRecords.Instance?.ServerReset());
+            }
         }
 
         private void DrawAnnouncement()
@@ -653,6 +718,8 @@ namespace JobExperienceWorld.Server
             if (GUILayout.Button("캐릭터 목록")) Application.OpenURL($"http://127.0.0.1:{_httpPort}/api/characters");
             if (GUILayout.Button("스캔")) Application.OpenURL($"http://127.0.0.1:{_httpPort}/scan");
             if (GUILayout.Button("다운로드")) Application.OpenURL($"http://127.0.0.1:{_httpPort}/download");
+            // 지시서 021: 자리마다 놓을 QR 카드 (A4 인쇄, Wi-Fi + 사진 페이지)
+            if (GUILayout.Button("사진 카드")) Application.OpenURL($"http://127.0.0.1:{_httpPort}/photos/cards");
             GUILayout.EndHorizontal();
         }
 

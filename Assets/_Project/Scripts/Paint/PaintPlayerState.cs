@@ -420,6 +420,15 @@ namespace JobExperienceWorld.Paint
             }
         }
 
+        /// <summary>서버: 라운드 카운트다운 시작 (ArenaMatch). 다운 해제·HP·잉크 가득, 부활 위치로.</summary>
+        public void ServerRoundStart() => ServerRespawn(_respawnArea);
+
+        /// <summary>서버: 라운드가 끝나면 진행 중인 필살기를 끊는다.</summary>
+        public void ServerEndSpecial()
+        {
+            if (IsServer) _specialEndTime.Value = 0;
+        }
+
         private void ServerRespawn(byte area)
         {
             var arena = PaintArena.Instance;

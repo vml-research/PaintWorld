@@ -254,7 +254,7 @@ namespace JobExperienceWorld.Paint
             var locomotion = Locomotion.Local;
             if (locomotion != null && locomotion.IsDesktopMode)
             {
-                return Mouse.current != null && Mouse.current.leftButton.isPressed;
+                return Mouse.current != null && Mouse.current.leftButton.isPressed && !JobExperienceWorld.Player.DesktopMenu.IsOpen;
             }
 
             return OVRInput.Get(JobExperienceWorld.Player.ControlSettings.FireTrigger) > TriggerPress;
@@ -262,7 +262,7 @@ namespace JobExperienceWorld.Paint
 
         private void UpdateOwnerInput(PaintArena arena, bool inArena)
         {
-            var canAct = inArena && _gun != null && (_state == null || !_state.IsDown);
+            var canAct = inArena && _gun != null && (_state == null || !_state.IsDown) && ArenaMatch.CanFire;
             if (!canAct)
             {
                 CancelInput();
@@ -660,7 +660,7 @@ namespace JobExperienceWorld.Paint
         private bool ServerCanAct(PaintArena arena)
         {
             return arena != null && _player != null && _player.Feet != null && arena.Contains(_player.Feet.position) &&
-                   (_state == null || !_state.IsDown);
+                   (_state == null || !_state.IsDown) && ArenaMatch.CanFire; // 라운드 카운트다운·결과 중에는 막는다
         }
 
         [Rpc(SendTo.Server)]

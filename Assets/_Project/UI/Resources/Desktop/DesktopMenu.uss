@@ -1,0 +1,146 @@
+@import url("../../Theme/Tokens.uss");
+/* 학생 PC 데스크톱 클라이언트 (지시서 022). 값은 Theme/Tokens.uss 변수만 쓴다.
+   정보 계층: 1층 3D 화면(가운데는 조준점만) / 2층 아래 조작 힌트 / 3층 Esc 메뉴(일시 정지 아님, 게임은 계속 돈다). */
+
+.desktop-host {
+    flex-grow: 1;
+}
+
+.desktop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: var(--space-4);
+    text-shadow: 0 2px 4px var(--color-text-shadow);
+}
+
+.desktop__crosshair {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    margin-top: -4px;
+    border-radius: 4px;
+    background-color: var(--color-text);
+    border-width: 1px;
+    border-color: var(--color-text-shadow);
+}
+
+.desktop__crosshair--hidden {
+    display: none;
+}
+
+.desktop__hint {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+    font-size: var(--font-caption);
+}
+
+/* ───── Esc 메뉴 ───── */
+
+.desktop__menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-surface);
+}
+
+.desktop__menu--hidden {
+    display: none;
+}
+
+.desktop__panel {
+    min-width: 720px;
+    padding: var(--space-5);
+    border-radius: var(--radius);
+    border-width: 2px;
+    border-color: var(--color-accent);
+    background-color: var(--color-surface-strong);
+}
+
+.desktop__title {
+    font-size: var(--font-title);
+    -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
+    margin-bottom: var(--space-4);
+}
+
+.desktop__controls {
+    padding: var(--space-3);
+    border-radius: var(--radius-small);
+    border-width: 1px;
+    border-color: var(--color-border-subtle);
+    margin-bottom: var(--space-4);
+}
+
+.desktop__row {
+    flex-direction: row;
+    padding: var(--space-1) 0;
+}
+
+.desktop__key {
+    width: 220px;
+    color: var(--color-accent);
+    -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
+    font-size: var(--font-caption);
+}
+
+.desktop__action {
+    flex-shrink: 1;
+    font-size: var(--font-caption);
+}
+
+/* 버튼 순서 고정: 왼쪽 종료(조용히) / 가운데 광장 / 오른쪽 계속하기(강조) */
+.desktop__buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.desktop__button {
+    margin-left: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-small);
+    border-width: 1px;
+    border-color: var(--color-border-subtle);
+    background-color: var(--color-track);
+    color: var(--color-text);
+    font-size: var(--font-caption);
+    transition-duration: var(--time-fast);
+    transition-property: background-color;
+}
+
+.desktop__button:hover {
+    background-color: var(--color-border-subtle);
+    border-color: var(--color-accent);
+}
+
+.desktop__button--primary {
+    background-color: var(--color-accent);
+    color: var(--color-surface-strong);
+    -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
+}
+
+.desktop__button--primary:hover {
+    background-color: var(--color-text);
+}
+
+.desktop__button--quiet {
+    margin-left: 0;
+    margin-right: auto;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--color-text-muted);
+}
+
+.desktop__button:disabled {
+    opacity: 0.4;
+}

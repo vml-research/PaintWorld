@@ -179,12 +179,23 @@ namespace JobExperienceWorld.World
         }
 
         // 목록에서 한 칸 넘긴다 (끝에서 처음으로 돌아감). 아직 안 골랐으면 처음(다음) / 마지막(이전)부터.
+        // 광장 패널이 여러 개라 키 한 번에 한 패널만 넘긴다 (지시서 027)
+        private static int _lastStepFrame = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _lastStepFrame = -1;
+        }
+
         private void Step(int direction)
         {
-            if (_ids.Count == 0)
+            if (_ids.Count == 0 || _lastStepFrame == Time.frameCount)
             {
                 return;
             }
+
+            _lastStepFrame = Time.frameCount;
 
             var index = _ids.IndexOf(CurrentId());
             var next = index < 0

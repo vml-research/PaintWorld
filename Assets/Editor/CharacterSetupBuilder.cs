@@ -283,7 +283,11 @@ public static class CharacterSetupBuilder
     // 패널 오른쪽의 거울. 거울 속 아바타는 플레이어와 같은 공유 캐릭터 + AvatarBody라 같은 장식 규칙이 적용된다.
     // 예전 버전(마네킹 스탠드, 스텐실 마스크·아바타 없는 거울)이 있으면 지우고 다시 만든다.
     // 거울 크기. 바꾸면 다음 빌드 때 예전 크기 거울을 지우고 다시 만든다.
-    private const float MirrorWidth = 1.5f, MirrorBottom = 0.1f, MirrorTop = 2.5f;
+    // 광장 거울 줄 위에 캐릭터 패널을 두려고 낮춤 (지시서 027). 평면거울은 키의 절반이면 온몸이 비친다 (눈높이 1.3 m → 0.65~1.35 m 필요)
+    private const float MirrorWidth = 1.5f, MirrorBottom = 0.4f, MirrorTop = 1.6f;
+
+    /// <summary>원본 거울(CharacterMirror)만 최신 크기·구성으로 맞춘다 (WorldBuilder.ApplyPlazaMirrorRow).</summary>
+    public static void RefreshMirror() => SetupPreview(EnsureLayer(CharacterPreview.ReflectionLayerName));
 
     private static void SetupPreview(int reflectionLayer)
     {

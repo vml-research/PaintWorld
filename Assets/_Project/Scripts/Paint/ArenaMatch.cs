@@ -1,0 +1,218 @@
+using JobExperienceWorld.DebugTools;
+using JobExperienceWorld.Network;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace JobExperienceWorld.Paint
+{
+    /// <summary>
+    /// 물감 아레나 라운드 (지시서 023, TurfManager와 같은 오브젝트, 서버 권한).
+    /// 라운드 모드: 아레나에 사람이 있으면 카운트다운 5초 → 진행 3분 → 결과 15초 → (사람 있으면) 다음 카운트다운.
+    /// 카운트다운 시작 때 물감·점수·다운 수를 지우고 아레나 사람을 부활 위치로 보낸다. 카운트다운·결과 중에는 쏘기를 막는다.
+    /// 자유 모드: 대기에서 멈춰 예전처럼 시간 제한 없이 논다.
+    /// 시간은 NGO 서버 시간 기준 종료 시각이라 늦게 들어온 사람도 남은 시간이 같다.
+    /// 결과(순위·MVP)는 결과 중 점수·다운 수가 멈춰 있으므로 각 기기가 지금 값으로 그린다.
+    /// </summary>
+    public class ArenaMatch : NetworkBehaviour
+    {
+        public enum Phase : byte { Waiting, Countdown, Playing, Results }
+
+        public const float CountdownSeconds = 5f;
+        public const float ResultSeconds = 15f;
+        public const int UrgentSeconds = 10;
+        // 디버그(에디터 포함)는 확인하기 쉽게 30초
+        public static float RoundSeconds => DebugFlags.Enabled ? 30f : 180f;
+
+        private readonly NetworkVariable<bool> _roundMode = new NetworkVariable<bool>(true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<byte> _phase = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<double> _phaseEnd = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        private int _lastBeepSecond = -1;
+
+        public static ArenaMatch Instance { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Instance = null;
+        }
+
+        public bool RoundMode => _roundMode.Value;
+        public Phase CurrentPhase => (Phase)_phase.Value;
+        public float Remaining => IsSpawned ? Mathf.Max(0f, (float)(_phaseEnd.Value - NetworkManager.ServerTime.Time)) : 0f;
+
+        /// <summary>지금 쏘기·필살기를 쓸 수 있나 (카운트다운·결과 중이면 false). 라운드 오브젝트가 없으면 예전처럼 true.</summary>
+        public static bool CanFire
+        {
+            get
+            {
+                var match = Instance;
+                if (match == null || !match.IsSpawned) return true;
+                var phase = match.CurrentPhase;
+                return phase == Phase.Waiting || phase == Phase.Playing;
+            }
+        }
+
+        /// <summary>점수판·HUD·관전 화면용 한 줄 ("남은 시간 2:41" 등). 표시할 것이 없으면 "". urgent = 마지막 10초·카운트다운.</summary>
+        public static string StatusText(out bool urgent)
+        {
+            urgent = false;
+            var match = Instance;
+            if (match == null || !match.IsSpawned) return "";
+            var seconds = Mathf.CeilToInt(match.Remaining);
+            switch (match.CurrentPhase)
+            {
+                case Phase.Countdown:
+                    urgent = true;
+                    return $"곧 시작 {Mathf.Max(1, seconds)}";
+                case Phase.Playing:
+                    urgent = seconds <= UrgentSeconds;
+                    return $"남은 시간 {seconds / 60}:{seconds % 60:00}";
+                case Phase.Results:
+                    return "라운드 끝!";
+                default:
+                    return "";
+            }
+        }
+
+        private void Awake() => Instance = this;
+
+        public override void OnNetworkSpawn()
+        {
+            _phase.OnValueChanged += OnPhaseChanged;
+            if (!IsServer)
+            {
+                Debug.Log($"[ArenaMatch] 접속: {(RoundMode ? "라운드" : "자유")} 모드, {CurrentPhase}, 남은 {Remaining:0.0}초");
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _phase.OnValueChanged -= OnPhaseChanged;
+        }
+
+        public override void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            base.OnDestroy();
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned) return;
+            if (IsServer) ServerTick();
+            if (NetworkVisuals.Renders(this)) UpdateBeeps();
+        }
+
+        // ───────────── 서버 ─────────────
+
+        private void ServerTick()
+        {
+            var now = NetworkManager.ServerTime.Time;
+            switch (CurrentPhase)
+            {
+                case Phase.Waiting:
+                    if (_roundMode.Value && AnyoneInArena()) StartCountdown(now);
+                    break;
+                case Phase.Countdown:
+                    if (now >= _phaseEnd.Value) SetPhase(Phase.Playing, now + RoundSeconds);
+                    break;
+                case Phase.Playing:
+                    if (now >= _phaseEnd.Value) EndRound(now);
+                    break;
+                case Phase.Results:
+                    if (now < _phaseEnd.Value) break;
+                    if (_roundMode.Value && AnyoneInArena()) StartCountdown(now);
+                    else SetPhase(Phase.Waiting, 0);
+                    break;
+            }
+        }
+
+        private void SetPhase(Phase phase, double end)
+        {
+            _phaseEnd.Value = end;
+            _phase.Value = (byte)phase;
+        }
+
+        private void StartCountdown(double now)
+        {
+            TurfManager.Instance?.ServerReset();
+            foreach (var gun in PlayerPaintGun.All)
+            {
+                var state = gun.State;
+                var feet = gun.NetPlayer != null ? gun.NetPlayer.Feet : null;
+                var inArena = feet != null && PaintArena.Instance != null && PaintArena.Instance.Contains(feet.position);
+                if (state != null && (inArena || state.IsDown)) state.ServerRoundStart();
+            }
+
+            SetPhase(Phase.Countdown, now + CountdownSeconds);
+            Debug.Log("[ArenaMatch] 라운드 카운트다운");
+        }
+
+        private void EndRound(double now)
+        {
+            foreach (var gun in PlayerPaintGun.All) gun.State?.ServerEndSpecial(); // 결과 중 점수가 움직이지 않게
+            SetPhase(Phase.Results, now + ResultSeconds);
+            Debug.Log("[ArenaMatch] 라운드 끝");
+        }
+
+        private static bool AnyoneInArena()
+        {
+            var arena = PaintArena.Instance;
+            if (arena == null) return false;
+            foreach (var gun in PlayerPaintGun.All)
+            {
+                var feet = gun.NetPlayer != null ? gun.NetPlayer.Feet : null;
+                if (feet != null && arena.Contains(feet.position)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>서버: 라운드 모드 켜기·끄기. 끄면 대기에서 멈춘다 (예전처럼 무제한).</summary>
+        public void ServerSetRoundMode(bool on)
+        {
+            if (!IsServer) return;
+            _roundMode.Value = on;
+            if (!on) SetPhase(Phase.Waiting, 0);
+        }
+
+        /// <summary>서버: 진행 중인 라운드를 바로 끝내고 결과로.</summary>
+        public void ServerEndNow()
+        {
+            if (IsServer && CurrentPhase == Phase.Playing) EndRound(NetworkManager.ServerTime.Time);
+        }
+
+        // ───────────── 화면 있는 기기: 소리 ─────────────
+
+        private void OnPhaseChanged(byte previous, byte current)
+        {
+            _lastBeepSecond = -1;
+            if (!NetworkVisuals.Renders(this) || !LocalNearArena()) return;
+            if ((Phase)current == Phase.Playing) PaintSfx.Instance?.Play2D(PaintSfx.Clip.Whistle, 0.6f);
+            else if ((Phase)current == Phase.Results) PaintSfx.Instance?.Play2D(PaintSfx.Clip.Whistle, 0.8f);
+        }
+
+        // 카운트다운과 마지막 10초는 초마다 삑
+        private void UpdateBeeps()
+        {
+            var phase = CurrentPhase;
+            if (phase != Phase.Countdown && phase != Phase.Playing) return;
+            var second = Mathf.CeilToInt(Remaining);
+            if (second == _lastBeepSecond) return;
+            _lastBeepSecond = second;
+            if (second < 1 || (phase == Phase.Playing && second > UrgentSeconds) || !LocalNearArena()) return;
+            PaintSfx.Instance?.Play2D(PaintSfx.Clip.Beep, 0.5f);
+        }
+
+        // 내가 아레나 안(또는 다운돼 관전석)에 있을 때만 소리를 낸다
+        private static bool LocalNearArena()
+        {
+            var local = NetworkPlayer.Local;
+            var arena = PaintArena.Instance;
+            if (local == null || arena == null || local.Feet == null) return false;
+            var state = local.GetComponent<PaintPlayerState>();
+            return arena.Contains(local.Feet.position) || (state != null && state.IsDown);
+        }
+    }
+}

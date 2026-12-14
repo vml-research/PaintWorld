@@ -19,6 +19,9 @@ namespace JobExperienceWorld.World
         [SerializeField] private Color _doneColor = new Color(0.25f, 0.85f, 0.4f);
 
         private bool _done;
+        private Material _sharedIndicator;
+        private string _startText;
+        private Color _startColor;
 
         private void Update()
         {
@@ -38,13 +41,42 @@ namespace JobExperienceWorld.World
 
             if (_indicator != null)
             {
+                if (_sharedIndicator == null) _sharedIndicator = _indicator.sharedMaterial;
                 _indicator.material.color = _doneColor; // 인스턴스 머티리얼 (체크포인트마다 따로)
             }
 
             if (_label != null)
             {
+                if (_startText == null)
+                {
+                    _startText = _label.text;
+                    _startColor = _label.color;
+                }
+
                 _label.text = _doneMessage;
                 _label.color = _doneColor;
+            }
+        }
+
+        /// <summary>다시 지나가면 또 저장하게 되돌린다 (레이스를 처음부터 다시 달릴 때, 지시서 024).</summary>
+        public void Rearm()
+        {
+            if (!_done)
+            {
+                return;
+            }
+
+            _done = false;
+            if (_indicator != null && _sharedIndicator != null)
+            {
+                Destroy(_indicator.material); // 처음 지날 때 만든 인스턴스를 버리고 공유 머티리얼로 돌아간다
+                _indicator.sharedMaterial = _sharedIndicator;
+            }
+
+            if (_label != null && _startText != null)
+            {
+                _label.text = _startText;
+                _label.color = _startColor;
             }
         }
 

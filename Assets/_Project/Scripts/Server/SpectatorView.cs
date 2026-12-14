@@ -19,7 +19,7 @@ namespace JobExperienceWorld.Server
     {
         private const string PanelSettingsPath = "Spectator/SpectatorPanelSettings", TreePath = "Spectator/Spectator";
         private const float Refresh = 0.25f, FeedSeconds = 4f, FeedFadeMs = 350;
-        private const int ScoreRows = 5, FeedRows = 3, LowHp = 40, CriticalHp = 20, ArenaZone = 1;
+        private const int ScoreRows = 5, FeedRows = 3, LowHp = 40, CriticalHp = 20;
 
         private class ScoreRow
         {
@@ -39,7 +39,7 @@ namespace JobExperienceWorld.Server
         private bool _visible;
 
         private VisualElement _root, _chip, _card, _stripe, _swatch, _hpFill, _timer, _timerFill, _score, _feed;
-        private Label _modeLabel, _empty, _name, _id, _colorLabel, _downs, _zone;
+        private Label _scoreTitle, _modeLabel, _empty, _name, _id, _colorLabel, _downs, _zone;
         private readonly List<ScoreRow> _scoreRows = new List<ScoreRow>();
         private readonly List<FeedItem> _feedItems = new List<FeedItem>();
         private readonly List<(int color, float percent)> _ranking = new List<(int, float)>();
@@ -106,6 +106,7 @@ namespace JobExperienceWorld.Server
             _timerFill = root.Q<VisualElement>("timer-fill");
             _timer = _timerFill?.parent;
             _score = root.Q<VisualElement>("score");
+            _scoreTitle = root.Q<Label>("score-title");
 
             BuildScoreRows(root.Q<VisualElement>("score-rows"));
             BuildFeed();
@@ -245,13 +246,13 @@ namespace JobExperienceWorld.Server
             }
 
             var paint = player.GetComponent<PaintPlayerState>();
-            var zone = WorldZones.Instance != null ? WorldZones.Instance.ZoneAt(player.Feet.position) : 0;
+            var zone = WorldZones.Instance != null ? WorldZones.Instance.KindAt(player.Feet.position) : ZoneKind.Plaza;
             var inArena = PaintArena.Instance != null && PaintArena.Instance.Contains(player.Feet.position);
             var down = paint != null && paint.IsDown;
 
             SetText(_name, PlayerLabel(player), ref _lastName);
             SetText(_id, $"#{player.OwnerClientId}", ref _lastId);
-            SetText(_zone, zone != ArenaZone ? "광장" : inArena ? "경기장" : down ? "경기장 관전석" : "경기장 로비", ref _lastZone);
+            SetText(_zone, zone != ZoneKind.Arena ? WorldZones.Label(zone) : inArena ? "경기장" : down ? "경기장 관전석" : "경기장 로비", ref _lastZone);
 
             var cardState = down ? 2 : inArena && paint != null ? 1 : 0;
             if (cardState != _lastCardState)
@@ -262,7 +263,7 @@ namespace JobExperienceWorld.Server
             }
 
             // 왼쪽 띠: 경기장 방 안이면 그 사람 물감 색, 밖이면 기본(흰색)
-            var stripe = zone == ArenaZone && paint != null ? ClampColor(paint.ColorIndex) : -1;
+            var stripe = zone == ZoneKind.Arena && paint != null ? ClampColor(paint.ColorIndex) : -1;
             if (stripe != _lastStripe)
             {
                 _lastStripe = stripe;
@@ -295,7 +296,7 @@ namespace JobExperienceWorld.Server
             var turf = TurfManager.Instance;
             var current = _shown;
             var arenaView = _director.Mode == SpectatorMode.Arena
-                            || (current != null && WorldZones.Instance != null && WorldZones.Instance.ZoneAt(current.Feet.position) == ArenaZone);
+                            || (current != null && WorldZones.Instance != null && WorldZones.Instance.KindAt(current.Feet.position) == ZoneKind.Arena);
             _ranking.Clear();
             if (arenaView && turf != null && turf.IsSpawned)
             {
@@ -311,15 +312,19 @@ namespace JobExperienceWorld.Server
                 _ranking.Sort((a, b) => b.percent.CompareTo(a.percent));
             }
 
+            // 라운드 남은 시간 (지시서 023)
+            var round = arenaView ? ArenaMatch.StatusText(out _) : "";
+            var title = round.Length > 0 ? $"경기장 점수 · {round}" : "경기장 점수";
             var players = AllPlayers().ToList();
-            var key = string.Join("|", _ranking.Take(ScoreRows).Select(r => $"{r.color}:{r.percent:0}:{NamesFor(players, r.color)}"));
+            var key = title + "|" + string.Join("|", _ranking.Take(ScoreRows).Select(r => $"{r.color}:{r.percent:0}:{NamesFor(players, r.color)}"));
             if (key == _lastScore)
             {
                 return;
             }
 
             _lastScore = key;
-            _score.EnableInClassList("spectator__score--hidden", _ranking.Count == 0);
+            if (_scoreTitle != null) _scoreTitle.text = title;
+            _score.EnableInClassList("spectator__score--hidden", _ranking.Count == 0 && round.Length == 0);
             for (var i = 0; i < _scoreRows.Count; i++)
             {
                 var row = _scoreRows[i];

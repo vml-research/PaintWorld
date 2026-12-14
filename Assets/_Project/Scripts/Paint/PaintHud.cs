@@ -177,7 +177,8 @@ namespace JobExperienceWorld.Paint
             ? Mathf.Clamp01(_state.SpecialRemaining / PaintWeapons.SpecialDuration(_state.Weapon))
             : _state.Special / PaintPlayerState.SpecialMax;
 
-        private string InfoText()
+        // withRound: VR 손 위 판은 라운드 시간을 앞에 붙인다 (데스크톱은 화면 위에 따로)
+        private string InfoText(bool withRound = true)
         {
             var turf = TurfManager.Instance;
             var percent = turf != null ? turf.Percent(_state.ColorIndex) : 0f;
@@ -188,7 +189,9 @@ namespace JobExperienceWorld.Paint
             if (points > _shownPoints) _pointsFlashUntil = Time.time + PointsFlashSeconds; // 오르면 잠깐 노랗게
             _shownPoints = points;
             var earned = points > 0 ? $" · 포인트 +{points}" : "";
-            return $"{PaintWeapons.Get(_state.Weapon).Name}{charge} · {PaintPalette.Names[_state.ColorIndex]} {percent:0.0}%{earned}";
+            var round = withRound ? ArenaMatch.StatusText(out _) : "";
+            if (round.Length > 0) round += " · ";
+            return $"{round}{PaintWeapons.Get(_state.Weapon).Name}{charge} · {PaintPalette.Names[_state.ColorIndex]} {percent:0.0}%{earned}";
         }
 
         // 장식 포인트 (지시서 026): 이번 접속 동안 번 양, 오를 때 강조
@@ -227,9 +230,18 @@ namespace JobExperienceWorld.Paint
             if (_specialPrompt == null) _specialPrompt = _state.GetComponentInChildren<PaintSpecialPrompt>();
             if (_specialPrompt != null) _specialPrompt.DrawDesktop();
 
+            var round = ArenaMatch.StatusText(out var urgent);
+            if (round.Length > 0)
+            {
+                var previousRound = GUI.color;
+                GUI.color = urgent ? new Color(1f, 0.3f, 0.3f) : Color.white;
+                GUI.Box(new Rect(Screen.width / 2f - 90f, 10f, 180f, 28f), round);
+                GUI.color = previousRound;
+            }
+
             var y = Screen.height - 165;
             GUI.Box(new Rect(10, y, 340, 68), GUIContent.none);
-            var info = InfoText();
+            var info = InfoText(false);
             var previousColor = GUI.color;
             if (PointsFlashing) GUI.color = PointsFlashColor;
             GUI.Label(new Rect(20, y + 6, 320, 20), $"HP {_state.Hp}   잉크 {_state.Ink:0}{(_state.OnOwnColor ? "(보급 ×2)" : "")}   {info}");

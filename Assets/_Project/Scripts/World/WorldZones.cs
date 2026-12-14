@@ -8,8 +8,17 @@ using Object = UnityEngine.Object;
 
 namespace JobExperienceWorld.World
 {
+    /// <summary>구역 종류 (지시서 024). 구역 번호 대신 이것으로 판단한다. 값은 메시지(JE.ToZone)로도 보내므로 순서를 바꾸지 않는다.</summary>
+    public enum ZoneKind : byte
+    {
+        Plaza = 0,
+        Arena = 1,
+        Race = 2,
+        Maze = 3, // 지시서 025 (아직 방 없음)
+    }
+
     /// <summary>
-    /// 구역별 렌더 (광장 / 물감총 경기장 방). 각 기기가 내 위치로 지금 구역을 정하고, 다른 구역은 그리지 않는다.
+    /// 구역별 렌더 (광장 / 물감총 경기장 방 / 장애물 레이스 방). 각 기기가 내 위치로 지금 구역을 정하고, 다른 구역은 그리지 않는다.
     /// - 끄는 것: Renderer.forceRenderingOff, Terrain.enabled(그리기만, TerrainCollider는 남음), Canvas.enabled(내가 끈 것만 다시 켬).
     /// - 충돌체·GameObject는 건드리지 않는다: 에디터 Host는 서버 판정(바닥·물감 공)도 돌리므로 다른 구역 사람의 판정이 깨지면 안 된다.
     /// - 다른 플레이어도 발이 내 구역 밖이면 그 사람 아래 렌더러·캔버스를 끈다 (장식이 늦게 붙으므로 검사 때마다 다시).
@@ -21,6 +30,7 @@ namespace JobExperienceWorld.World
         public class Zone
         {
             public string Name;
+            public ZoneKind Kind;
             [Tooltip("이 구역으로 보는 범위 (월드 좌표). 첫 구역은 기본값이라 범위를 보지 않는다")]
             public Bounds Area;
             [Tooltip("이 구역에서만 그리는 오브젝트 루트들")]
@@ -71,6 +81,23 @@ namespace JobExperienceWorld.World
         }
 
         public int ZoneAt(Vector3 position) => ZoneAt(_zones, position);
+
+        public IReadOnlyList<Zone> Zones => _zones;
+
+        /// <summary>위치가 속한 구역 종류</summary>
+        public ZoneKind KindAt(Vector3 position) => _zones.Length == 0 ? ZoneKind.Plaza : _zones[ZoneAt(position)].Kind;
+
+        /// <summary>지금 내가 있는 구역 종류</summary>
+        public ZoneKind CurrentKind => _current >= 0 && _current < _zones.Length ? _zones[_current].Kind : ZoneKind.Plaza;
+
+        /// <summary>관제·관전 화면에 쓰는 짧은 이름</summary>
+        public static string Label(ZoneKind kind) => kind switch
+        {
+            ZoneKind.Arena => "경기장",
+            ZoneKind.Race => "레이스",
+            ZoneKind.Maze => "미로",
+            _ => "광장",
+        };
 
         private void Awake()
         {
