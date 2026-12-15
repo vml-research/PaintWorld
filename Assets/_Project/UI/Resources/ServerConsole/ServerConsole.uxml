@@ -1,0 +1,186 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="ServerConsole.uss" />
+    <ui:VisualElement name="console" class="console" picking-mode="Ignore">
+        <ui:VisualElement name="panel" class="panel">
+            <ui:VisualElement class="line header">
+                <ui:VisualElement class="brand"><ui:VisualElement class="brand-dot"/><ui:VisualElement class="brand-hole"/></ui:VisualElement>
+                <ui:Label text="PaintWorld" class="wordmark"/>
+                <ui:Label text="서버 관제" class="soft grow"/>
+                <ui:Button name="watch" text="관전 화면    Tab" class="action"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="nav" class="line nav">
+                <ui:Button text="접속자" class="tab"/>
+                <ui:Button text="경기 운영" class="tab"/>
+                <ui:Button text="서버 관리" class="tab"/>
+                <ui:Button text="로그" class="tab"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="line stats">
+                <ui:VisualElement class="stat"><ui:Label text="게임 서버" class="caption"/><ui:Label name="game" class="strong"/></ui:VisualElement>
+                <ui:VisualElement class="stat divided"><ui:Label text="캐릭터 서버" class="caption"/><ui:Label name="http" class="strong"/></ui:VisualElement>
+                <ui:VisualElement class="stat divided"><ui:Label text="등록 캐릭터" class="caption"/><ui:Label name="characters" class="strong"/></ui:VisualElement>
+                <ui:VisualElement class="stat divided"><ui:Label text="현재 접속" class="caption"/><ui:Label name="count" class="strong blue"/></ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="pages" class="fill">
+                <ui:VisualElement name="people" class="fill">
+                    <ui:VisualElement class="line heading">
+                        <ui:Label text="접속자" class="title grow"/>
+                        <ui:Button name="move-all" class="action"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="filters" class="line"/>
+                    <ui:VisualElement class="line columns">
+                        <ui:Label text="접속 ID" class="id"/>
+                        <ui:Label text="캐릭터 · 별명" class="who"/>
+                        <ui:Label text="구역" class="zone"/>
+                        <ui:Label text="핑" class="ping"/>
+                        <ui:Label text="HP" class="hp"/>
+                    </ui:VisualElement>
+                    <ui:ScrollView name="players" class="fill"/>
+                    <ui:VisualElement name="empty" class="fill center">
+                        <ui:Label name="empty-title" class="strong"/>
+                        <ui:Label name="empty-note" class="caption"/>
+                        <ui:Button name="empty-action" class="action"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="자동 관전" class="strong grow"/>
+                            <ui:Label text="O   모드 전환      N   다음 사람" class="caption"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="line space">
+                            <ui:VisualElement name="modes" class="line grow"/>
+                            <ui:Button text="다음 사람" name="next" class="action"/>
+                        </ui:VisualElement>
+                        <ui:Label name="target" class="caption space"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="전체 공지" class="strong grow"/>
+                            <ui:Label name="length" class="caption"/>
+                            <ui:Button name="history" text="최근 공지" class="link"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="line space">
+                            <ui:TextField name="announcement" class="field grow"/>
+                            <ui:Button name="send" text="보내기" class="action primary"/>
+                        </ui:VisualElement>
+                        <ui:ScrollView name="sent" class="hidden"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:ScrollView name="matches" class="fill hidden">
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="물감 경기장" class="title grow"/>
+                            <ui:Label name="round" class="blue"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="line space">
+                            <ui:Button name="switch-mode" class="action"/>
+                            <ui:Button name="end" text="지금 끝내기" class="action"/>
+                            <ui:VisualElement class="grow"/>
+                            <ui:Button name="clear-paint" text="물감 초기화" class="action danger"/>
+                        </ui:VisualElement>
+                        <ui:Label text="색별 점유율    /    참가자 (다운시킨 횟수)" class="caption section"/>
+                        <ui:VisualElement name="scores"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="장애물 레이스" class="title grow"/>
+                            <ui:Button name="reset-race" text="기록 초기화" class="action danger"/>
+                        </ui:VisualElement>
+                        <ui:Label name="race" class="wrap space"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="공포 미로" class="title grow"/>
+                            <ui:Button name="reset-maze" text="기록 초기화" class="action danger"/>
+                        </ui:VisualElement>
+                        <ui:Label name="ghost-state" class="soft space"/>
+                        <ui:VisualElement class="line space">
+                            <ui:Button name="ghosts" class="action"/>
+                            <ui:Button name="slow" class="action"/>
+                        </ui:VisualElement>
+                        <ui:Label name="maze" class="wrap section"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="조 교체" class="title grow"/>
+                            <ui:Button name="coins" text="코인 초기화" class="action danger"/>
+                        </ui:VisualElement>
+                        <ui:Label name="coin-info" text="모든 PC의 경기 적립분만 지웁니다. 기본 코인은 유지됩니다." class="caption space"/>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+                <ui:ScrollView name="server" class="fill hidden">
+                    <ui:Label text="운영 바로가기" class="title heading"/>
+                    <ui:VisualElement class="line">
+                        <ui:Button name="manage" text="학생 PC 관리" class="action equal primary"/>
+                        <ui:Button name="cards" text="사진 카드" class="action equal"/>
+                        <ui:Button name="download" text="다운로드" class="action equal"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="line space">
+                        <ui:Button name="scan" text="스캔" class="action equal"/>
+                        <ui:Button name="list" text="캐릭터 목록" class="action equal"/>
+                        <ui:Button name="photos" text="사진 폴더" class="action equal"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="캐릭터 서버" class="title grow"/>
+                            <ui:Label name="server-status" class="strong"/>
+                        </ui:VisualElement>
+                        <ui:Label name="editor" text="에디터에서는 Tools/Server/Server Control 창에서 서버를 관리합니다." class="caption space"/>
+                        <ui:VisualElement name="controls" class="line space">
+                            <ui:Button name="start" text="시작" class="action primary"/>
+                            <ui:Button name="stop" text="중지" class="action danger"/>
+                            <ui:Button name="setup" text="최초 설치" class="action"/>
+                            <ui:VisualElement class="grow"/>
+                            <ui:Button name="restart" class="action"/>
+                        </ui:VisualElement>
+                        <ui:Label name="error" class="wrap danger space"/>
+                        <ui:Label text="서버 폴더" class="caption section"/>
+                        <ui:VisualElement name="path-row" class="line space">
+                            <ui:Label name="path" class="grow wrap"/>
+                            <ui:Button name="edit" text="변경" class="action"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="edit-row" class="line space hidden">
+                            <ui:TextField name="directory" class="field grow"/>
+                            <ui:Button name="cancel-edit" text="취소" class="action"/>
+                            <ui:Button name="save" text="저장" class="action primary"/>
+                        </ui:VisualElement>
+                        <ui:Label name="invalid" text="main.py가 있는 서버 폴더를 입력하세요." class="danger space hidden"/>
+                        <ui:VisualElement class="line section">
+                            <ui:Button name="data" text="데이터 폴더" class="action"/>
+                            <ui:Button name="devices" text="기기 로그 폴더" class="action"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:Label text="이 PC의 네트워크 주소" class="strong"/>
+                        <ui:Label name="addresses" class="wrap soft space"/>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+                <ui:VisualElement name="logs" class="fill hidden">
+                    <ui:VisualElement class="line heading">
+                        <ui:Button name="game-log" text="게임 서버" class="action"/>
+                        <ui:Button name="http-log" text="캐릭터 서버" class="action"/>
+                        <ui:VisualElement class="grow"/>
+                        <ui:Button name="tail" class="action"/>
+                    </ui:VisualElement>
+                    <ui:ScrollView name="log-scroll" class="fill well">
+                        <ui:Label name="log-text" class="wrap small"/>
+                    </ui:ScrollView>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="line footer">
+                <ui:Label name="performance" class="caption grow"/>
+                <ui:Label name="uptime" class="caption"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="hint" text="Tab    관제 열기" class="hint hidden"/>
+        <ui:VisualElement name="overlay" class="overlay hidden">
+            <ui:VisualElement class="dialog">
+                <ui:Label name="question" class="title"/>
+                <ui:Label name="details" class="wrap soft section"/>
+                <ui:VisualElement class="line section">
+                    <ui:VisualElement class="grow"/>
+                    <ui:Button name="cancel" text="취소" class="action"/>
+                    <ui:Button name="confirm" class="action"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

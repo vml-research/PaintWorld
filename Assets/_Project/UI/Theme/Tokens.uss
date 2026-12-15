@@ -34,6 +34,25 @@
     --time-normal: 0.2s;
     --time-slow: 0.35s;
 
+    /* 서버 관제 창 (1920×1080 기준). 학생 런처 LibraryTheme와 PC 관리 화면 공통 색. */
+    --console-bg: #111b2b;
+    --console-header: #0a111d;
+    --console-surface: #1b2b41;
+    --console-border: #324760;
+    --console-raised: #263d58;
+    --console-hover: #355479;
+    --console-selected: #244466;
+    --console-ink: #f4f9ff;
+    --console-soft: #afc1d8;
+    --console-blue: #70ccff;
+    --console-green: #79e5a5;
+    --console-amber: #ffcf82;
+    --console-bad: #ffab98;
+    --console-small: 17px;
+    --console-body: 20px;
+    --console-title: 26px;
+    --console-control: 44px;
+
     /* 폰트 경로는 var()로 넘기면 적용되지 않아 직접 쓴다 (굵은 글자 경로는 각 화면 USS에). */
     -unity-font-definition: url("../Fonts/Pretendard-Regular-SDF.asset");
     color: var(--color-text);

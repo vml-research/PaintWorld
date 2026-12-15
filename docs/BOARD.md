@@ -8,6 +8,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 진행 중
 | 작업 | 담당 | 시작 | 범위·메모 |
 |---|---|---|---|
+| [050 서버 관제 앱 UI·UX](specs/050-server-console.md) | Codex | 2026-12-15 | Unity 사용 중 · Scripts/Server 관제 화면·입력, 관련 UI·운영 문서 |
 
 ## 대기
 **작업 순서 (2026-12-14 사용자 결정, 025 미로 이번 행사에 포함):** 039 → 025 → 030 · 032 · 035 → 029 → 031 → 033 · 037 → 034 · 036 → 038 → 040. 2026-12-15 사용자 요청으로 PaintWorld 034·036·038을 먼저 완료했다. 033·037은 색칠 앱 협업 변경을 먼저 동기화한 뒤 진행한다.
@@ -28,6 +29,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [049 런처 다운로드 페이지](specs/049-launcher-download.md) | Codex | 2026-12-15 |
 | [048 설치 마법사·로컬 관리자 화면](specs/048-launcher-setup.md) | Codex | 2026-12-15 |
 | [047 학생 런처 라이브러리와 PC 관리 화면](specs/047-launcher-library.md) | Codex | 2026-12-15 |
 | [046 세 콘텐츠 개선](specs/046-multiplayer-play.md) 레이스 분기·5분 물감 경기·미로 협력 홀 | Codex | 2026-12-15 |
@@ -37,9 +39,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [042·043 수정안 검토 및 Quest QR·무선 배포 조사](reviews/042-043-deployment.md) | Codex | 2026-12-15 |
 | 3D_Paninting pull(장식 29개·체형·코인) + VR 체형 적용·코인 글자 | Claude | 2026-12-15 |
 | [042 런처](specs/042-student-pc-launcher.md) 개선·[043 중앙 관리](specs/043-student-pc-management.md) 지시서 작성 | Codex | 2026-12-15 |
-| [042 학생 PC 런처](specs/042-student-pc-launcher.md) 설계 검토 · 구현 대기 | Codex | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-15 Codex — 049 런처 다운로드 페이지
+- 한 일: /download에 런처 배너·공통 PC 번호 선택·파일명 확인·설치 안내를 적용했다. 서버 테스트 35개와 Chrome에서 4종 모의 파일 다운로드 및 6개 화면 폭을 [확인했다](specs/049-launcher-download.md).
+- 남은 일: 040에서 학생 PC의 실제 서버 주소로 접속해 브라우저 다운로드 정책과 설치 과정을 확인한다.
+- 주의: 서버 갱신 때 main.py와 Server/static의 다운로드 HTML·CSS·JS 및 그림 두 장을 함께 반영한다. 운영 배포 없음.
 
 ### 2026-12-15 Codex — 048 설치 마법사·로컬 관리자 화면
 - 한 일: 3D_Paninting/Launcher 설치 2단계, 관리자 설정 4개 메뉴, 인증창을 047 디자인으로 통일했다. [검증 결과](specs/048-launcher-setup.md)와 운영 문서 갱신. Release 빌드·xUnit 47개·WinForms 17개 통과.
@@ -135,8 +141,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: PhotoCamera에서 촬영 번호 고정, 전송·인코딩 포함 10장 제한, 재시도 간격과 남은 수 표시. Play에서 서버 복구 후 7번 1장·8번 9장 저장 확인.
 - 남은 일: 현황판 순서상 다음은 032. 031에서 PendingPhoto에 조 식별자 추가, 040에서 Quest 현장 확인.
 - 주의: 카메라를 넣어도 재전송하지만 앱 종료 시 대기 사진은 사라짐. 조 교체 전 대기 확인 절차를 040에 기록함.
-
-### 2026-12-14 Claude — 025 공포 미로
-- 한 일: `Scripts/Maze/` 6개(MazeGrid·MazeGhost·MazeDirector·MazeExit·MazeAudio·ZoneAtmosphere), 설정 창·Esc [광장으로] 공용 `NetworkPlayer.TryReturnToPlaza`, 관제 "공포 미로" 칸, `WorldBuilder.ApplyMazeRoom()`으로 World.unity 반영, GraphicsSettings 안개 Exp² 변형 유지. 에디터 Host로 어둠·복원·추적·잡힘·탈출 기록·관제 이동 확인.
-- 남은 일: Windows 클라이언트로 귀신 위치 동기화, 소리 귀로 확인, Quest 72fps·어둠 정도(사용자), 커밋.
-- 주의: 귀신은 프리팹이 아니라 씬 NetworkObject 2개. 미로 기록은 서버 메모리뿐, 600초 넘으면 버림. `Title_Fade.mat` 렌더 큐가 작업 중 3000으로 바뀐 것을 되돌림(4000) — 다시 바뀌면 원인 확인 필요.

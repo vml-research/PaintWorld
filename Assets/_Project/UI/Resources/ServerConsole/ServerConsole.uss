@@ -1,0 +1,96 @@
+/* 050. 관전 자막과 별도 패널을 사용해 런처 색은 운영 화면 안에만 적용한다. */
+.console-host { flex-grow: 1; }
+.console, .overlay { position: absolute; top: 0; bottom: 0; left: 0; right: 0; }
+.console {
+    -unity-font-definition: url("../../Fonts/Pretendard-Regular-SDF.asset");
+    color: var(--console-ink);
+    font-size: var(--console-body);
+}
+.console Label { margin: 0; padding: 0; -unity-text-align: middle-left; }
+.panel { width: 772px; max-width: 100%; height: 100%; background-color: var(--console-bg); padding: 0 var(--space-4); }
+.line { flex-direction: row; align-items: center; flex-shrink: 0; }
+.grow, .fill { flex-grow: 1; min-width: 0; }
+.fill { flex-basis: 0; min-height: 0; }
+.header, .nav, .footer {
+    background-color: var(--console-header); margin-left: -24px; margin-right: -24px; padding: 0 var(--space-4);
+}
+.header { height: 76px; }
+.brand { width: 30px; height: 30px; background-color: var(--console-blue); border-radius: 16px; }
+.brand-dot, .brand-hole { position: absolute; border-radius: 12px; }
+.brand-dot { width: 18px; height: 18px; left: 15px; top: 15px; background-color: var(--console-green); }
+.brand-hole { width: 10px; height: 10px; left: 10px; top: 8px; background-color: var(--console-header); }
+.console .wordmark, .console .strong, .console .title, .console Button {
+    -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
+}
+.console .wordmark { font-size: var(--font-body); margin: 0 var(--space-3); }
+.title { font-size: var(--console-title); }
+.console .caption, .console .small, .columns { font-size: var(--console-small); }
+.console .caption, .console .soft, .columns { color: var(--console-soft); }
+.console .blue, .console .link { color: var(--console-blue); }
+.console .ok { color: var(--console-green); }
+.console .pending { color: var(--console-amber); }
+.console .wrap { white-space: normal; flex-shrink: 0; }
+.console .space { margin-top: var(--space-2); }
+.console .section { margin-top: var(--space-3); }
+.console .heading { margin-top: var(--space-4); margin-bottom: var(--space-3); flex-shrink: 0; }
+.console Button {
+    background-image: none; background-color: transparent; color: var(--console-ink);
+    border-width: 0; border-radius: var(--radius-small); margin: 0; padding: 0 var(--space-3);
+    height: var(--console-control); font-size: var(--console-body); -unity-text-align: middle-center;
+    transition-property: background-color; transition-duration: var(--time-fast);
+}
+.console .action { background-color: var(--console-raised); border-width: 1px; border-color: var(--console-border); }
+.console .action, .console .link { margin-left: var(--space-2); }
+.console #manage, .console #scan, .console #data, .console #start, .console #switch-mode, .console #ghosts, .console #game-log { margin-left: 0; }
+.console .link { font-size: var(--console-small); height: 32px; }
+.console .primary { color: var(--console-header); background-color: var(--console-blue); }
+.console .danger { color: var(--console-bad); }
+.console .destructive { color: var(--console-header); background-color: var(--console-bad); }
+.console .equal, .console .tab, .console .choice { flex-grow: 1; flex-basis: 0; }
+.console .choice { color: var(--console-soft); padding: 0; }
+.console .choice.selected, .console .action.selected { color: var(--console-blue); background-color: var(--console-selected); }
+.console Button:hover, .console Button:focus { border-color: var(--console-blue); background-color: var(--console-hover); color: var(--console-ink); }
+.console Button:active { background-color: var(--console-selected); }
+.console Button:disabled { background-color: var(--console-surface); color: var(--console-soft); border-color: var(--console-border); opacity: 0.8; transition-duration: 0s; }
+.console .tab { height: 56px; color: var(--console-soft); border-radius: 0; border-bottom-width: 4px; border-color: transparent; }
+.console .tab.selected { color: var(--console-blue); border-color: var(--console-blue); background-color: transparent; }
+.stats, .card {
+    flex-shrink: 0; background-color: var(--console-surface); border-width: 1px; border-color: var(--console-border);
+    border-radius: var(--radius); margin-top: var(--space-3); padding: var(--space-3);
+}
+.stats { margin-top: var(--space-4); padding-left: 0; padding-right: 0; }
+.stat { flex-basis: 0; flex-grow: 1; padding-left: var(--space-4); }
+.stat .strong { font-size: var(--font-caption); margin-top: var(--space-1); }
+.divided { border-left-width: 1px; border-color: var(--console-border); }
+#filters, #modes, .well { background-color: var(--console-header); border-radius: var(--radius-small); padding: var(--space-1); }
+.columns, .player { padding: var(--space-2); border-bottom-width: 1px; border-color: var(--console-border); }
+.columns { height: 48px; }
+.id { width: 76px; }
+.who { width: 204px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zone { width: 84px; }
+.ping { width: 88px; }
+.hp { width: 82px; }
+.player Button { font-size: var(--console-small); width: 74px; padding: 0; height: 38px; }
+.player:hover, .expanded { background-color: var(--console-surface); }
+.expanded { padding: var(--space-3); }
+.center, .overlay { align-items: center; justify-content: center; }
+.center .caption { margin-top: var(--space-2); margin-bottom: var(--space-3); }
+.console .field { margin: 0; height: var(--console-control); flex-basis: 0; }
+.field .unity-text-field__input {
+    margin: 0; padding: 0 var(--space-2); border-radius: var(--radius-small);
+    background-color: var(--console-header); border-width: 1px; border-color: var(--console-border);
+    color: var(--console-ink); --unity-cursor-color: var(--console-ink); --unity-selection-color: var(--console-hover);
+}
+.field:focus .unity-text-field__input { border-color: var(--console-blue); }
+.footer { height: 48px; margin-top: var(--space-3); }
+.overlay { background-color: rgba(4, 9, 18, 0.68); }
+.dialog { background-color: var(--console-surface); border-radius: var(--radius); padding: var(--space-5); width: 576px; }
+.console .hint { align-self: center; padding: var(--space-2) var(--space-3); margin-top: var(--space-4); background-color: var(--console-header); border-radius: var(--radius-small); }
+.console .well { padding: var(--space-3); }
+#sent { max-height: 112px; }
+.console .unity-scroller--vertical { width: 14px; }
+.console .unity-scroller__low-button, .console .unity-scroller__high-button { display: none; }
+.console .unity-base-slider__tracker { background-color: var(--console-header); border-width: 0; }
+.console .unity-base-slider__dragger { background-color: var(--console-hover); border-width: 0; }
+.console .unity-base-slider__dragger:hover { background-color: var(--console-blue); }
+.console .hidden { display: none; }

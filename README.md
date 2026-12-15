@@ -88,7 +88,7 @@ Quest 빌드 설정은 Android, IL2CPP, ARM64, Target API 34(Min 32), OpenXR + M
 ## 배포와 운영
 
 - **Quest 설치**: USB 허브로 Quest를 모두 연결하고 `tools/deploy.ps1`(macOS·Linux는 `tools/deploy.sh`)을 실행한다. 연결된 기기에 병렬로 설치하고 기기별 결과를 마지막에 요약한다. 에디터에서는 `Tools/Build/Quest Devices` 창으로 기기별 설치 상태를 보고 설치한다. 모든 Quest는 개발자 모드와 USB 디버깅을 미리 허용해 둔다.
-- **서버 PC**: Unity가 없는 서버 PC에서는 `Builds/Server/서버_관제.bat`을 실행한다. 게임 서버와 관제 화면이 뜨고 캐릭터 서버도 자동으로 켠다. 관제 화면에서 접속자 보기, 구역(광장·경기장·레이스) 보내기·퇴장, 공지, 물감 라운드·초기화, 레이스 기록 초기화, 관전 화면(Tab)을 쓴다.
+- **서버 PC**에서 `Builds/Server/서버_관제.bat`을 실행하면 게임 서버와 관제 화면이 뜨고 캐릭터 서버도 자동으로 켠다. [서버 관제 창](docs/server-pc-setup.md#서버-관제-창-050)의 접속자·경기 운영·서버 관리·로그 탭에서 구역 이동·공지·경기 설정과 학생 PC 관리를 한다. Tab으로 전체 관전 화면을 전환한다.
 - **학생 PC 게임**: 학생 PC는 캐릭터 서버 `/download` 페이지에서 `GameClient_{n}.zip`을 받아 `게임_시작.bat`으로 데스크톱 클라이언트를 켠다. 빌드는 `Builds/WindowsClient`를 쓴다.
 - **로그**: 모든 기기의 경고·오류가 캐릭터 서버 `data/logs/`로 모인다. `Server Control` 창의 "기기 로그 폴더 열기"로 연다.
 
