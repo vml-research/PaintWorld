@@ -28,6 +28,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| 새 PC 작업 준비 문서 [dev-setup](dev-setup.md)·AGENTS.md 사본 [agent-rules](agent-rules.md)·README | Claude | 2026-12-15 |
 | [050 서버 관제 앱 UI·UX](specs/050-server-console.md) UI Toolkit으로 다시 만들기 | Codex·Claude | 2026-12-15 |
 | [049 런처 다운로드 페이지](specs/049-launcher-download.md) | Codex | 2026-12-15 |
 | [048 설치 마법사·로컬 관리자 화면](specs/048-launcher-setup.md) | Codex | 2026-12-15 |
@@ -37,9 +38,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [044](specs/044-quest-device-management.md) 배포망·행사망 구분 반영, Wi-Fi QR 제외 | Claude | 2026-12-15 |
 | 042·043 검토 의견 반영 및 [044 Quest 일괄 관리](specs/044-quest-device-management.md) 지시서 작성 | Codex | 2026-12-15 |
 | [042·043 수정안 검토 및 Quest QR·무선 배포 조사](reviews/042-043-deployment.md) | Codex | 2026-12-15 |
-| 3D_Paninting pull(장식 29개·체형·코인) + VR 체형 적용·코인 글자 | Claude | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-15 Claude — 새 PC 작업 준비 문서
+- 한 일: 로컬 전용 `AGENTS.md`의 git 사본 `docs/agent-rules.md`와 새 PC 준비 문서 `docs/dev-setup.md`(브랜치·설치 프로그램·로컬 파일 복원·저장소 밖 키·MCP 연결·확인 절차)를 만들고 README에 연결했다.
+- 남은 일: 다른 PC에서 `docs/dev-setup.md` 순서대로 준비해 보고 빠진 것을 채운다.
+- 주의: `AGENTS.md`를 고치면 `Copy-Item AGENTS.md docs/agent-rules.md`로 사본도 덮어써 커밋한다(AGENTS.md 본문에도 적음).
 
 ### 2026-12-15 Codex·Claude — 050 서버 관제 앱 UI·UX
 - 한 일: Codex가 관제 앱을 UI Toolkit으로 다시 만들고 접속자·경기 운영·서버 관리·로그 탭으로 나눴다. 마지막 접속자가 나갈 때 공지 초안이 남는 것까지 확인했다. 사용량 소진 뒤 Claude가 `Builds/Verify050` 빌드 성공·콘솔 0건을 확인하고 [기록](specs/050-server-console.md)을 마무리했다.
@@ -135,8 +140,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: RaceObstacle에서 다음 숨김까지 남은 시간을 주기 기준으로 계산. Host·Windows 발판 상태 816건 일치, 관제 카메라 전환과 충돌·페이드 복귀 확인.
 - 남은 일: 다음은 029. Quest 미연결로 실기 부하 측정은 040에 이관.
 - 주의: 성능 개선 수치는 없음. 검증 중 Title_Fade.mat 렌더 큐가 4000에서 3000으로 바뀌는 현상이 다시 발생해 원복함. 040 빌드 후 확인 필요.
-
-### 2026-12-14 Codex — 032 경기장 입력 소유자 확인
-- 한 일: FireRpc·SwingRpc·WipeRpc에 NGO Owner 권한 적용. 에디터 Host·Server와 Windows 검증 클라이언트에서 정상 처리, 재실행 후 재접속, 비소유자 거부 확인.
-- 남은 일: 현황판 순서상 035. 040에서 최종 배포본 빌드.
-- 주의: 검증은 World 직행 자동 입력으로 진행. 배포본·씬·프리팹·공용 RPC 변경 없음.

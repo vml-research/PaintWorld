@@ -44,6 +44,10 @@ D:/Unity/
   3D_Paninting/    # 색칠 앱, 캐릭터 서버(Server/), 공유 패키지, 규약(Contract/)
 ```
 
+### 새 PC에서 작업하기
+
+작업 브랜치, 설치할 프로그램, git에 없는 파일(에이전트 규칙 `AGENTS.md`·`CLAUDE.md`, 서명 키, 런처 배포 키)과 MCP for Unity 연결은 [`docs/dev-setup.md`](docs/dev-setup.md)에 정리했다. 에이전트 규칙은 로컬 전용 `AGENTS.md`가 정본이며 git에는 사본 [`docs/agent-rules.md`](docs/agent-rules.md)가 있다. 두 에이전트(Claude Code·Codex)는 [`docs/BOARD.md`](docs/BOARD.md) 현황판으로 작업을 나눈다.
+
 ## 에디터에서 실행
 
 1. 두 저장소를 위 구조로 받고 Unity로 `PaintWorld`를 연다.
@@ -101,6 +105,6 @@ Assets/_Project/
   Prefabs/     NetworkPlayer.prefab
   Art/, UI/    월드 에셋, UI Toolkit 화면·테마
 Assets/Editor/ BuildScript.cs, 월드·타이틀 빌더, 서버 컨트롤 창
-docs/          BOARD.md(작업 현황), specs/(작업 지시서), reviews/(검토 보고서), event-1218.md(2차 행사 남은 일), server-pc-setup.md, video/(설명 영상)
+docs/          BOARD.md(작업 현황), specs/(작업 지시서), reviews/(검토 보고서), event-1218.md(2차 행사 남은 일), server-pc-setup.md, dev-setup.md(새 PC 준비), agent-rules.md(AGENTS.md 사본), video/(설명 영상)
 tools/         deploy.ps1, deploy.sh
 ```
