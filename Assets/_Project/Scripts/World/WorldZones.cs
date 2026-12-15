@@ -14,7 +14,7 @@ namespace JobExperienceWorld.World
         Plaza = 0,
         Arena = 1,
         Race = 2,
-        Maze = 3, // 지시서 025 (아직 방 없음)
+        Maze = 3, // 지시서 025
     }
 
     /// <summary>
@@ -374,6 +374,24 @@ namespace JobExperienceWorld.World
             {
                 _fadeQuad.gameObject.SetActive(false);
             }
+        }
+
+        /// <summary>페이드 판 색 (알파는 그대로). 미로에서 잡히면 붉게, 끝나면 검게 되돌린다.</summary>
+        public void SetFadeColor(Color color)
+        {
+            if (_fadeQuad == null)
+            {
+                return;
+            }
+
+            if (_fadeMaterial == null)
+            {
+                _fadeMaterial = _fadeQuad.material;
+                SetAlpha(0f);
+            }
+
+            color.a = _fadeMaterial.GetColor(BaseColorId).a;
+            _fadeMaterial.SetColor(BaseColorId, color);
         }
 
         private void SetAlpha(float alpha)

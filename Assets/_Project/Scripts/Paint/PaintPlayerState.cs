@@ -79,6 +79,7 @@ namespace JobExperienceWorld.Paint
         private DebugCheats _cheats;
         private PaintNameTag _nameTag;
         private PaintHud _hud;
+        internal PaintHud Hud => _hud;
 
         public int ColorIndex => _color.Value;
         public PaintWeaponType Weapon => (PaintWeaponType)_weapon.Value;
@@ -309,12 +310,13 @@ namespace JobExperienceWorld.Paint
         }
 
         /// <summary>장식 포인트 적립: HUD 값을 올리고 캐릭터 서버로 보낼 몫에 더한다. 캐릭터 없이 입장했으면 안 쌓는다.</summary>
-        public void ServerAddPoints(int amount)
+        public bool ServerAddPoints(int amount)
         {
-            if (!IsServer || _player == null) return;
+            if (!IsServer || _player == null) return false;
             // 적립을 받은 경우만 HUD에 올린다 (캐릭터 없이 입장·PC 번호 범위 밖은 안 쌓음)
-            if (!JobExperienceWorld.Server.PointsReporter.Add(_player.CharacterId, amount, "arena")) return;
+            if (!JobExperienceWorld.Server.PointsReporter.Add(_player.CharacterId, amount, "arena")) return false;
             _pointsEarned.Value = (ushort)Mathf.Min(ushort.MaxValue, _pointsEarned.Value + amount);
+            return true;
         }
 
         private void ServerAddSpecial(double amount)
@@ -380,14 +382,15 @@ namespace JobExperienceWorld.Paint
                 TurfManager.Instance.ServerPaint(_player.Feet.position + Vector3.up * 0.05f, Vector3.up, DownSplashRadius, attacker != null ? attacker.ColorIndex : ColorIndex, 0f);
             }
 
-            if (attacker != null && attacker.State != null)
+            if (attacker != null && attacker.State != null && attacker.State != this)
             {
-                if (attacker.State._downs.Value < ushort.MaxValue) attacker.State._downs.Value++;
-                attacker.State.ServerAddSpecial(SpecialPerDown);
-                attacker.State.ServerAddPoints(PointsPerDown);
+                var state = attacker.State;
+                if (state._downs.Value < ushort.MaxValue) state._downs.Value++;
+                var before = state._special.Value;
+                state.ServerAddSpecial(SpecialPerDown);
+                var coins = state.ServerAddPoints(PointsPerDown) ? PointsPerDown : 0;
+                DownFeedRpc(attacker.NetworkObjectId, (byte)attacker.Weapon, (byte)coins, (byte)(state._special.Value - before));
             }
-
-            if (attacker != null) DownFeedRpc(attacker.NetworkObjectId, (byte)attacker.Weapon);
         }
 
         public void ServerDebugFillSpecial()
@@ -507,14 +510,16 @@ namespace JobExperienceWorld.Paint
         }
 
         [Rpc(SendTo.Everyone)]
-        private void DownFeedRpc(ulong attackerObjectId, byte weapon)
+        private void DownFeedRpc(ulong attackerObjectId, byte weapon, byte coins, byte special)
         {
             if (NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(attackerObjectId, out var attackerObject) &&
                 attackerObject.TryGetComponent<PaintPlayerState>(out var attacker))
             {
                 Downed?.Invoke(attacker, this, (PaintWeaponType)weapon);
+                if (IsOwner && _hud != null) _hud.ShowDown(attacker, false, 0, 0);
                 if (attacker.IsOwner)
                 {
+                    if (attacker._hud != null) attacker._hud.ShowDown(this, true, coins, special);
                     attacker.GetComponent<PlayerPaintGun>()?.Vibrate(0.8f, 0.2f);
                 }
             }

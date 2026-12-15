@@ -13,8 +13,8 @@ namespace JobExperienceWorld.Title
 {
     /// <summary>
     /// 타이틀 메뉴: 캐릭터 서버 목록에서 내 캐릭터를 고르고(미리보기), 왼손잡이·멀미 방지를 정한 뒤 "시작"으로 World에 들어간다.
-    /// 게임 서버(NGO)는 World에서 접속하므로, 여기서 "서버 연결됨"은 캐릭터 HTTP 서버 기준이다.
-    /// 캐릭터 서버에 오래 연결되지 않으면 "캐릭터 없이 입장"을 보여 행사가 멈추지 않게 한다.
+    /// 게임 서버(NGO)는 World에서 접속하므로, 캐릭터 서버 상태만 표시한다.
+    /// 10초간 선택할 캐릭터가 없으면 "캐릭터 없이 입장"을 보여 행사가 멈추지 않게 한다.
     /// 게임 서버로 실행되면(-server 등) 메뉴 없이 바로 World를 불러온다.
     /// </summary>
     public class TitleMenu : MonoBehaviour
@@ -102,7 +102,7 @@ namespace JobExperienceWorld.Title
             SetPreviewLabel("캐릭터를 골라 주세요");
             UpdateSettingLabels();
             UpdateStartButton();
-            SetStatus("서버 연결 중...");
+            SetStatus("캐릭터 서버 연결 중...");
         }
 
         private void Update()
@@ -119,7 +119,7 @@ namespace JobExperienceWorld.Title
 
             if (_noCharacterButton != null)
             {
-                var show = !_everLoaded && Time.unscaledTime - _startedAt >= _noCharacterAfter;
+                var show = _buttons.Count == 0 && Time.unscaledTime - _startedAt >= _noCharacterAfter;
                 if (_noCharacterButton.gameObject.activeSelf != show)
                 {
                     _noCharacterButton.gameObject.SetActive(show);
@@ -157,7 +157,7 @@ namespace JobExperienceWorld.Title
 
             if (list == null)
             {
-                SetStatus(_everLoaded ? "<color=#ffb060>서버 연결이 끊겼어요. 다시 연결 중...</color>" : "서버 연결 중...");
+                SetStatus(_everLoaded ? "<color=#ffb060>캐릭터 서버 연결이 끊겼어요. 다시 연결 중...</color>" : "캐릭터 서버 연결 중...");
                 yield break;
             }
 
@@ -171,8 +171,8 @@ namespace JobExperienceWorld.Title
             }
 
             SetStatus(list.Length == 0
-                ? "<color=#80ff90>● 서버 연결됨</color>  아직 올라온 캐릭터가 없어요"
-                : "<color=#80ff90>● 서버 연결됨</color>  내 캐릭터를 눌러 주세요");
+                ? "<color=#80ff90>● 캐릭터 서버 연결됨</color>  아직 올라온 캐릭터가 없어요"
+                : "<color=#80ff90>● 캐릭터 서버 연결됨</color>  내 캐릭터를 눌러 주세요");
         }
 
         private void RebuildButtons(CharacterSummary[] list)
@@ -232,6 +232,7 @@ namespace JobExperienceWorld.Title
                 return;
             }
 
+            if (_selected == id) return;
             _selected = id;
             SetPreviewLabel($"{DisplayName(id)}\n<size=28>불러오는 중...</size>");
             _binding?.Load(id);

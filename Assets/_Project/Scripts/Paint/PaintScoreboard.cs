@@ -108,8 +108,9 @@ namespace JobExperienceWorld.Paint
             rows.Sort((a, b) => a.percent == b.percent ? a.color.CompareTo(b.color) : b.percent.CompareTo(a.percent));
         }
 
-        internal static string BuildResults(TurfManager turf)
+        internal static string BuildResults(TurfManager turf, out string winner)
         {
+            winner = "칠한 사람이 없어요";
             var rows = new List<(int color, float percent)>();
             CollectRows(turf, rows);
             var result = new StringBuilder();
@@ -118,6 +119,7 @@ namespace JobExperienceWorld.Paint
             {
                 if (percent <= 0f || shown >= 3) break;
                 shown++;
+                if (shown == 1) winner = $"1위  {PaintPalette.Names[color]}  {percent:0.0}%";
                 var hex = ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[color]);
                 result.Append($"{shown}위 <color=#{hex}>■ {PaintPalette.Names[color]}</color> {percent:0.0}%  {NamesFor(color)}\n");
             }

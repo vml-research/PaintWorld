@@ -26,7 +26,7 @@ A PC ──Tailscale──▶ 개발 PC 100.66.110.115:8090 (WSL TRELLIS 작업�
 | Quest | ASUS Wi-Fi, `serverIp = 192.168.50.100` (APK 기본값, 2026-11-18 재빌드) |
 | **AI 작업기 (개발 PC)** | 이전 서버 PC `192.168.0.9`(ipTIME, WAN `10.50.119.77`), Tailscale `100.66.110.115` (`desktop-e6h34dg`), WSL 미러 모드, TCP `8090` |
 | A PC 환경 변수 | `TRELLIS_WORKER_URL=http://100.66.110.115:8090`, `TRELLIS_WORKER_TOKEN=<공유 비밀>` (토큰은 두 PC에만, 저장소에 적지 않음) |
-| A PC 환경 변수 (사진 QR 카드, 지시서 021) | `EVENT_WIFI_SSID`·`EVENT_WIFI_PASSWORD`(행사 ASUS Wi-Fi, 값은 저장소에 적지 않음), `EVENT_PUBLIC_HOST=192.168.50.100:8081`. 설정 뒤 캐릭터 서버를 새 창에서 다시 켠다. 서버 코드 갱신 뒤 `uv sync`(QR 모듈 `segno`)를 인터넷 되는 동안 한 번 |
+| A PC 환경 변수 (사진 QR, 지시서 031·041) | `EVENT_WIFI_SSID`·`EVENT_WIFI_PASSWORD`(행사 ASUS Wi-Fi, 값은 저장소에 적지 않음), `EVENT_PUBLIC_HOST=192.168.50.100:8081`. 설정 뒤 캐릭터 서버를 새 창에서 다시 켠다. 서버 코드 갱신 뒤 `uv sync`(QR 모듈 `segno`)를 인터넷 되는 동안 한 번 |
 | 포트 | TCP `8081` = 캐릭터 서버(HTTP), UDP `7777` = 게임 서버(NGO), TCP `8090` = AI 작업기 |
 | 개발 PC 정리 | 캐릭터 서버 끔, ipTIME UPnP 매핑(8081/7777 → `.9`) 삭제 → `10.50.119.77:8081`은 더 이상 응답 안 함 |
 
@@ -124,6 +124,33 @@ Get-NetUDPEndpoint -LocalPort 7777
 확인: health 3개 모두 `status`가 나옴, UDP 7777 리슨.
 마지막으로 학생 PC 브라우저에서 `http://10.50.119.78:8081/api/characters`, Quest에서 `http://192.168.50.100:8081/api/characters`가 열리는지, Quest 앱이 접속해 캐릭터가 보이는지 사람이 확인한다.
 
+### 행사 사진 QR 운영 (031·041)
+
+1. A PC에 `EVENT_WIFI_SSID`와 `EVENT_WIFI_PASSWORD`를 모두 설정하고, `EVENT_PUBLIC_HOST`는 휴대폰에서 접속 가능한 호스트와 포트로 지정한다. 미지정 시 LAN IP를 사용한다. 서버 갱신 후 `uv sync`로 segno를 설치하고 서버를 재시작한다.
+2. A PC의 [사진 카드] 또는 `http://127.0.0.1:8081/photos/cards`에서 행사를 한 번 발급한다. **인쇄는 선택 사항**이다. 예비 카드가 필요하면 오전·오후 각 20장(A4 각 5쪽)을 인쇄한다.
+3. 학생 PC의 색칠 앱을 켜고 관제에서 [새로고침]을 누른다. 설정한 자리 번호와 승인 대기 목록을 대조한다. 학생 PC에서 [내 사진 받기]를 누르면 승인 전에는 6자리 확인 번호가 보인다. 모르는 요청을 해제한 뒤 [대기 중인 PC 일괄 승인]을 누른다. 충돌 시 잘못 설정한 앱을 끄고 해당 자리만 해제한 뒤 올바른 PC에서 다시 요청한다. 승인은 행사 동안 유지되며 Windows 사용자 변경이나 앱 설정 초기화 시 재승인이 필요하다.
+4. [오전 촬영 시작·전환]을 누른다. 학생은 자기 PC에서 [내 사진 받기] → 조·번호 확인 → 휴대폰 카메라로 ① 행사 Wi-Fi 연결 → ② 내 사진 받기 → 개별 사진 또는 ZIP 저장 → [닫기] 순으로 진행한다. Wi-Fi 설정이 빠지면 담당자가 연결을 도와준다. 사진 QR과 주소는 다른 사람과 공유하지 않는다.
+5. **촬영 중지 전에** 학생들이 화면 QR을 열어 사진을 받도록 한다. 중지하면 색칠 앱 QR은 숨겨지고 이미 연 휴대폰 페이지는 수령 종료 전까지 유효하다. 기기별 미전송 0장을 확인하고 카메라 닫기·기기 세션 종료·색칠 앱 `Ctrl+Shift+R` 초기화 후 오후 촬영을 시작한다. 학생은 새 조에서 버튼을 다시 누른다.
+6. 양쪽 조의 전송·수령이 끝나면 [수령 종료]를 확인한다. 기존 QR과 업로드가 만료되며 이미 받은 파일과 서버 원본은 남는다. 다음 행사는 다시 발급·승인한다.
+
+`data/photo_sessions.json`에 발급 정보와 현재 조가 저장된다. 재시작·재인쇄 때 보존한다. 사진은 `data/photos/{행사}/{am 또는 pm}/` 아래에 저장하며 기존 미분류 사진은 A PC에서만 관리한다. 발급 정보·카드 PDF·Wi-Fi 값·사진은 Git과 배포 ZIP에서 제외한다. 서버와 기기 앱을 함께 갱신한다.
+
+### 학생 PC 런처 운영 (042·043)
+
+런처는 서버가 **배포 키로 서명해 승인한** 색칠 앱·게임만 받는다. 명령은 모두 A PC `3D_Paninting\Server`에서 한다.
+
+1. **배포 키 (처음 한 번):** `uv run python launcher_release.py keygen`. 개인키 `%USERPROFILE%\.paintworld\launcher-release-key.pem`을 USB 등 오프라인 매체에 따로 복사해 잠가 둔다(저장소·`data/`·배포 zip에 넣지 않는다). 공개키 `3D_Paninting\Launcher\trust\release-public.json`은 커밋한다.
+2. **런처 빌드 (빌드 PC, .NET SDK):** `3D_Paninting\Launcher\build.ps1` → `Builds\Launcher`. 서버 PC로 옮길 때 `Builds\Launcher` 폴더째(지문·`launcher-build.json` 포함) 업데이트 zip에 넣는다.
+3. **관리자 코드:** 관리자 PowerShell이 아니어도 된다. `$env:LAUNCHER_ADMIN_CODE='네자리 이상'` 후 첫 승인. 이 코드는 학생이 런처 [관리자 설정]을 못 열게 하는 잠금일 뿐 서버 권한이 아니다.
+4. **배포:** `uv run python launcher_release.py prepare --notes "바뀐 점"` → `list`로 후보 확인 → `approve <releaseId>`. 출력된 **SHA-256 64자리와 설치 확인 코드**를 적어 둔다(관리 화면의 [배포 관리] → [승인 상세]에서도 확인 가능). 승인할 때마다 `%USERPROFILE%\.paintworld\launcher-backups\r{번호}`에 백업한다. 백업 실패 경고가 나오면 이전 전에 `backup`을 다시 한다.
+5. **학생 PC 첫 설치:** `/download` [런처 받기]에서 PC 번호 → `PaintWorldLauncher_{번호}.exe`를 받는다 → **실행 전** `Get-FileHash -Algorithm SHA256 -LiteralPath .\PaintWorldLauncher_07.exe`를 4번 값과 대조(다르면 실행하지 말고 다시 받기) → 실행하면 설치 마법사: 설치 확인 코드 대조, 서버 주소·PC 번호(미리 채워짐) 확인, [연결 확인]이 이 EXE가 승인본인지 확인 → 설치 위치(기본 `C:\PaintWorld`, 재부팅 복원 PC는 보존 드라이브)·바탕 화면 바로가기·자동 시작·예전 그림 백업(바탕 화면 `PaintApp\Backups`) 고르고 관리자 코드로 [설치]. 받은 파일은 지워도 된다. (zip 방식 `Launcher_{n}.zip`도 남아 있다.) 학생 PC가 `10.50.119.78`로 받으면 런처도 그 주소를 쓴다.
+6. **관리 모드 (선택):** A PC 브라우저 `http://127.0.0.1:8081/launcher/manage` → [설정] → [관리 모드 켜기] → [배포 관리] → [배포 준비] 또는 CLI 후보로 [배포 승인]. 학생 PC 런처가 등록 코드를 띄우면 [기기 등록] → [등록 받기 (10분)] → 목록의 코드 대조 → [창 안 신청 일괄 승인]. 이후 [PC 현황]에서 업데이트(동시 4대, 설정에서 1~20), 체험 단계(준비/색칠/게임/자유), [행사 버전 고정]을 관리한다. 목록 맨 위 체크 상자는 현재 보이는 대상 중 중복 없는 번호만 선택한다. 필터로 숨긴 PC는 선택에서 빠진다. [전체 업데이트]와 [실패 전체 재시도]는 필터와 무관하다. 관리 모드 런처는 창을 닫아도 트레이에서 보고를 계속하고, [런처 종료]는 [관리자 설정] 안에 있다. 꺼진 PC는 원격으로 켤 수 없다.
+7. **서버 PC 이전:** 이전 서버에서 승인을 멈추고 `uv run python launcher_release.py backup` → 백업 폴더와 배포 개인키를 새 서버 `%USERPROFILE%\.paintworld`로 옮긴다 → `restore <백업 폴더>`(같은 키 지문·서명·파일 해시를 확인, 더 큰 번호가 이미 있으면 거부) → `verify`. 새 승인은 이전 최대 번호보다 크게 나간다. 관리 모드였다면 새 서버에서 관리 키를 다시 만들고([관리 모드 켜기]) 새로 승인한다.
+8. **런처 자기 업데이트가 멈췄을 때:** 런처는 새 EXE가 30초 안에 뜨지 않으면 스스로 되돌린다. 교체 도중 PC가 꺼져 `PaintWorldLauncher.exe`가 없으면 같은 폴더의 `PaintWorldLauncher.exe.old`를 `PaintWorldLauncher.exe`로 이름을 바꿔 실행한다(설정·설치 ID·그림 백업은 그대로).
+9. **로그:** 런처 경고·오류는 `data/logs/launcher-{PC번호}.log`로 모인다. PC 쪽 원본은 런처 폴더 `logs\launcher.log`.
+
+배포 zip(새 설치용·`PaintWorldServer_update.zip`)에서 `Server/data/`(특히 `data/launcher/` = 승인 이력·관리 키·기기 등록), `%USERPROFILE%\.paintworld`, `Launcher/bin`·`obj`는 뺀다.
+
 ## 10. 끝나면
 - 이전 서버 PC(`192.168.0.9`)의 서버는 끈다 (같은 데이터를 두 곳에서 받지 않게).
 - 결과(새 MAC, IP, 매핑 표, health 결과)를 `docs/BOARD.md` 인계 기록에 남기고, 위 "지금 상태" 표를 새 값으로 고친다.
@@ -147,7 +174,7 @@ Get-NetUDPEndpoint -LocalPort 7777
 - 구조: `PaintWorldServer/GameServer/`(게임 서버 빌드 + `서버_관제.bat`·`서버_실행.bat`) 옆에 `PaintWorldServer/3D_Paninting/Server/`(캐릭터 서버 + data). 관제 앱이 exe 기준 `../3D_Paninting/Server`를 찾아 캐릭터 서버를 자동 시작한다.
 - **빠진 파일:** `3D_Paninting/Contract/item_ids.json`이 없어 캐릭터 서버가 시작하자마자 꺼졌다 → A PC에 손으로 넣음. zip(`Builds/Dist/`, `3D_Paninting/Server/data/share/`)에는 그날 추가함. zip을 새로 만들 때도 `Contract/item_ids.json`을 넣을 것.
 - `서버_실행.bat`(헤드리스)은 관제 패널이 없어 캐릭터 서버를 켜지 않는다. 운영은 `서버_관제.bat`.
-- **업데이트 (2026-11-20부터):** 이미 설치된 서버 PC는 `Builds/Dist/PaintWorldServer_update.zip`(게임 서버 빌드 + 캐릭터 서버 코드 + `Contract/item_ids.json` + 색칠 앱 빌드 `3D_Paninting/Builds/PaintApp`(`Backups/` 제외), **`data/` 없음**)으로 덮어쓴다. 색칠 앱 빌드가 빠지면 캐릭터 서버가 `/download/PaintApp_{n}.zip`을 만들 수 없어 학생 PC가 색칠 앱을 못 받는다(`main.py` `DEFAULT_PAINTAPP_DIR`). 학생 PC 게임(지시서 022)도 같은 방식이라 업데이트 zip에 `PaintWorld/Builds/WindowsClient`(Windows 클라이언트 빌드)를 넣는다(`DEFAULT_GAMECLIENT_DIR`, 없으면 `/download/GameClient_{n}.zip`이 404). 학생 PC는 바깥 주소 `10.50.119.78`로 받으므로 게임도 그 주소로 접속한다 → ASUS 포트포워딩 UDP 7777이 필요하고, 학교망이 UDP를 막는지 학생 PC 1대로 먼저 확인한다. 전체 zip(`PaintWorldServer.zip`)에는 개발 PC의 `data/`(캐릭터·스캔·로그·사진)가 들어 있어 덮어쓰면 서버 PC에 올라온 학생 데이터를 옛 데이터로 덮는다 → 새로 설치할 때만 쓴다.
+- **업데이트 (2026-11-20부터):** 이미 설치된 서버 PC는 `Builds/Dist/PaintWorldServer_update.zip`(게임 서버 빌드 + 캐릭터 서버 코드 + `Contract/item_ids.json` + 색칠 앱 빌드 `3D_Paninting/Builds/PaintApp`(`Backups/` 제외), **`data/` 없음**)으로 덮어쓴다. 색칠 앱 빌드가 빠지면 캐릭터 서버가 `/download/PaintApp_{n}.zip`을 만들 수 없어 학생 PC가 색칠 앱을 못 받는다(`main.py` `DEFAULT_PAINTAPP_DIR`). 학생 PC 게임(지시서 022)도 같은 방식이라 업데이트 zip에 `PaintWorld/Builds/WindowsClient`(Windows 클라이언트 빌드)를 넣는다(`DEFAULT_GAMECLIENT_DIR`, 없으면 `/download/GameClient_{n}.zip`이 404). 학생 PC는 바깥 주소 `10.50.119.78`로 받으므로 게임도 그 주소로 접속한다 → ASUS 포트포워딩 UDP 7777이 필요하고, 학교망이 UDP를 막는지 학생 PC 1대로 먼저 확인한다. 기존 전체 ZIP(`PaintWorldServer.zip`)에는 개발 PC의 `data/`가 들어 있어 배포하지 않는다. 새 설치용도 발급 정보·카드·사진·비밀값을 제외한 묶음으로 준비한다.
   1. `서버_관제.bat` 창을 닫는다 (실행 중이면 exe를 덮어쓸 수 없다).
   2. zip 맨 위가 `PaintWorldServer/`이므로 `PaintWorldServer` 폴더의 **바로 위 폴더**에 풀고 "덮어쓰기".
   3. `서버_관제.bat`을 다시 켠다. 전달은 Tailscale `tailscale file cp <zip> desktop-tmgig9s:`(A PC는 Taildrop 받은 파일 폴더에서 꺼냄).

@@ -86,6 +86,8 @@ namespace JobExperienceWorld.Character
 
         /// <summary>이미 받아 둔 캐릭터가 서버에서 새 버전으로 바뀌었다 (인자: ID).</summary>
         public event Action<int> CharacterUpdated;
+        // 성공한 목록에 포함된 ID와 수동 갱신 여부. 실패한 바인딩만 재시도한다.
+        internal event Action<int, bool> CharacterListed;
 
         /// <summary>이미 만들어진 인스턴스 (없거나 파괴됐으면 null). 해제 경로에서 종료 중 새로 만들지 않도록 쓴다.</summary>
         public static CharacterService Existing => _instance != null ? _instance : null;
@@ -112,10 +114,11 @@ namespace JobExperienceWorld.Character
         private List<Action<CharacterSummary[]>> _listWaiters;
 
         /// <summary>서버의 캐릭터 목록. 버전 변화도 여기서 반영한다. 실패 시 null. 4초 안에 받은 목록은 다시 쓴다.</summary>
-        public IEnumerator LoadList(Action<CharacterSummary[]> onDone)
+        public IEnumerator LoadList(Action<CharacterSummary[]> onDone, bool manual = false)
         {
             if (_cachedList != null && Time.unscaledTime - _cachedListTime < ListCacheSeconds)
             {
+                if (manual) NotifyListed(_cachedList, true);
                 onDone(_cachedList);
                 yield break;
             }
@@ -138,7 +141,16 @@ namespace JobExperienceWorld.Character
                 yield return null;
             }
 
+            if (manual && result != null) NotifyListed(result, true);
             onDone(result);
+        }
+
+        private void NotifyListed(CharacterSummary[] list, bool manual)
+        {
+            foreach (var item in list)
+            {
+                CharacterListed?.Invoke(item.id, manual);
+            }
         }
 
         private IEnumerator FetchList()
@@ -161,7 +173,9 @@ namespace JobExperienceWorld.Character
 
             if (list != null)
             {
+                list = Array.FindAll(list, item => item != null && item.id > 0);
                 UpdateVersions(list);
+                NotifyListed(list, false);
                 _cachedList = list;
                 _cachedListTime = Time.unscaledTime;
             }
@@ -350,14 +364,9 @@ namespace JobExperienceWorld.Character
         {
             foreach (var summary in list)
             {
-                if (summary == null)
-                {
-                    continue;
-                }
-
                 _knownVersions[summary.id] = summary.version;
 
-                if (!_entries.TryGetValue(summary.id, out var entry) || entry.IsLoading || entry.Character == null)
+                if (!_entries.TryGetValue(summary.id, out var entry))
                 {
                     continue;
                 }
@@ -389,6 +398,7 @@ namespace JobExperienceWorld.Character
                     yield return new WaitForSeconds(FirstRetryDelaySeconds * (1 << (attempt - 2)));
                 }
 
+                if (!_entries.TryGetValue(id, out var active) || active != entry) break;
                 string text = null;
                 yield return GetText($"/characters/{id}.json{query}", t => text = t);
                 var data = ParseData(id, text);
@@ -431,12 +441,6 @@ namespace JobExperienceWorld.Character
             foreach (var waiter in waiters)
             {
                 waiter(result);
-            }
-
-            // 받는 동안 더 새 버전이 올라왔으면 한 번 더 갱신을 알린다.
-            if (result != null && entry.Version > 0 && _knownVersions.TryGetValue(id, out var latest) && latest > entry.Version)
-            {
-                UpdateVersions(new[] { new CharacterSummary { id = id, version = latest } });
             }
         }
 

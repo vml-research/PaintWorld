@@ -296,6 +296,8 @@ namespace JobExperienceWorld.Server
             DrawArena();
             Section("장애물 레이스");
             DrawRace();
+            Section("공포 미로");
+            DrawMaze();
             Section("공지");
             DrawAnnouncement();
             Section("캐릭터 서버");
@@ -580,9 +582,9 @@ namespace JobExperienceWorld.Server
 
             // 장식 포인트 (지시서 026): 오전·오후 조가 같은 PC 번호를 쓰므로 조가 바뀔 때 지운다
             GUI.enabled = _confirmText == null && PointsReporter.Instance != null;
-            if (GUILayout.Button("포인트 초기화", GUILayout.Width(120)))
+            if (GUILayout.Button("코인 초기화", GUILayout.Width(120)))
             {
-                Confirm("모든 PC 번호의 장식 포인트를 0으로 되돌릴까요?\n오전·오후 조가 바뀔 때만 누르세요.", () =>
+                Confirm("모든 PC 번호의 코인을 0으로 되돌릴까요?\n오전·오후 조가 바뀔 때만 누르세요.", () =>
                     PointsReporter.Instance?.ResetAll(ok =>
                     {
                         if (ok) Debug.Log("[ServerConsole] 장식 포인트 초기화");
@@ -593,12 +595,48 @@ namespace JobExperienceWorld.Server
         }
 
         // 지시서 024: 레이스 최고 기록 상위 3개 + 초기화
-        private void DrawRace()
+        private void DrawRace() => DrawRecords(ZoneKind.Race, "레이스 방 없음", "장애물 레이스 기록을 모두 지울까요?");
+
+        // 지시서 025: 귀신 켜기·끄기, 보통·느리게 + 탈출 기록
+        private void DrawMaze()
         {
-            var records = JobExperienceWorld.Race.RaceRecords.Instance;
+            var director = JobExperienceWorld.Maze.MazeDirector.Instance;
+            if (director == null)
+            {
+                GUILayout.Label("미로 방 없음", _small);
+                return;
+            }
+
+            var ghosts = 0;
+            foreach (var ghost in JobExperienceWorld.Maze.MazeGhost.All)
+            {
+                if (ghost.Active) ghosts++;
+            }
+
+            GUILayout.Label($"미로 안 {director.PlayersInMaze}명 · 귀신 {ghosts}마리 · {(director.Enabled ? "켜짐" : "꺼짐")} · {(director.Slow ? "느리게" : "보통")}", _small);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(director.Enabled ? "귀신 끄기" : "귀신 켜기", GUILayout.Width(120)))
+            {
+                director.Enabled = !director.Enabled;
+                Debug.Log($"[ServerConsole] 미로 귀신 {(director.Enabled ? "켬" : "끔")}");
+            }
+
+            if (GUILayout.Button(director.Slow ? "보통 속도로" : "느리게", GUILayout.Width(120)))
+            {
+                director.Slow = !director.Slow;
+                Debug.Log($"[ServerConsole] 미로 귀신 {(director.Slow ? "느리게" : "보통")}");
+            }
+
+            GUILayout.EndHorizontal();
+            DrawRecords(ZoneKind.Maze, "미로 기록판 없음", "공포 미로 탈출 기록을 모두 지울까요?");
+        }
+
+        private void DrawRecords(ZoneKind kind, string missing, string resetQuestion)
+        {
+            var records = JobExperienceWorld.Race.RaceRecords.For(kind);
             if (records == null || !records.IsSpawned)
             {
-                GUILayout.Label("레이스 방 없음", _small);
+                GUILayout.Label(missing, _small);
                 return;
             }
 
@@ -616,7 +654,7 @@ namespace JobExperienceWorld.Server
 
             if (GUILayout.Button("기록 초기화", GUILayout.Width(120)))
             {
-                Confirm("장애물 레이스 기록을 모두 지울까요?", () => JobExperienceWorld.Race.RaceRecords.Instance?.ServerReset());
+                Confirm(resetQuestion, () => JobExperienceWorld.Race.RaceRecords.For(kind)?.ServerReset());
             }
         }
 

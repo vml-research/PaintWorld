@@ -23,6 +23,7 @@ namespace JobExperienceWorld.Server
         private Text _text;
         private string _message = "";
         private float _hideAt;
+        private bool _connectionNotice;
         private float _yaw, _yawVelocity;
         private bool _hasYaw;
         private GUIStyle _style;
@@ -40,6 +41,9 @@ namespace JobExperienceWorld.Server
                 _instance = new GameObject("AnnouncementDisplay").AddComponent<AnnouncementDisplay>();
             }
 
+            // 퇴장 고정 안내는 게임 내 결과 메시지로도 교체하지 않는다.
+            if (Visible && !_instance._connectionNotice && float.IsPositiveInfinity(_instance._hideAt)) return;
+            _instance._connectionNotice = false;
             _instance._message = message;
             _instance._hideAt = seconds > 0f ? Time.unscaledTime + seconds : float.PositiveInfinity;
             _instance._hasYaw = false;
@@ -50,6 +54,16 @@ namespace JobExperienceWorld.Server
         }
 
         public static void ShowPersistent(string message) => Show(message, 0f);
+
+        // 운영자 공지·퇴장 안내가 끝나기 전에는 게임 연결 안내가 자리를 빼앗지 않는다.
+        public static bool TryShowConnection(string message, float seconds)
+        {
+            if (Visible && !_instance._connectionNotice) return false;
+            if (Visible && _instance._message == message) return true;
+            Show(message, seconds);
+            _instance._connectionNotice = true;
+            return true;
+        }
 
         private static bool Visible => _instance != null && Time.unscaledTime < _instance._hideAt;
 

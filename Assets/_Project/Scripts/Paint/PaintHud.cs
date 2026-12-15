@@ -33,28 +33,79 @@ namespace JobExperienceWorld.Paint
         private Image _specialImage;
         private Canvas _downCanvas;
         private bool _inArena;
-        private Text _wristFeed;
         private Canvas _feedCanvas;
         private Text _floatingFeed;
-        private string _feed;
-        private Color _feedColor;
+        private Text _detail;
+        private string _feed, _reward;
         private float _feedUntil;
+        private ArenaMatch.Phase _lastPhase;
+        private int _lastSecond = -1;
+        private bool _lastFeed;
+        internal string Headline { get; private set; } = "";
+        internal string Detail { get; private set; } = "";
+        internal bool Compact { get; private set; }
+        internal bool IsFeed { get; private set; }
 
-        private void OnEnable() => PaintPlayerState.Downed += OnDowned;
-        private void OnDisable() => PaintPlayerState.Downed -= OnDowned;
-
-        private void OnDowned(PaintPlayerState attacker, PaintPlayerState victim, PaintWeaponType weapon)
+        internal void ShowDown(PaintPlayerState other, bool scored, int coins, int special)
         {
-            if (_state == null || (attacker != _state && victim != _state))
+            var name = other.NetPlayer != null ? other.NetPlayer.DisplayName : $"플레이어 {other.OwnerClientId}";
+            _feed = scored ? $"{name} 다운!" : $"{name}에게 다운됐어요";
+            _reward = coins > 0 ? $"코인 +{coins}" : "";
+            if (special > 0) _reward += (_reward.Length > 0 ? "  ·  " : "") + $"필살기 +{special}%";
+            _feedUntil = Time.time + 3f;
+            _lastSecond = -1;
+        }
+
+        // 서버 시계로 판단해 중도 입장·관전석에서도 현재 단계만 보인다.
+        private void UpdateBanner()
+        {
+            var match = ArenaMatch.Instance;
+            var phase = match != null && match.IsSpawned ? match.CurrentPhase : ArenaMatch.Phase.Waiting;
+            var seconds = phase == ArenaMatch.Phase.Waiting ? 0 : Mathf.CeilToInt(match.Remaining);
+            var feed = Time.time < _feedUntil;
+            if (!_inArena && !_state.IsDown)
             {
+                _lastSecond = -1;
+                Headline = Detail = "";
+                _feedUntil = 0;
                 return;
             }
-
-            var other = attacker == _state ? victim : attacker;
-            var name = other.NetPlayer != null ? other.NetPlayer.DisplayName : $"플레이어 {other.OwnerClientId}";
-            _feed = attacker == _state ? $"{name} 다운!" : $"{name}에게 다운됐어요";
-            _feedColor = PaintPalette.Colors[attacker.ColorIndex];
-            _feedUntil = Time.time + 3f;
+            if (_lastSecond == seconds && _lastPhase == phase && _lastFeed == feed) return;
+            _lastSecond = seconds;
+            _lastPhase = phase;
+            _lastFeed = feed;
+            Compact = IsFeed = false;
+            Detail = "";
+            if (phase == ArenaMatch.Phase.Countdown)
+            {
+                Headline = $"준비   {Mathf.Max(1, seconds)}";
+                Detail = "가장 넓게 칠한 색이 이겨요";
+            }
+            else if (phase == ArenaMatch.Phase.Results)
+            {
+                Headline = "경기 종료!";
+                Detail = match.Winner;
+            }
+            else if (feed)
+            {
+                IsFeed = true;
+                Headline = _feed;
+                Detail = _reward;
+            }
+            else if (phase == ArenaMatch.Phase.Playing && seconds > ArenaMatch.RoundSeconds - 3)
+            {
+                Headline = "시작!";
+                Detail = "우리 색으로 바닥과 벽을 칠해요";
+            }
+            else if (phase == ArenaMatch.Phase.Playing && seconds <= ArenaMatch.UrgentSeconds)
+            {
+                Headline = $"마지막 {Mathf.Max(1, seconds)}초!";
+            }
+            else
+            {
+                Compact = true;
+                Headline = ArenaMatch.StatusText(out _);
+            }
         }
 
         public static PaintHud Create(PaintPlayerState state)
@@ -86,11 +137,15 @@ namespace JobExperienceWorld.Paint
             Anchor(specialBadge.rectTransform, new Vector2(0.72f, 0.19f), new Vector2(0.98f, 0.36f));
             hud._specialText = Label(specialBadge.rectTransform, font, "", 42, Vector2.zero, Vector2.one);
             hud._specialText.alignment = TextAnchor.MiddleCenter;
-            hud._wristFeed = Label(rect, font, "", 54, new Vector2(0f, -0.35f), new Vector2(1f, 0f));
-            hud._wristFeed.alignment = TextAnchor.MiddleCenter;
-            hud._feedCanvas = NewCanvas("DownFeed", hud.transform, new Vector2(1400f, 200f), 0.0003f);
-            hud._floatingFeed = Label((RectTransform)hud._feedCanvas.transform, font, "", 70, Vector2.zero, Vector2.one);
+            hud._feedCanvas = NewCanvas("DownFeed", hud.transform, new Vector2(1500f, 360f), 0.00042f);
+            var feed = (RectTransform)hud._feedCanvas.transform;
+            Anchor(Image(feed, new Color(0.047f, 0.055f, 0.071f, 0.86f)).rectTransform, Vector2.zero, Vector2.one);
+            hud._floatingFeed = Label(feed, font, "", 108, Vector2.zero, Vector2.one);
             hud._floatingFeed.alignment = TextAnchor.MiddleCenter;
+            hud._floatingFeed.fontStyle = FontStyle.Bold;
+            hud._floatingFeed.supportRichText = false;
+            hud._detail = Label(feed, font, "", 70, Vector2.zero, new Vector2(1f, 0.44f));
+            hud._detail.alignment = TextAnchor.MiddleCenter;
             hud._feedCanvas.enabled = false;
 
             // 다운 화면: 눈앞 0.4 m에 회색 판
@@ -146,15 +201,20 @@ namespace JobExperienceWorld.Paint
                 _downCanvas.transform.SetPositionAndRotation(eye.position + eye.forward * 0.4f, eye.rotation);
             }
 
-            var showFeed = Time.time < _feedUntil;
-            _wristFeed.text = showFeed ? _feed : "";
-            _wristFeed.color = _feedColor;
-            _floatingFeed.text = _feed;
-            _floatingFeed.color = _feedColor;
-            _feedCanvas.enabled = showFeed && !showWrist && !desktop;
+            UpdateBanner();
+            _feedCanvas.enabled = !desktop && !Compact && Headline.Length > 0 && !_downCanvas.enabled;
             if (_feedCanvas.enabled)
             {
-                _feedCanvas.transform.SetPositionAndRotation(eye.TransformPoint(new Vector3(0f, -0.25f, 0.6f)), eye.rotation);
+                if (_floatingFeed.text != Headline || _detail.text != Detail)
+                {
+                    _floatingFeed.text = Headline;
+                    _floatingFeed.fontSize = IsFeed ? 78 : 108;
+                    _floatingFeed.color = IsFeed ? Color.white : PointsFlashColor;
+                    _detail.text = Detail;
+                    _detail.color = IsFeed ? PointsFlashColor : Color.white;
+                    Anchor(_floatingFeed.rectTransform, new Vector2(0f, Detail.Length > 0 ? 0.36f : 0f), Vector2.one);
+                }
+                _feedCanvas.transform.SetPositionAndRotation(eye.TransformPoint(new Vector3(0f, IsFeed ? -0.19f : 0.19f, 0.95f)), eye.rotation);
             }
 
             _hpFill.anchorMax = new Vector2(_state.Hp / (float)PaintPlayerState.MaxHp, 1f);
@@ -188,7 +248,7 @@ namespace JobExperienceWorld.Paint
             var points = _state.PointsEarned;
             if (points > _shownPoints) _pointsFlashUntil = Time.time + PointsFlashSeconds; // 오르면 잠깐 노랗게
             _shownPoints = points;
-            var earned = points > 0 ? $" · 포인트 +{points}" : "";
+            var earned = points > 0 ? $" · 코인 +{points}" : "";
             var round = withRound ? ArenaMatch.StatusText(out _) : "";
             if (round.Length > 0) round += " · ";
             return $"{round}{PaintWeapons.Get(_state.Weapon).Name}{charge} · {PaintPalette.Names[_state.ColorIndex]} {percent:0.0}%{earned}";
@@ -209,14 +269,6 @@ namespace JobExperienceWorld.Paint
                 return;
             }
 
-            if (Time.time < _feedUntil)
-            {
-                var previous = GUI.color;
-                GUI.color = _feedColor;
-                GUI.Label(new Rect(Screen.width / 2f - 220f, Screen.height / 2f + 100f, 440f, 30f), _feed);
-                GUI.color = previous;
-            }
-
             if (_state.IsDown)
             {
                 GUI.Label(new Rect(20f, Screen.height - 195f, 600f, 28f), "R: 부활 (자동 위치) · X: 아레나 나가기");
@@ -229,15 +281,6 @@ namespace JobExperienceWorld.Paint
 
             if (_specialPrompt == null) _specialPrompt = _state.GetComponentInChildren<PaintSpecialPrompt>();
             if (_specialPrompt != null) _specialPrompt.DrawDesktop();
-
-            var round = ArenaMatch.StatusText(out var urgent);
-            if (round.Length > 0)
-            {
-                var previousRound = GUI.color;
-                GUI.color = urgent ? new Color(1f, 0.3f, 0.3f) : Color.white;
-                GUI.Box(new Rect(Screen.width / 2f - 90f, 10f, 180f, 28f), round);
-                GUI.color = previousRound;
-            }
 
             var y = Screen.height - 165;
             GUI.Box(new Rect(10, y, 340, 68), GUIContent.none);

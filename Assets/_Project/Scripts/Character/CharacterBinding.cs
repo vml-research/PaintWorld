@@ -17,7 +17,9 @@ namespace JobExperienceWorld.Character
         private readonly Func<bool> _isAlive;
         private LoadedCharacter _applied;       // CharacterService에서 Acquire한 캐릭터
         private int _requestedId = NoCharacter; // 로드 중인 최신 ID
-        private bool _disposed;
+        private bool _disposed, _loading;
+        private int _requestSerial;
+        private float _retryDelay, _retryAt;
 
         public event Action<LoadedCharacter> Applied;
 
@@ -27,6 +29,7 @@ namespace JobExperienceWorld.Character
             _appearance = appearance;
             _isAlive = isAlive;
             CharacterService.Instance.CharacterUpdated += HandleCharacterUpdated;
+            CharacterService.Instance.CharacterListed += HandleCharacterListed;
         }
 
         public void Load(int characterId)
@@ -37,20 +40,40 @@ namespace JobExperienceWorld.Character
             }
 
             _requestedId = characterId;
+            _retryDelay = 0f;
 
             if (characterId == NoCharacter || _appearance == null)
             {
+                _requestSerial++;
+                _loading = false;
                 ReleaseApplied();
                 Applied?.Invoke(null);
                 return;
             }
 
-            // 다운로드 중·실패 시에는 지금 모습을 유지한다 (재시도는 CharacterService가 최대 3회).
-            CharacterService.Instance.Acquire(characterId, character =>
+            Acquire(characterId);
+        }
+
+        private void Acquire(int characterId)
+        {
+            _loading = true;
+            var serial = ++_requestSerial;
+            var service = CharacterService.Instance;
+            service.Acquire(characterId, character =>
             {
+                // 같은 번호로 돌아왔거나 더 새 버전을 요청한 경우도 이전 응답은 버린다.
+                if (_disposed || serial != _requestSerial || _appearance == null || !_isAlive())
+                {
+                    service.Release(character);
+                    return;
+                }
+
+                _loading = false;
                 if (character == null)
                 {
-                    if (characterId == _requestedId && _applied?.Id != characterId)
+                    _retryDelay = _retryDelay == 0f ? 5f : Mathf.Min(30f, _retryDelay * 2f);
+                    _retryAt = Time.unscaledTime + _retryDelay;
+                    if (_applied?.Id != characterId)
                     {
                         Debug.LogWarning($"[CharacterBinding] 캐릭터 {characterId} 로드 실패, 기본 모습 유지");
                         ReleaseApplied();
@@ -60,13 +83,7 @@ namespace JobExperienceWorld.Character
                     return;
                 }
 
-                // 그 사이 ID가 바뀌었거나 소유 오브젝트가 사라졌으면 결과를 버린다.
-                if (_disposed || characterId != _requestedId || !_isAlive())
-                {
-                    CharacterService.Instance.Release(character);
-                    return;
-                }
-
+                _retryDelay = 0f;
                 ReleaseApplied();
                 _appearance.Apply(character);
                 _applied = character;
@@ -83,11 +100,13 @@ namespace JobExperienceWorld.Character
             }
 
             _disposed = true;
+            _retryDelay = 0f;
             _requestedId = NoCharacter;
             var service = CharacterService.Existing;
             if (service != null)
             {
                 service.CharacterUpdated -= HandleCharacterUpdated;
+                service.CharacterListed -= HandleCharacterListed;
             }
 
             ReleaseApplied();
@@ -96,13 +115,17 @@ namespace JobExperienceWorld.Character
         // 새 버전을 받는 동안에는 지금(구버전) 모습을 유지하고, 도착하면 바꿔 입힌다.
         private void HandleCharacterUpdated(int id)
         {
-            if (_disposed || id != _requestedId)
+            if (!_disposed && id == _requestedId && _appearance != null && _isAlive())
             {
-                return;
+                Acquire(id);
             }
+        }
 
-            _requestedId = NoCharacter;
-            Load(id);
+        // 실패 뒤 목록에서 번호가 다시 확인될 때만 재시도한다. 수동 갱신은 대기 시간을 건너뛴다.
+        private void HandleCharacterListed(int id, bool manual)
+        {
+            if (_retryDelay == 0f || _loading || (!manual && Time.unscaledTime < _retryAt)) return;
+            HandleCharacterUpdated(id);
         }
 
         private void ReleaseApplied()

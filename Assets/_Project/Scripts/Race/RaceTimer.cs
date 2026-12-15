@@ -82,12 +82,22 @@ namespace JobExperienceWorld.Race
             var seconds = Time.time - _startTime;
             _result = $"골인! {RaceRecords.Format(seconds)}";
             _resultUntil = Time.time + ResultSeconds;
-            AnnouncementDisplay.Show(_result, ResultSeconds);
-            var records = RaceRecords.Instance;
-            if (records != null && records.IsSpawned)
+            var records = RaceRecords.For(ZoneKind.Race);
+            var comparison = "";
+            if (seconds > RaceRecords.MaxSeconds) comparison = "\n10분을 넘어 기록판에는 남지 않아요";
+            else if (records != null && records.IsSpawned && seconds >= RaceRecords.MinSeconds)
             {
+                // Host는 제출 즉시 순위가 바뀔 수 있어 먼저 이 기기에 보인 선두와 비교한다.
+                foreach (var leader in records.Top)
+                {
+                    var gap = Mathf.RoundToInt(seconds * 10) - Mathf.RoundToInt(leader.Seconds * 10);
+                    comparison = gap == 0 ? "\n기록판 1위와 같은 시간!" :
+                        gap < 0 ? $"\n기록판 1위보다 {-gap / 10f:0.0}초 빨라요!" : $"\n기록판 1위까지 {gap / 10f:0.0}초!";
+                    break;
+                }
                 records.SubmitRpc(seconds);
             }
+            AnnouncementDisplay.Show(_result + comparison, ResultSeconds);
 
             Debug.Log($"[RaceTimer] 완주 {seconds:0.00}초");
         }

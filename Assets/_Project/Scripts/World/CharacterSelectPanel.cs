@@ -133,7 +133,7 @@ namespace JobExperienceWorld.World
             }
 
             CharacterSummary[] list = null;
-            yield return CharacterService.Instance.LoadList(result => list = result);
+            yield return CharacterService.Instance.LoadList(result => list = result, manual);
             _refreshRoutine = null;
             _nextAutoRefresh = Time.unscaledTime + AutoRefreshSeconds;
 

@@ -51,9 +51,38 @@ namespace JobExperienceWorld.Player
         private AudioClip _shutterClip;
         private bool _out, _selfie, _capturing, _shooting, _triggerWas, _gripWas;
         private float _freezeUntil, _flashUntil, _statusUntil, _nextRetry, _hapticUntil;
-        private readonly Queue<byte[]> _pending = new Queue<byte[]>();
+
+        [System.Serializable]
+        private sealed class PhotoSession
+        {
+            public string sessionId = "";
+            public string group = "";
+        }
+
+        [System.NonSerialized] private PhotoSession _session;
+        private int _cameraGeneration;
+        private string _sessionHint, _rejected;
+
+        private sealed class PendingPhoto
+        {
+            public readonly string SessionId, Group;
+            public readonly int CharacterId;
+            public readonly byte[] Jpeg;
+
+            public PendingPhoto(PhotoSession session, int characterId, byte[] jpeg)
+            {
+                SessionId = session.sessionId;
+                Group = session.group;
+                CharacterId = characterId;
+                Jpeg = jpeg;
+            }
+        }
+
+        private readonly Queue<PendingPhoto> _pending = new Queue<PendingPhoto>();
         private UnityWebRequest _upload;
-        private byte[] _uploading;
+        private PendingPhoto _uploading;
+        private int Remaining => _pending.Count + (_uploading != null ? 1 : 0) + (_capturing ? 1 : 0);
+
         private CharacterAppearance _avatar;
         private readonly List<Renderer> _eyeRenderers = new List<Renderer>();
         private readonly List<Renderer> _hiddenEye = new List<Renderer>();
@@ -143,12 +172,54 @@ namespace JobExperienceWorld.Player
             }
         }
 
-        private string Hint() => Desktop ? "클릭 찰칵 · V 셀카 · P 넣기" : "트리거 찰칵 · 그립 셀카 · A 넣기";
+        private string Hint()
+        {
+            var info = _session == null ? _sessionHint : _session.group;
+            if (Remaining > 0) return $"{info} · 전송 대기 {Remaining}장";
+            if (_session == null) return info;
+            return info + (Desktop ? " · 클릭 찰칵 · V 셀카 · P 넣기" : " · 트리거 찰칵 · 그립 셀카 · A 넣기");
+        }
+
+        private IEnumerator CheckSession(int generation)
+        {
+            PhotoSession current = null;
+            if (AppConfigLoader.Current != null)
+            {
+                using var request = UnityWebRequest.Get(AppConfigLoader.Current.HttpBaseUrl + "/api/photos/session");
+                request.timeout = 5;
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    try { current = JsonUtility.FromJson<PhotoSession>(request.downloadHandler.text); }
+                    catch (System.ArgumentException) { Debug.LogWarning("[PhotoCamera] 촬영 조 응답 오류"); }
+                }
+            }
+
+            if (!_out || generation != _cameraGeneration) yield break;
+            if (current == null || string.IsNullOrEmpty(current.sessionId) || string.IsNullOrEmpty(current.group))
+            {
+                _sessionHint = current == null ? "조 확인 실패 · 다시 열어 주세요" : "촬영 중지 · 시작 후 다시 열어 주세요";
+                _session = null;
+            }
+            else if (_session != null && _session.sessionId != current.sessionId)
+            {
+                _sessionHint = "조가 바뀌었어요 · 다시 열어 주세요";
+                _session = null;
+            }
+            else
+            {
+                _session = current;
+            }
+
+            if (_statusUntil == 0f) _status.text = Hint();
+        }
 
         private void TakeOut()
         {
             if (_model == null) Build();
             _out = true;
+            _session = null;
+            _sessionHint = "촬영 조 확인 중";
             _triggerWas = _gripWas = true; // 꺼낸 순간 이미 눌린 트리거로 찍히지 않게
             _avatar = NetworkPlayer.Local.GetComponentInChildren<CharacterAppearance>(true);
             _eyeRenderers.Clear();
@@ -158,12 +229,20 @@ namespace JobExperienceWorld.Player
             _statusUntil = 0f;
             _model.SetActive(true);
             SetSelfie(false);
+            if (!string.IsNullOrEmpty(_rejected))
+            {
+                ShowStatus(_rejected);
+                _rejected = null;
+            }
+            StartCoroutine(CheckSession(_cameraGeneration));
         }
 
         private void PutAway()
         {
             if (!_out) return;
             _out = false;
+            _cameraGeneration++;
+            _session = null;
             _shooting = false;
             if (_model != null) _model.SetActive(false);
             if (_hapticUntil > 0f && !Desktop) OVRInput.SetControllerVibration(0f, 0f, ControlSettings.MainController);
@@ -193,59 +272,104 @@ namespace JobExperienceWorld.Player
 
         private IEnumerator Shoot()
         {
-            _capturing = _shooting = true;
-            _camera.targetTexture = _photo;
-            _camera.enabled = true;
-            yield return new WaitForEndOfFrame();
-            _camera.enabled = false;
-            _camera.targetTexture = _preview;
-            _shooting = false;
-            if (!_out)
+            var session = _session;
+            if (session == null || string.IsNullOrEmpty(session.sessionId))
+            {
+                ShowStatus(Hint());
+                yield break;
+            }
+
+            // 첫 프레임 대기 전에 서버가 확정한 번호와 한 자리만 예약한다.
+            var player = NetworkPlayer.Local;
+            var characterId = player != null ? player.CharacterId : 0;
+            if (characterId != LocalPlayerChoice.CharacterId)
+            {
+                ShowStatus("캐릭터 변경 중 · 잠시 기다려 주세요");
+                yield break;
+            }
+
+            if (characterId < 1 || characterId > 99)
+            {
+                ShowStatus("캐릭터를 먼저 선택해 주세요");
+                yield break;
+            }
+
+            if (Remaining >= MaxPending)
+            {
+                ShowStatus($"전송 대기 {MaxPending}장 · 잠시 기다려 주세요");
+                yield break;
+            }
+
+            try
+            {
+                _capturing = true;
+                // 카메라를 꺼내 둔 채 조가 바뀌어도 이전 조로 새 촬영을 보내지 않는다.
+                var generation = _cameraGeneration;
+                yield return CheckSession(generation);
+                if (generation != _cameraGeneration || !_out) yield break;
+                if (_session == null)
+                {
+                    ShowStatus(_sessionHint);
+                    yield break;
+                }
+                if (player == null || player != NetworkPlayer.Local || player.CharacterId != characterId ||
+                    LocalPlayerChoice.CharacterId != characterId)
+                {
+                    ShowStatus("캐릭터 변경 중 · 다시 찍어 주세요");
+                    yield break;
+                }
+
+                _shooting = true;
+                _camera.targetTexture = _photo;
+                _camera.enabled = true;
+                yield return new WaitForEndOfFrame();
+                _camera.enabled = false;
+                _camera.targetTexture = _preview;
+                _shooting = false;
+                if (!_out || generation != _cameraGeneration)
+                {
+                    yield break;
+                }
+
+                _freezeUntil = Time.time + FreezeTime;
+                _flashUntil = Time.time + FlashTime;
+                Graphics.Blit(_photo, _photoResolved); // MSAA 풀기 (AsyncGPUReadback은 MSAA 텍스처를 못 읽는다)
+                Graphics.Blit(_photoResolved, _preview); // 화면에 찍힌 사진을 잠깐 보여 준다
+                _audio.PlayOneShot(_shutterClip);
+                if (!Desktop)
+                {
+                    OVRInput.SetControllerVibration(0.5f, 0.6f, ControlSettings.MainController);
+                    _hapticUntil = Time.time + 0.08f;
+                }
+
+                var request = AsyncGPUReadback.Request(_photoResolved, 0, TextureFormat.RGBA32);
+                yield return new WaitUntil(() => request.done);
+                if (request.hasError)
+                {
+                    ShowStatus("사진을 읽지 못했어요");
+                    Debug.LogWarning("[PhotoCamera] 사진 읽기 실패 (AsyncGPUReadback)");
+                    yield break;
+                }
+
+                var pixels = request.GetData<byte>().ToArray();
+                // sRGB 텍스처 바이트를 그대로 JPG에 쓴다 (UNorm으로 넘겨 다시 변환하지 않게)
+                var encode = Task.Run(() => ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8A8_UNorm, PhotoWidth, PhotoHeight, 0, JpgQuality));
+                yield return new WaitUntil(() => encode.IsCompleted);
+                if (encode.IsCanceled || encode.IsFaulted || encode.Result == null || encode.Result.Length == 0)
+                {
+                    ShowStatus("사진을 만들지 못했어요");
+                    Debug.LogWarning($"[PhotoCamera] JPG 만들기 실패: {encode.Exception?.GetBaseException().Message}");
+                    yield break;
+                }
+
+                _pending.Enqueue(new PendingPhoto(session, characterId, encode.Result));
+            }
+            finally
             {
                 _capturing = false;
-                yield break;
             }
 
-            _freezeUntil = Time.time + FreezeTime;
-            _flashUntil = Time.time + FlashTime;
-            Graphics.Blit(_photo, _photoResolved); // MSAA 풀기 (AsyncGPUReadback은 MSAA 텍스처를 못 읽는다)
-            Graphics.Blit(_photoResolved, _preview); // 화면에 찍힌 사진을 잠깐 보여 준다
-            _audio.PlayOneShot(_shutterClip);
-            if (!Desktop)
-            {
-                OVRInput.SetControllerVibration(0.5f, 0.6f, ControlSettings.MainController);
-                _hapticUntil = Time.time + 0.08f;
-            }
-
-            var request = AsyncGPUReadback.Request(_photoResolved, 0, TextureFormat.RGBA32);
-            yield return new WaitUntil(() => request.done);
-            if (request.hasError)
-            {
-                _capturing = false;
-                Debug.LogWarning("[PhotoCamera] 사진 읽기 실패 (AsyncGPUReadback)");
-                yield break;
-            }
-
-            var pixels = request.GetData<byte>().ToArray();
-            // sRGB 텍스처 바이트를 그대로 JPG에 쓴다 (UNorm으로 넘겨 다시 변환하지 않게)
-            var encode = Task.Run(() => ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8A8_UNorm, PhotoWidth, PhotoHeight, 0, JpgQuality));
-            yield return new WaitUntil(() => encode.IsCompleted);
-            _capturing = false;
-            if (encode.IsFaulted)
-            {
-                Debug.LogWarning($"[PhotoCamera] JPG 만들기 실패: {encode.Exception?.GetBaseException().Message}");
-                yield break;
-            }
-
-            if (_pending.Count >= MaxPending)
-            {
-                _pending.Dequeue();
-                Debug.LogWarning("[PhotoCamera] 못 보낸 사진이 많아 가장 오래된 사진을 버렸습니다.");
-            }
-
-            _pending.Enqueue(encode.Result);
-            _nextRetry = 0f;
-            ShowStatus("찰칵! 보내는 중…");
+            ShowStatus($"찰칵! 전송 대기 {Remaining}장");
         }
 
         private void ShowStatus(string text)
@@ -263,29 +387,39 @@ namespace JobExperienceWorld.Player
             {
                 if (!_upload.isDone) return;
                 var ok = _upload.result == UnityWebRequest.Result.Success;
+                var photo = _uploading;
+                _uploading = null;
                 if (ok)
                 {
-                    ShowStatus("사진을 보냈어요 ✓");
+                    ShowStatus($"{photo.Group} {photo.CharacterId}번 전송 완료 · 남은 사진 {Remaining}장");
+                }
+                else if (_upload.responseCode >= 400 && _upload.responseCode < 500 &&
+                         _upload.responseCode != 408 && _upload.responseCode != 429)
+                {
+                    var message = $"{photo.Group} {photo.CharacterId}번 저장 거절 · 운영자에게 알려 주세요";
+                    Debug.LogWarning($"[PhotoCamera] {message} ({_upload.responseCode})");
+                    if (_out) ShowStatus(message);
+                    else _rejected = message;
                 }
                 else
                 {
                     Debug.LogWarning($"[PhotoCamera] 사진 업로드 실패 ({_upload.responseCode} {_upload.error}), {RetryInterval:0}초 뒤 다시 보냄");
-                    _pending.Enqueue(_uploading);
+                    _pending.Enqueue(photo);
                     _nextRetry = Time.time + RetryInterval;
-                    ShowStatus("서버에 못 보냄 · 다시 보내는 중");
+                    ShowStatus($"전송 대기 {Remaining}장 · 잠시 후 재시도");
                 }
 
                 _upload.Dispose();
                 _upload = null;
-                _uploading = null;
             }
 
             if (_pending.Count == 0 || Time.time < _nextRetry || AppConfigLoader.Current == null) return;
             _uploading = _pending.Dequeue();
             var form = new WWWForm();
             form.AddField("device", LogShipper.Device());
-            form.AddField("characterId", NetworkPlayer.Local != null ? NetworkPlayer.Local.CharacterId : LocalPlayerChoice.CharacterId);
-            form.AddBinaryData("file", _uploading, "photo.jpg", "image/jpeg");
+            form.AddField("characterId", _uploading.CharacterId);
+            form.AddField("sessionId", _uploading.SessionId);
+            form.AddBinaryData("file", _uploading.Jpeg, "photo.jpg", "image/jpeg");
             _upload = UnityWebRequest.Post(AppConfigLoader.Current.HttpBaseUrl + "/api/photos", form);
             _upload.timeout = 15;
             _upload.SendWebRequest();

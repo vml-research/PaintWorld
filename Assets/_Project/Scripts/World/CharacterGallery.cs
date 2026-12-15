@@ -25,7 +25,6 @@ namespace JobExperienceWorld.World
 
         private CharacterBinding[] _bindings;
         private bool[] _listed;
-        private bool[] _retryLoads;
         private bool _active;
         private Coroutine _refreshRoutine;
         private float _nextRefresh;
@@ -34,7 +33,6 @@ namespace JobExperienceWorld.World
         {
             _bindings = new CharacterBinding[_slots.Length];
             _listed = new bool[_slots.Length];
-            _retryLoads = new bool[_slots.Length];
             for (var i = 0; i < _slots.Length; i++)
             {
                 SetVisible(i, false);
@@ -104,18 +102,11 @@ namespace JobExperienceWorld.World
                     _bindings[i] = new CharacterBinding(slot.appearance, () => this != null && _active && _listed[index]);
                     _bindings[i].Applied += applied =>
                     {
-                        _retryLoads[index] = applied == null && _active && _listed[index];
                         SetVisible(index, applied != null && _active && _listed[index]);
                     };
                 }
 
                 SetLabel(i, string.IsNullOrEmpty(character.name) ? $"{slot.id}번" : $"{slot.id}번 {character.name}");
-                // 실패한 ID도 Binding에는 요청 상태로 남으므로 다음 목록 갱신 때 다시 요청할 수 있게 해제한다.
-                if (_retryLoads[i])
-                {
-                    _bindings[i].Load(CharacterBinding.NoCharacter);
-                    _retryLoads[i] = false;
-                }
                 _bindings[i].Load(slot.id);
             }
         }
@@ -153,7 +144,6 @@ namespace JobExperienceWorld.World
             for (var i = 0; i < _slots.Length; i++)
             {
                 _listed[i] = false;
-                _retryLoads[i] = false;
                 _bindings[i]?.Load(CharacterBinding.NoCharacter);
                 SetVisible(i, false);
                 SetLabel(i, $"{_slots[i].id}번");

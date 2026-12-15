@@ -1,4 +1,3 @@
-using JobExperienceWorld.DebugTools;
 using JobExperienceWorld.Network;
 using Unity.Netcode;
 using Unity.Collections;
@@ -8,11 +7,11 @@ namespace JobExperienceWorld.Paint
 {
     /// <summary>
     /// 물감 아레나 라운드 (지시서 023, TurfManager와 같은 오브젝트, 서버 권한).
-    /// 라운드 모드: 아레나에 사람이 있으면 카운트다운 5초 → 진행 3분 → 결과 15초 → (사람 있으면) 다음 카운트다운.
+    /// 라운드 모드: 아레나에 사람이 있으면 카운트다운 5초 → 진행 5분 → 결과 15초 → (사람 있으면) 다음 카운트다운.
     /// 카운트다운 시작 때 물감·점수·다운 수를 지우고 아레나 사람을 부활 위치로 보낸다. 카운트다운·결과 중에는 쏘기를 막는다.
     /// 자유 모드: 대기에서 멈춰 예전처럼 시간 제한 없이 논다.
     /// 시간은 NGO 서버 시간 기준 종료 시각이라 늦게 들어온 사람도 남은 시간이 같다.
-    /// 결과(순위·MVP)는 결과 중 점수·다운 수가 멈춰 있으므로 각 기기가 지금 값으로 그린다.
+    /// 종료 시점에 서버가 점수판과 눈앞에 띄울 1위 요약을 함께 확정한다.
     /// </summary>
     public class ArenaMatch : NetworkBehaviour
     {
@@ -21,14 +20,15 @@ namespace JobExperienceWorld.Paint
         public const float CountdownSeconds = 5f;
         public const float ResultSeconds = 15f;
         public const int UrgentSeconds = 10;
-        // 디버그(에디터 포함)는 확인하기 쉽게 30초
-        public static float RoundSeconds => DebugFlags.Enabled ? 30f : 180f;
+        public const float RoundSeconds = 300f;
 
         private readonly NetworkVariable<bool> _roundMode = new NetworkVariable<bool>(true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<byte> _phase = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<double> _phaseEnd = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private readonly NetworkVariable<FixedString4096Bytes> _results = new();
+        private readonly NetworkVariable<FixedString64Bytes> _winner = new();
+        public string Winner => _winner.Value.ToString();
         public string Results => _results.Value.ToString();
         internal uint DecisionId { get; private set; }
 
@@ -36,6 +36,7 @@ namespace JobExperienceWorld.Paint
         {
             DecisionId++;
             _results.Value = default;
+            _winner.Value = default;
         }
 
         private int _lastBeepSecond = -1;
@@ -168,7 +169,8 @@ namespace JobExperienceWorld.Paint
             foreach (var gun in PlayerPaintGun.All) gun.State?.ServerEndSpecial(); // 결과 중 점수가 움직이지 않게
             TurfManager.Instance?.ServerFlushCounts();
             var result = new FixedString4096Bytes();
-            result.CopyFromTruncated(PaintScoreboard.BuildResults(TurfManager.Instance));
+            result.CopyFromTruncated(PaintScoreboard.BuildResults(TurfManager.Instance, out var winner));
+            _winner.Value = new FixedString64Bytes(winner);
             _results.Value = result;
             Debug.Log("[ArenaMatch] 라운드 끝");
         }

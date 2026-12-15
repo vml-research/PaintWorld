@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using JobExperienceWorld.Character;
+using JobExperienceWorld.Maze;
 using JobExperienceWorld.Paint;
 using JobExperienceWorld.Player;
 using JobExperienceWorld.Race;
@@ -84,6 +85,8 @@ public static class WorldBuilder
         BuildArenaGate(environment);
         var raceRoom = BuildRaceRoom();
         BuildRaceGate(environment);
+        var mazeRoom = BuildMazeRoom();
+        BuildMazeGate(environment);
         BuildGallery(environment);
         BuildDecor(environment);
         BuildNature(environment);
@@ -93,7 +96,8 @@ public static class WorldBuilder
         SetupLocomotion();
         SetupPhotoCamera();
         BuildSettingsMenu();
-        SetupZones(environment, arenaRoom, raceRoom);
+        SetupZones(environment, arenaRoom, raceRoom, mazeRoom);
+        KeepExp2FogVariants();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -589,7 +593,7 @@ public static class WorldBuilder
         turf.transform.SetParent(arena, false);
         turf.AddComponent<Unity.Netcode.NetworkObject>();
         turf.AddComponent<TurfManager>();
-        turf.AddComponent<ArenaMatch>(); // 3분 라운드 (지시서 023)
+        turf.AddComponent<ArenaMatch>(); // 라운드 시간은 ArenaMatch에서 관리
 
         // 영역 + 물감 효과
         var paintArena = arena.gameObject.AddComponent<PaintArena>();
@@ -824,7 +828,7 @@ public static class WorldBuilder
     // ───────────────────────────── 장애물 레이스 방 (지시서 024) ─────────────────────────────
     // 원점 근처 좌표로 RaceRoom 루트 아래 짓고 루트를 WorldLayout.RaceShift만큼 옮긴다. 코스는 +x 방향, 폭 10 m (z ±5), 땅에 붙은 낮은 코스.
     // 출발 홀(x −15~0) → 도는 막대 2개 → 망치 3개 → 문 5개 → 꺼지는 발판 12개(아래 슬라임 웅덩이) → 골인(x 74) → 골인 마당(포털 2개).
-    private const string PlazaWestSign = "아레나 · 레이스"; // 광장 서쪽 출구 (지시서 024)
+    private const string PlazaWestSign = "아레나 · 레이스 · 미로"; // 광장 서쪽 출구 (지시서 024·025)
     private const float RaceMinX = -16f, RaceMaxX = 92f, RaceHalfZ = 5f, RaceYardX = 76f, RaceYardHalfZ = 10f;
     private const float RacePitMinX = 58f, RacePitMaxX = 70f, RaceGoalX = 74f;
     private static readonly Vector3 RaceCenter = new Vector3((RaceMinX + RaceMaxX) / 2f, 0f, 0f);
@@ -858,7 +862,7 @@ public static class WorldBuilder
         // 출발 홀: 광장 포털 + 안내 + 기록판 + 출발 아치
         Portal(room, "Portal_ToPlaza", new Vector3(-13f, 0f, 0f), 90f, -1f, WorldLayout.RaceGatePoint, WorldLayout.RaceGateYaw, "광장으로 나가기");
         Sign(room, "Sign_RaceRules", new Vector3(-5f, 2.2f, -RaceHalfZ + 0.3f), Vector3.forward, 3.4f, 2f, "장애물 레이스",
-            "출발선을 넘으면 시간을 재요\n막대·망치에 맞거나 떨어지면\n마지막 체크포인트로 돌아가요", 170, 105);
+            "출발선부터 골인까지 기록 도전!\n화살표를 따라 좌우로 갈라졌다가 가운데로\n막대는 점프! 망치는 지나간 뒤 출발해요\n발판이 흔들리면 옆 칸으로 옮겨요", 170, 105);
         var boards = new[]
         {
             Sign(room, "Board_Hall", new Vector3(-5f, 2.4f, RaceHalfZ - 0.3f), Vector3.back, 3.2f, 2.8f, "레이스 기록", "-", 170, 115),
@@ -876,6 +880,11 @@ public static class WorldBuilder
         Prop(room, $"{ArmoryRoot}/Decorative Props/Entrance Arch/EntranceArch", new Vector3(0f, 0f, 0f), 90f);
         Sign(room, "Sign_Start", new Vector3(-ArchSignOut, ArchSignY, 0f), Vector3.left, 3.6f, 0.8f, "출발", null, 240);
         Decor(room, "StartLine", new Vector3(0.5f, 0.01f, 0f), new Vector3(0.3f, 0.02f, RaceHalfZ * 2f), post);
+
+        // 회전 반경 밖·망치 사이에 통로를 교대로 둬 양쪽 끝과 중앙 어디서도 직진만으로 통과할 수 없다.
+        var tile = Mat("Race_Tile", new Color(0.35f, 0.9f, 1f));
+        foreach (var x in new[] { 4.5f, 26.5f, 42f }) RaceChicane(room, x, true, obstacle, tile, post);
+        foreach (var x in new[] { 15.5f, 36f }) RaceChicane(room, x, false, obstacle, tile, post);
 
         // 1. 도는 막대 2개 (반지름 4.5 m, 6초에 한 바퀴, 뛰어넘는 높이: 윗면 0.48 m, 점프 0.7 m)
         for (var i = 0; i < 2; i++)
@@ -921,7 +930,6 @@ public static class WorldBuilder
         Block(room, "Door_Lintel", new Vector3(52f, 2.55f, 0f), new Vector3(0.5f, 0.3f, RaceHalfZ * 2f), post);
 
         // 4. 꺼지는 발판: 4줄 × 3칸, 칸마다 6초 중 2초 사라짐 (한 줄에 늘 2칸은 남음), 사라지기 0.6초 전 떨림
-        var tile = Mat("Race_Tile", new Color(0.35f, 0.9f, 1f));
         for (var c = 0; c < 4; c++)
         {
             for (var r = 0; r < 3; r++)
@@ -1016,6 +1024,47 @@ public static class WorldBuilder
         return room;
     }
 
+    private static void RaceChicane(Transform room, float x, bool split, Material pink, Material cyan, Material white)
+    {
+        var root = new GameObject(split ? $"Split_{x}" : $"Merge_{x}").transform;
+        root.SetParent(room, false);
+        // 1.15 m는 점프로 넘을 수 없지만 눈높이 아래라 다음 장애물이 보인다.
+        void Divider(float z, float width)
+        {
+            var center = new Vector3(x, 0.575f, z);
+            Block(root, "Divider", center, new Vector3(0.48f, 1.15f, width), split ? pink : cyan);
+            Decor(root, "Cap", center + Vector3.up * 0.55f, new Vector3(0.5f, 0.08f, width), white);
+        }
+        if (split) Divider(0f, 4.2f);
+        foreach (var side in new[] { -1f, 1f })
+        {
+            if (!split) Divider(side * 3.3f, 3.4f);
+            // 근거리에서는 바닥이 시야 아래로 사라지므로 가림판 정면에도 진행 방향을 표시한다.
+            var face = new Vector3(x - 0.26f, 0.61f, side * (split ? 1.61f : 2.14f));
+            var toward = Vector3.forward * (split ? side : -side);
+            foreach (var angle in new[] { -36f, 36f })
+            {
+                var axis = Quaternion.AngleAxis(angle, Vector3.right) * toward;
+                var bar = Decor(root, "Turn", face - axis * 0.28f, new Vector3(0.035f, 0.145f, 0.65f), white);
+                bar.transform.rotation = Quaternion.LookRotation(axis);
+            }
+            var turn = new Vector3(1f, 0f, side * (split ? 1f : -1f)).normalized;
+            var tip = new Vector3(x - 0.76f, 0.036f, side * (split ? 3.3f : 0.85f));
+            Chevron(root, tip, turn, white);
+            Chevron(root, tip - turn * 0.82f, turn, white);
+        }
+    }
+
+    private static void Chevron(Transform parent, Vector3 tip, Vector3 direction, Material material)
+    {
+        foreach (var angle in new[] { -37f, 37f })
+        {
+            var axis = Quaternion.AngleAxis(angle, Vector3.up) * direction;
+            var bar = Decor(parent, "Arrow", tip - axis * 0.34f, new Vector3(0.17f, 0.016f, 0.78f), material);
+            bar.transform.rotation = Quaternion.LookRotation(axis);
+        }
+    }
+
     // 광장 쪽 레이스 입구 (아레나 입구 남쪽): 아치 + 물감 막 포털 + 뒤 벽
     private static void BuildRaceGate(Transform parent)
     {
@@ -1024,6 +1073,326 @@ public static class WorldBuilder
         var z = WorldLayout.RaceGatePoint.z;
         Portal(gate, "Portal_ToRace", new Vector3(-22f, 0f, z), 90f, -1f, WorldLayout.RaceHallPoint, WorldLayout.RaceHallYaw, "장애물 레이스");
         Block(gate, "Gate_Back", new Vector3(-24.4f, 2.1f, z), new Vector3(0.4f, 4.2f, 7.6f), Mat("World_LobbyWall", new Color(0.55f, 0.65f, 0.8f)));
+    }
+
+    // ───────────────────────────── 공포 미로 방 (지시서 025) ─────────────────────────────
+    // 방 좌표 원점 = 미로 남서 모서리. 다 지은 뒤 루트를 WorldLayout.MazeShift만큼 옮긴다.
+    // 입구 홀(x −6~9, z −10~0, 밝음) → 칸 (0,0) 남쪽 틈 → 미로(어둠·안개·손전등·귀신) → 칸 (12,12) 북쪽 틈 → 출구 방(x 27~43.5, z 39~49, 밝음).
+    private const float MazeHallMinX = -6f, MazeHallMaxX = 9f, MazeHallMinZ = -10f;
+    private const float MazeExitMinX = MazeGrid.Extent - 12f, MazeExitMaxX = MazeGrid.Extent + 4.5f, MazeExitMaxZ = MazeGrid.Extent + 10f;
+    private const float MazeRoomWallHeight = 3f;
+    private static readonly Bounds MazeZoneBounds = new Bounds(
+        new Vector3(MazeGrid.Extent / 2f, 10f, MazeGrid.Extent / 2f + 1.5f) + WorldLayout.MazeShift, new Vector3(MazeGrid.Extent + 20f, 60f, MazeGrid.Extent + 28f));
+
+    private static Transform BuildMazeRoom()
+    {
+        var room = new GameObject("MazeRoom").transform; // 광장 Environment 밖 (WorldZones가 구역별로 끈다)
+        var ext = MazeGrid.Extent;
+        var wall = Mat("Maze_Wall", new Color(0.33f, 0.31f, 0.36f));
+        var roomWall = Mat("Maze_RoomWall", new Color(0.55f, 0.5f, 0.62f));
+
+        // 바닥: 미로(어두운 돌) · 입구 홀 · 출구 방(밝은 금색) · 바깥 넓은 땅
+        Block(room, "Floor_Maze", new Vector3(ext / 2f, -0.05f, ext / 2f), new Vector3(ext + 0.6f, 0.1f, ext + 0.6f), Mat("Maze_Floor", new Color(0.22f, 0.2f, 0.22f)));
+        Block(room, "Floor_Hall", new Vector3((MazeHallMinX + MazeHallMaxX) / 2f, -0.05f, MazeHallMinZ / 2f), new Vector3(MazeHallMaxX - MazeHallMinX, 0.1f, -MazeHallMinZ), Mat("Maze_HallFloor", new Color(0.5f, 0.46f, 0.56f)));
+        Block(room, "Floor_Exit", new Vector3((MazeExitMinX + MazeExitMaxX) / 2f, -0.05f, (ext + MazeExitMaxZ) / 2f), new Vector3(MazeExitMaxX - MazeExitMinX, 0.1f, MazeExitMaxZ - ext), Mat("Maze_ExitFloor", new Color(0.95f, 0.82f, 0.45f)));
+        Decor(room, "OuterGround", new Vector3(ext / 2f, -0.08f, ext / 2f), new Vector3(300f, 0.02f, 300f), Mat("Maze_Outer", new Color(0.16f, 0.2f, 0.14f)));
+
+        // 미로 벽: 고정 시드 미로를 메쉬 하나로 (MazeGrid와 런타임 길찾기가 같은 미로)
+        var boxes = MazeGrid.Shared.WallBoxes().ToArray();
+        var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        var mesh = new Mesh();
+        mesh.CombineMeshes(boxes.Select(b => new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(b.center, Quaternion.identity, b.size) }).ToArray(), true, true);
+        mesh.RecalculateBounds();
+        var walls = new GameObject("MazeWalls", typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider));
+        walls.transform.SetParent(room, false);
+        var wallMesh = SaveMeshAsset("Maze_Walls", mesh);
+        walls.GetComponent<MeshFilter>().sharedMesh = wallMesh;
+        walls.GetComponent<MeshCollider>().sharedMesh = wallMesh;
+        var wallRenderer = walls.GetComponent<MeshRenderer>();
+        wallRenderer.sharedMaterial = wall;
+        wallRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        GameObjectUtility.SetStaticEditorFlags(walls, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+
+        // 입구 홀·출구 방 벽 (미로 바깥벽이 이어지는 쪽은 그대로 쓴다)
+        RoomWall(room, "HallWall_W", new Vector3(MazeHallMinX, 0f, MazeHallMinZ), new Vector3(MazeHallMinX, 0f, 0f), roomWall);
+        RoomWall(room, "HallWall_S", new Vector3(MazeHallMinX, 0f, MazeHallMinZ), new Vector3(MazeHallMaxX, 0f, MazeHallMinZ), roomWall);
+        RoomWall(room, "HallWall_E", new Vector3(MazeHallMaxX, 0f, MazeHallMinZ), new Vector3(MazeHallMaxX, 0f, 0f), roomWall);
+        RoomWall(room, "HallWall_N", new Vector3(MazeHallMinX, 0f, 0f), new Vector3(0f, 0f, 0f), roomWall);
+        RoomWall(room, "ExitWall_W", new Vector3(MazeExitMinX, 0f, ext), new Vector3(MazeExitMinX, 0f, MazeExitMaxZ), roomWall);
+        RoomWall(room, "ExitWall_N", new Vector3(MazeExitMinX, 0f, MazeExitMaxZ), new Vector3(MazeExitMaxX, 0f, MazeExitMaxZ), roomWall);
+        RoomWall(room, "ExitWall_E", new Vector3(MazeExitMaxX, 0f, ext), new Vector3(MazeExitMaxX, 0f, MazeExitMaxZ), roomWall);
+        RoomWall(room, "ExitWall_S", new Vector3(ext, 0f, ext), new Vector3(MazeExitMaxX, 0f, ext), roomWall);
+
+        // 입구 홀: 광장 포털 + 안내 + 기록판
+        Portal(room, "Portal_HallToPlaza", new Vector3(MazeHallMinX + 2f, 0f, MazeHallMinZ / 2f), 90f, -1f, WorldLayout.MazeGatePoint, WorldLayout.MazeGateYaw, "광장으로");
+        Sign(room, "Sign_MazeRules", new Vector3(6.6f, 1.7f, -0.25f), Vector3.back, 4.4f, 1.8f, "공포 미로",
+            "빛을 따라 북동쪽 출구를 찾아요\n홀에 둘이 모이면 바로, 혼자면 3초 뒤 화살표가 켜져요\n홀 중앙은 안전해요! 밟으면 잡혀도 여기서 계속해요\n무서우면 설정(☰) → 광장으로", 170, 100);
+        Sign(room, "Sign_MazeEntrance", new Vector3(MazeGrid.Cell / 2f, 2.85f, -0.25f), Vector3.back, 2.4f, 0.5f, "입구", null, 220);
+        var boards = new[]
+        {
+            Sign(room, "Board_Hall", new Vector3(MazeHallMaxX - 0.25f, 1.9f, MazeHallMinZ / 2f), Vector3.left, 3.2f, 2.8f, "미로 탈출 기록", "-", 170, 115),
+            Sign(room, "Board_Exit", new Vector3((MazeExitMinX + ext) / 2f, 1.9f, MazeExitMaxZ - 0.25f), Vector3.back, 3.2f, 2.8f, "미로 탈출 기록", "-", 170, 115),
+        };
+        foreach (var board in boards)
+        {
+            board.alignment = TextAnchor.UpperLeft;
+            board.supportRichText = true;
+        }
+
+        // 출구 방: 축하 안내 + 광장 포털
+        Sign(room, "Sign_Escaped", new Vector3(MazeExitMinX + 0.25f, 1.9f, (ext + MazeExitMaxZ) / 2f), Vector3.right, 3.4f, 1.2f, "탈출 성공!", "포털로 광장에 돌아가요", 220, 110);
+        Portal(room, "Portal_ExitToPlaza", new Vector3(MazeExitMaxX - 2f, 0f, (ext + MazeExitMaxZ) / 2f), 270f, 1f, WorldLayout.MazeGatePoint, WorldLayout.MazeGateYaw, "광장으로");
+
+        // 기록판 (서버, 씬 NetworkObject, 지시서 039: 종목 = 미로)
+        var recordsGo = new GameObject("MazeRecords");
+        recordsGo.transform.SetParent(room, false);
+        recordsGo.AddComponent<Unity.Netcode.NetworkObject>();
+        var records = new SerializedObject(recordsGo.AddComponent<RaceRecords>());
+        records.FindProperty("_kind").enumValueIndex = (int)ZoneKind.Maze;
+        var boardList = records.FindProperty("_boards");
+        boardList.arraySize = boards.Length;
+        for (var i = 0; i < boards.Length; i++) boardList.GetArrayElementAtIndex(i).objectReferenceValue = boards[i];
+        records.ApplyModifiedPropertiesWithoutUndo();
+
+        var guide = new SerializedObject(recordsGo.AddComponent<MazeGuide>());
+        guide.FindProperty("_lanternTrail").objectReferenceValue = BuildMazeHall(room, MazeGrid.LanternHall, roomWall);
+        guide.FindProperty("_bellTrail").objectReferenceValue = BuildMazeHall(room, MazeGrid.BellHall, roomWall);
+        guide.ApplyModifiedPropertiesWithoutUndo();
+
+        // 귀신 2마리 (서버 AI) + 지휘·소리·탈출 시간·어둠
+        for (var i = 0; i < 2; i++)
+        {
+            BuildMazeGhost(room, i);
+        }
+
+        room.gameObject.AddComponent<MazeDirector>();
+        room.gameObject.AddComponent<MazeAudio>();
+        room.gameObject.AddComponent<MazeExit>();
+        var atmosphere = new SerializedObject(room.gameObject.AddComponent<ZoneAtmosphere>());
+        var bright = atmosphere.FindProperty("_brightAreas");
+        bright.arraySize = 2;
+        bright.GetArrayElementAtIndex(0).boundsValue = new Bounds(
+            new Vector3((MazeHallMinX + MazeHallMaxX) / 2f, 2f, MazeHallMinZ / 2f - 0.15f) + WorldLayout.MazeShift, new Vector3(MazeHallMaxX - MazeHallMinX, 10f, -MazeHallMinZ - 0.3f));
+        atmosphere.FindProperty("_darkSky").objectReferenceValue = MazeDarkSky();
+        bright.GetArrayElementAtIndex(1).boundsValue = new Bounds(
+            new Vector3((MazeExitMinX + MazeExitMaxX) / 2f, 2f, (ext + MazeExitMaxZ) / 2f + 0.15f) + WorldLayout.MazeShift, new Vector3(MazeExitMaxX - MazeExitMinX, 10f, MazeExitMaxZ - ext - 0.3f));
+        atmosphere.ApplyModifiedPropertiesWithoutUndo();
+
+        room.position = WorldLayout.MazeShift;
+        return room;
+    }
+
+    private static Transform BuildMazeHall(Transform room, int cell, Material stone)
+    {
+        var lantern = cell == MazeGrid.LanternHall;
+        var hall = new GameObject(lantern ? "LanternHall" : "BellHall").transform;
+        hall.SetParent(room, false);
+        var glow = GetOrCreateUnlitMaterial(lantern ? "Maze_Amber" : "Maze_Jade");
+        glow.SetColor("_BaseColor", lantern ? new Color(1f, 0.59f, 0.22f) : new Color(0.24f, 0.94f, 0.82f));
+        EditorUtility.SetDirty(glow);
+        AssetDatabase.SaveAssetIfDirty(glow);
+        var center = MazeGrid.LocalCenter(cell);
+        var half = MazeGrid.Cell / 2f;
+        // 보행과 귀신 길찾기를 막지 않게 모든 구조물은 머리 위, 표식은 바닥에 둔다.
+        for (var i = 0; i < 4; i++)
+        {
+            var rotation = Quaternion.Euler(0f, 90f * i, 0f);
+            var edge = center + rotation * Vector3.forward * half;
+            Decor(hall, "SafeLine", edge + Vector3.up * 0.015f, new Vector3(MazeGrid.Cell, 0.02f, 0.08f), glow).transform.rotation = rotation;
+            var corner = center + rotation * new Vector3(half, 0f, half);
+            Decor(hall, "Crossbeam", edge + Vector3.up * 3.7f, new Vector3(6f, 0.22f, 0.26f), stone).transform.rotation = rotation;
+            Decor(hall, "Chain", corner + Vector3.up * 3.38f, new Vector3(0.055f, 0.64f, 0.055f), stone);
+            if (lantern)
+            {
+                Decor(hall, "Lantern", corner + Vector3.up * 2.79f, new Vector3(0.28f, 0.56f, 0.28f), glow);
+                foreach (var y in new[] { 2.48f, 3.1f })
+                    Decor(hall, "Frame", corner + Vector3.up * y, new Vector3(0.44f, 0.08f, 0.44f), stone);
+            }
+            else
+            {
+                for (var j = 0; j < 3; j++)
+                {
+                    var w = 0.38f + j * 0.14f;
+                    Decor(hall, "Bell", corner + Vector3.up * (3.03f - j * 0.19f), new Vector3(w, 0.2f, w), j == 2 ? glow : stone);
+                }
+                Decor(hall, "Clapper", corner + Vector3.up * 2.46f, Vector3.one * 0.18f, stone);
+            }
+        }
+
+        // 같은 BFS로 중앙에서 출구 쪽 복도까지 매 갈림길의 실제 진행 방향을 굽어 그린다.
+        var trail = new GameObject("Trail").transform;
+        trail.SetParent(hall, false);
+        var distance = new int[MazeGrid.Size * MazeGrid.Size];
+        var grid = MazeGrid.Shared;
+        grid.Distances(MazeGrid.Exit, distance);
+        for (var step = 0; step < 5 && cell != MazeGrid.Exit; step++)
+        {
+            var next = grid.Neighbors(cell).First(n => distance[n] < distance[cell]);
+            var origin = MazeGrid.LocalCenter(cell) + Vector3.up * 0.04f;
+            var offset = MazeGrid.LocalCenter(next) - MazeGrid.LocalCenter(cell);
+            foreach (var t in new[] { 0.29f, 0.71f }) Chevron(trail, origin + offset * t, offset.normalized, glow);
+            cell = next;
+        }
+        trail.gameObject.SetActive(false);
+        return trail;
+    }
+
+    // 미로 어둠 속 하늘: 노출 0 Procedural = 검정 (null 스카이박스는 URP에서 하얗게 보임)
+    private static Material MazeDarkSky()
+    {
+        var path = $"{MaterialFolder}/Maze_DarkSky.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Skybox/Procedural"));
+            material.SetFloat("_Exposure", 0f);
+            material.SetFloat("_SunSize", 0f);
+            AssetDatabase.CreateAsset(material, path);
+        }
+
+        return material;
+    }
+
+    private static void RoomWall(Transform parent, string name, Vector3 a, Vector3 b, Material material)
+    {
+        var size = Mathf.Approximately(a.z, b.z)
+            ? new Vector3(Mathf.Abs(b.x - a.x) + MazeGrid.WallThickness, MazeRoomWallHeight, MazeGrid.WallThickness)
+            : new Vector3(MazeGrid.WallThickness, MazeRoomWallHeight, Mathf.Abs(b.z - a.z) + MazeGrid.WallThickness);
+        Block(parent, name, (a + b) / 2f + Vector3.up * (MazeRoomWallHeight / 2f), size, material);
+    }
+
+    // 귀신: 캐릭터 모델(검은 반투명) + 빛나는 눈 두 개(추가 광원 없음), 키 약 1.1배. AvatarBody·AvatarAnimator로 걷는다.
+    private static void BuildMazeGhost(Transform room, int index)
+    {
+        var root = new GameObject($"Ghost_{index}").transform;
+        root.SetParent(room, false);
+        root.position = MazeGrid.LocalCenter(MazeGrid.Exit);
+        root.gameObject.AddComponent<Unity.Netcode.NetworkObject>();
+        var sync = root.gameObject.AddComponent<Unity.Netcode.Components.NetworkTransform>();
+        sync.SyncRotAngleX = false;
+        sync.SyncRotAngleZ = false;
+        sync.SyncScaleX = sync.SyncScaleY = sync.SyncScaleZ = false;
+
+        var head = new GameObject("Head").transform;
+        head.SetParent(root, false);
+        head.localPosition = Vector3.up * 1.43f; // 플레이어 눈높이 1.3 m × 1.1
+        var feet = new GameObject("Feet").transform;
+        feet.SetParent(root, false);
+        var left = new GameObject("LeftHand").transform;
+        left.SetParent(root, false);
+        left.localPosition = head.localPosition; // 머리와 같으면 내린 팔
+        var right = new GameObject("RightHand").transform;
+        right.SetParent(root, false);
+        right.localPosition = head.localPosition;
+        var avatar = CharacterSetupBuilder.CreateAvatar(root, head);
+        var body = new SerializedObject(avatar.GetComponent<AvatarBody>());
+        body.FindProperty("_feetTarget").objectReferenceValue = feet;
+        body.ApplyModifiedPropertiesWithoutUndo();
+        avatar.gameObject.AddComponent<AvatarAnimator>().SetTargets(head, left, right, feet);
+
+        var ghostMaterial = GlassMat("Maze_Ghost", new Color(0.02f, 0.02f, 0.05f, 0.82f));
+        foreach (var r in avatar.GetComponentsInChildren<Renderer>(true))
+        {
+            r.sharedMaterials = Enumerable.Repeat(ghostMaterial, r.sharedMaterials.Length).ToArray();
+        }
+
+        var eyeMaterial = GetOrCreateUnlitMaterial("Maze_GhostEye");
+        eyeMaterial.SetColor("_BaseColor", new Color(1f, 0.85f, 0.35f));
+        EditorUtility.SetDirty(eyeMaterial);
+        var headBone = Wonju.CharacterShared.CharacterContract.FindBone(avatar, "Head");
+        var eyeParent = headBone != null ? headBone : avatar;
+        // 모델(스케일 1) 머리 본 앞쪽 얼굴 높이에 둔다. AvatarBody가 키를 바꾸면 본을 따라 같이 커진다.
+        var face = (headBone != null ? headBone.position : avatar.position + Vector3.up * 0.7f) + root.forward * 0.17f + Vector3.up * 0.06f;
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            eye.name = side < 0 ? "Eye_L" : "Eye_R";
+            Object.DestroyImmediate(eye.GetComponent<Collider>());
+            eye.transform.SetParent(eyeParent, true);
+            eye.transform.position = face + root.right * (0.055f * side);
+            eye.transform.localScale = Vector3.one * 0.035f / Mathf.Max(0.01f, eyeParent.lossyScale.x);
+            var eyeRenderer = eye.GetComponent<Renderer>();
+            eyeRenderer.sharedMaterial = eyeMaterial;
+            eyeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        root.gameObject.AddComponent<MazeGhost>();
+    }
+
+    // 광장 쪽 미로 입구 (아레나 입구 북쪽): 아치 + 물감 막 포털 + 뒤 벽 + 무서움 주의 안내
+    private static void BuildMazeGate(Transform parent)
+    {
+        var gate = new GameObject("MazeGate").transform;
+        gate.SetParent(parent, false);
+        var z = WorldLayout.MazeGatePoint.z;
+        Portal(gate, "Portal_ToMaze", new Vector3(-22f, 0f, z), 90f, -1f, WorldLayout.MazeHallPoint, WorldLayout.MazeHallYaw, "공포 미로");
+        Block(gate, "Gate_Back", new Vector3(-24.4f, 2.1f, z), new Vector3(0.4f, 4.2f, 7.6f), Mat("World_LobbyWall", new Color(0.55f, 0.65f, 0.8f)));
+        Sign(gate, "Sign_MazeWarning", new Vector3(-19.6f, 1.7f, z + 3.6f), new Vector3(1f, 0f, -0.6f).normalized, 2.6f, 1.5f, "무서움 주의!",
+            "어두워요\n무서우면 설정(☰)에서\n광장으로", 170, 100);
+    }
+
+    // 설정 창 "광장으로" 버튼 (지시서 025, 모든 구역)
+    private static Button PlazaButton(RectTransform panel) =>
+        SettingsButton(panel, "PlazaButton", "광장으로", 28, new Vector2(0.05f, 0.04f), new Vector2(0.31f, 0.2f));
+
+    // 미로 안개(Exp²) 셰이더 변형이 빌드에서 빠지지 않게 한다 (씬에 안개가 없으면 자동 제거가 지운다)
+    private static void KeepExp2FogVariants()
+    {
+        var settings = new SerializedObject(UnityEngine.Rendering.GraphicsSettings.GetGraphicsSettings());
+        settings.FindProperty("m_FogStripping").intValue = 1; // 직접 고르기
+        settings.FindProperty("m_FogKeepLinear").boolValue = false;
+        settings.FindProperty("m_FogKeepExp").boolValue = false;
+        settings.FindProperty("m_FogKeepExp2").boolValue = true;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>
+    /// 지금 World 씬에 공포 미로만 더한다 (지시서 025, 월드 전체를 다시 짓지 않음): 미로 방·광장 입구를 다시 만들고,
+    /// 설정 창에 "광장으로" 버튼을 넣고, 구역 4개를 다시 정하고, 안개 셰이더 변형을 남긴 뒤 저장한다. 여러 번 불러도 같다.
+    /// </summary>
+    public static void ApplyMazeRoom()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        var environment = FindRoot("Environment")?.transform;
+        var arenaRoom = FindRoot("ArenaRoom")?.transform;
+        var raceRoom = FindRoot("RaceRoom")?.transform;
+        var zones = Object.FindAnyObjectByType<WorldZones>();
+        var menu = Object.FindAnyObjectByType<SettingsMenu>(FindObjectsInactive.Include);
+        if (environment == null || arenaRoom == null || raceRoom == null || zones == null || menu == null)
+        {
+            Debug.LogError("[WorldBuilder] World 씬(Environment·ArenaRoom·RaceRoom·WorldZones·SettingsMenu)이 열려 있지 않습니다.");
+            return;
+        }
+
+        var oldRoom = FindRoot("MazeRoom");
+        if (oldRoom != null) Object.DestroyImmediate(oldRoom);
+        var oldGate = environment.Find("MazeGate");
+        if (oldGate != null) Object.DestroyImmediate(oldGate.gameObject);
+
+        var mazeRoom = BuildMazeRoom();
+        BuildMazeGate(environment);
+        var westSign = environment.Find("CentralPlaza/Sign_ToArena/Title");
+        if (westSign != null) westSign.GetComponent<Text>().text = PlazaWestSign;
+
+        var menuSo = new SerializedObject(menu);
+        if (menuSo.FindProperty("_plazaButton").objectReferenceValue == null)
+        {
+            var panel = (GameObject)menuSo.FindProperty("_panel").objectReferenceValue;
+            menuSo.FindProperty("_plazaButton").objectReferenceValue = PlazaButton((RectTransform)panel.transform);
+            menuSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        var so = new SerializedObject(zones);
+        SetRoomZones(so, environment, arenaRoom, raceRoom, mazeRoom);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        KeepExp2FogVariants();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[WorldBuilder] 공포 미로 적용 (미로 방, 광장 입구, 설정 창 광장 버튼, 구역 4개, 안개 변형)");
     }
 
     // 광장 쪽 아레나 입구 (예전 로비 자리): 아치 + 물감 막 포털 + 점수판 사본. 로비 바깥 무기 거치대·허수아비는 BuildArenaLobbyDecor가 그대로 둔다.
@@ -1067,13 +1436,13 @@ public static class WorldBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    // 구역별 렌더: 0 = 광장(기본), 1 = 경기장 방, 2 = 장애물 레이스 방 (025 미로는 3). 포털 이동용 눈앞 검은 판도 여기서 만든다.
-    private static void SetupZones(Transform environment, Transform arenaRoom, Transform raceRoom)
+    // 구역별 렌더: 0 = 광장(기본), 1 = 경기장 방, 2 = 장애물 레이스 방, 3 = 공포 미로. 포털 이동용 눈앞 검은 판도 여기서 만든다.
+    private static void SetupZones(Transform environment, Transform arenaRoom, Transform raceRoom, Transform mazeRoom)
     {
         var go = new GameObject("WorldZones");
         var zones = go.AddComponent<WorldZones>();
         var so = new SerializedObject(zones);
-        SetRoomZones(so, environment, arenaRoom, raceRoom);
+        SetRoomZones(so, environment, arenaRoom, raceRoom, mazeRoom);
 
         var rig = Object.FindAnyObjectByType<OVRCameraRig>(FindObjectsInactive.Include);
         if (rig != null)
@@ -1088,16 +1457,22 @@ public static class WorldBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void SetRoomZones(SerializedObject so, Transform environment, Transform arenaRoom, Transform raceRoom)
+    // mazeRoom이 없으면 씬에 있는 MazeRoom을 쓴다 (ApplyRaceRoom이 미로 구역을 지우지 않게)
+    private static void SetRoomZones(SerializedObject so, Transform environment, Transform arenaRoom, Transform raceRoom, Transform mazeRoom = null)
     {
+        if (mazeRoom == null) mazeRoom = FindRoot("MazeRoom")?.transform;
         var list = so.FindProperty("_zones");
-        list.arraySize = 3;
+        list.arraySize = mazeRoom != null ? 4 : 3;
         SetZone(list.GetArrayElementAtIndex(0), "광장", new Bounds(), HubRoots(environment), false);
         // 방 둘레 + 관전석 높이 + 여유 (떨어지는 중에도 방으로 본다)
         var roomBounds = new Bounds(RoomCenter + WorldLayout.ArenaShift + new Vector3(0f, 10f, 0f), new Vector3(RoomMaxX - RoomMinX + 20f, 60f, RoomHalfZ * 2f + 20f));
         SetZone(list.GetArrayElementAtIndex(1), "물감총 경기장", roomBounds, new[] { arenaRoom }, true, ZoneKind.Arena);
         var raceBounds = new Bounds(RaceCenter + WorldLayout.RaceShift + new Vector3(0f, 10f, 0f), new Vector3(RaceMaxX - RaceMinX + 30f, 60f, RaceYardHalfZ * 2f + 30f));
         SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", raceBounds, new[] { raceRoom }, false, ZoneKind.Race);
+        if (mazeRoom != null)
+        {
+            SetZone(list.GetArrayElementAtIndex(3), "공포 미로", MazeZoneBounds, new[] { mazeRoom }, false, ZoneKind.Maze);
+        }
     }
 
     private static void SetZone(SerializedProperty zone, string name, Bounds area, Transform[] roots, bool dynamic, ZoneKind kind = ZoneKind.Plaza)
@@ -1171,6 +1546,7 @@ public static class WorldBuilder
         var vignette = SettingsButton(rect, "VignetteButton", "멀미 방지: 중", 34, new Vector2(0.51f, 0.52f), new Vector2(0.95f, 0.78f));
         var close = SettingsButton(rect, "CloseButton", "닫기", 32, new Vector2(0.35f, 0.04f), new Vector2(0.65f, 0.2f));
         var debug = SettingsButton(rect, "DebugButton", "디버그", 28, new Vector2(0.70f, 0.04f), new Vector2(0.95f, 0.2f));
+        var plaza = PlazaButton(rect);
 
         var info = Sign(root.transform, "DebugPanelVr", new Vector3(0.85f, 0f, 0f), Vector3.back, 0.9f, 0.7f, "디버그", "-", 36);
         var debugGo = info.canvas.gameObject;
@@ -1214,6 +1590,7 @@ public static class WorldBuilder
         so.FindProperty("_description").objectReferenceValue = description;
         so.FindProperty("_closeButton").objectReferenceValue = close;
         so.FindProperty("_debugButton").objectReferenceValue = debug;
+        so.FindProperty("_plazaButton").objectReferenceValue = plaza;
         so.FindProperty("_debugPanel").objectReferenceValue = debugGo;
         so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -1468,6 +1845,21 @@ public static class WorldBuilder
 
     private static void FountainMesh(Transform parent, string name, Mesh mesh, float height, Material material)
     {
+        var saved = SaveMeshAsset(name, mesh);
+        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = Vector3.up * height;
+        go.GetComponent<MeshFilter>().sharedMesh = saved;
+        var renderer = go.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        GameObjectUtility.SetStaticEditorFlags(go, 0);
+    }
+
+    // Art/Meshes/{name}.asset에 저장 (이미 있으면 내용만 덮어써 GUID 유지). 저장된 메쉬를 돌려준다.
+    private static Mesh SaveMeshAsset(string name, Mesh mesh)
+    {
         const string folder = "Assets/_Project/Art/Meshes";
         if (!AssetDatabase.IsValidFolder(folder))
         {
@@ -1487,15 +1879,8 @@ public static class WorldBuilder
             EditorUtility.SetDirty(saved);
             Object.DestroyImmediate(mesh);
         }
-        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = Vector3.up * height;
-        go.GetComponent<MeshFilter>().sharedMesh = saved;
-        var renderer = go.GetComponent<MeshRenderer>();
-        renderer.sharedMaterial = material;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
-        GameObjectUtility.SetStaticEditorFlags(go, 0);
+
+        return saved;
     }
 
     private static void FountainParticles(Transform parent, string name, float height, int maximum, float rate,
@@ -2476,7 +2861,7 @@ public static class WorldBuilder
         (-9f, -49f, 9f, -31f),    // 전시관 부지
         (-26f, -8f, -12f, 8f),    // 아레나 입구 문 + 바깥 소품 (아레나·로비는 경기장 방으로 옮겨 빈 땅은 자연물로 채운다)
         (-26f, -14f, -16f, -6f),  // 장애물 레이스 입구 (지시서 024)
-        (-26f, 6f, -16f, 14f),    // 공포 미로 입구 자리 (지시서 025, 아직 비어 있음)
+        (-26f, 6f, -16f, 14f),    // 공포 미로 입구 (지시서 025)
         (13f, -25f, 58f, 24f),    // 마을 + 텃밭 + 포토존 (VillageCenter 33, 0을 180° 돌린 범위)
         (LakeX - LakeRadiusX - 9f, LakeZ - LakeRadiusZ - 6f, LakeX + LakeRadiusX + 4f, LakeZ + LakeRadiusZ + 6f), // 호수 + 피크닉
         (13f, 26f, 43f, 30f), (13f, 62f, 43f, 66f), // 다리 남·북쪽 연결 길
@@ -2987,6 +3372,35 @@ public static class WorldBuilder
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         Debug.Log("[WorldBuilder] 장애물 레이스 방 적용 (레이스 방, 광장 입구, 구역 3개)");
+    }
+
+    // 두 방의 내부만 교체한다. 광장 포털·자연물·메뉴·다른 구역 설정은 그대로 둔다.
+    public static void ApplyActivityInteriors()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        var race = FindRoot("RaceRoom");
+        var maze = FindRoot("MazeRoom");
+        var zones = Object.FindAnyObjectByType<WorldZones>();
+        if (Application.isPlaying || scene.isDirty || scene.path != "Assets/_Project/Scenes/World.unity" ||
+            race == null || maze == null || zones == null || zones.Zones.Count != 4 ||
+            zones.Zones[2].Kind != ZoneKind.Race || zones.Zones[3].Kind != ZoneKind.Maze)
+            throw new System.InvalidOperationException("저장된 World 씬의 레이스·미로 구역이 필요합니다.");
+
+        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        var newRace = BuildRaceRoom();
+        var newMaze = BuildMazeRoom();
+        var serialized = new SerializedObject(zones);
+        var list = serialized.FindProperty("_zones");
+        SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", zones.Zones[2].Area, new[] { newRace }, false, ZoneKind.Race);
+        SetZone(list.GetArrayElementAtIndex(3), "공포 미로", MazeZoneBounds, new[] { newMaze }, false, ZoneKind.Maze);
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Object.DestroyImmediate(race);
+        Object.DestroyImmediate(maze);
+        AssetDatabase.SaveAssetIfDirty(newMaze.Find("MazeWalls").GetComponent<MeshFilter>().sharedMesh);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("World 씬 저장 실패");
+        EditorUtility.RequestScriptReload();
     }
 
     // 광장 구역에서 끄고 켤 루트: 환경 + 캐릭터 패널(복제 포함) + 거울

@@ -43,6 +43,58 @@
     font-size: var(--font-caption);
 }
 
+.desktop__banner {
+    position: absolute;
+    top: 22%;
+    align-items: center;
+    max-width: 92%;
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius);
+    background-color: var(--color-surface-strong);
+    border-top-width: var(--space-1);
+    border-top-color: var(--color-warning);
+}
+
+.desktop__headline {
+    -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
+    font-size: var(--font-display);
+    color: var(--color-warning);
+}
+
+.desktop__detail {
+    font-size: var(--font-body);
+    color: var(--color-text);
+}
+
+.desktop__banner--compact {
+    top: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-top-width: 0;
+}
+
+.desktop__banner--compact .desktop__headline {
+    font-size: var(--font-body);
+    color: var(--color-text);
+}
+
+.desktop__banner--feed {
+    top: 60%;
+    border-top-color: var(--color-positive);
+}
+
+.desktop__banner--feed .desktop__headline {
+    font-size: var(--font-title);
+    color: var(--color-text);
+}
+
+.desktop__banner--feed .desktop__detail {
+    color: var(--color-warning);
+}
+
+.desktop__banner--hidden {
+    display: none;
+}
+
 /* ───── Esc 메뉴 ───── */
 
 .desktop__menu {

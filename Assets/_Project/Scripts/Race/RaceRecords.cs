@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using JobExperienceWorld.Network;
+using JobExperienceWorld.World;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -14,6 +15,7 @@ namespace JobExperienceWorld.Race
     /// 장애물 레이스 최고 기록 (지시서 024, 레이스 방의 씬 NetworkObject). 서버 권한:
     /// 완주한 기기가 SubmitRpc(초)를 보내면 서버가 사람(캐릭터 번호, 없으면 접속 번호)마다 최고 기록만 남기고 상위 10개를 NetworkList로 보낸다.
     /// 기록판(출발 홀·골인 옆)은 목록이 바뀔 때만 다시 쓴다. 관제 앱이 Top·ServerReset을 쓴다.
+    /// 지시서 039: 종목(_kind)마다 하나씩 등록하고 For(kind)로 찾는다 (레이스·미로 기록이 섞이지 않게).
     /// </summary>
     public class RaceRecords : NetworkBehaviour
     {
@@ -34,16 +36,23 @@ namespace JobExperienceWorld.Race
             public bool Equals(Record other) => Name.Equals(other.Name) && Seconds.Equals(other.Seconds);
         }
 
+        [Tooltip("이 기록판의 종목. 예전 씬(값 없음)은 레이스")]
+        [SerializeField] private ZoneKind _kind = ZoneKind.Race;
         [SerializeField] private Text[] _boards = Array.Empty<Text>();
 
         private NetworkList<Record> _top;
         // 서버만: 사람 키 → (이름, 최고 기록)
         private readonly Dictionary<string, (string name, float seconds)> _best = new Dictionary<string, (string, float)>();
 
-        public static RaceRecords Instance { get; private set; }
+        private static readonly Dictionary<ZoneKind, RaceRecords> ByKind = new Dictionary<ZoneKind, RaceRecords>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Instance = null;
+        private static void ResetStatics() => ByKind.Clear();
+
+        /// <summary>그 종목의 기록판. 없으면 null (다른 종목으로 대신하지 않는다).</summary>
+        public static RaceRecords For(ZoneKind kind) => ByKind.TryGetValue(kind, out var records) && records != null ? records : null;
+
+        public ZoneKind Kind => _kind;
 
         public IEnumerable<Record> Top
         {
@@ -56,7 +65,13 @@ namespace JobExperienceWorld.Race
         private void Awake()
         {
             _top = new NetworkList<Record>();
-            Instance = this;
+            if (For(_kind) != null)
+            {
+                Debug.LogWarning($"[RaceRecords] {_kind} 기록판이 이미 있어 '{name}'은 등록하지 않음");
+                return;
+            }
+
+            ByKind[_kind] = this;
         }
 
         public override void OnNetworkSpawn()
@@ -72,7 +87,7 @@ namespace JobExperienceWorld.Race
 
         public override void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (ByKind.TryGetValue(_kind, out var registered) && registered == this) ByKind.Remove(_kind);
             base.OnDestroy();
         }
 

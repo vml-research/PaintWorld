@@ -228,6 +228,19 @@ namespace JobExperienceWorld.Network
             _travelZones = null;
         }
 
+        /// <summary>내가 "광장으로 돌아가기"를 눌렀다 (설정 창·데스크톱 Esc 메뉴, 모든 구역). 다운 중이면 하지 않는다.</summary>
+        public static bool TryReturnToPlaza()
+        {
+            var local = Local;
+            var state = local != null ? local.GetComponent<JobExperienceWorld.Paint.PaintPlayerState>() : null;
+            if (local == null || (state != null && state.IsDown))
+            {
+                return false;
+            }
+
+            return local.MoveRigToSpawnPoint();
+        }
+
         /// <summary>리그를 내 스폰 지점으로 옮기고 부활 위치로 정한다 (입장 때, 운영자 "광장으로").</summary>
         internal bool MoveRigToSpawnPoint()
         {

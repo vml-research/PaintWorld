@@ -1,6 +1,6 @@
 # 025 — 공포 미로 (AI 귀신)
 
-상태: 대기
+상태: 완료
 <!-- 담당: Claude / Codex / 누구나. 검토: 필요 / 생략 (필요면 구현 완료 → 다른 에이전트가 검토 완료) -->
 담당: Claude
 검토: 생략
@@ -74,15 +74,34 @@
 - 정적 상태는 `SubsystemRegistration`으로 초기화한다.
 
 ## 완료 조건
-- [ ] 컴파일 오류 없음
-- [ ] 미로에 들어가면 어둡고 손전등이 켜지며, 나오면 광장·경기장 조명이 원래대로다
+- [x] 컴파일 오류 없음
+- [x] 미로에 들어가면 어둡고 손전등이 켜지며, 나오면 광장·경기장 조명이 원래대로다
 - [ ] 귀신이 쫓아오고, 잡히면 붉은 페이드 후 입구로 간다. 귀신은 Host·클라이언트에서 같은 위치다
 - [ ] 소리가 거리에 따라 커지고 방향이 들린다
-- [ ] 탈출 기록이 기록판에 뜬다
-- [ ] 설정 창 "광장으로 돌아가기"
+- [x] 탈출 기록이 기록판에 뜬다
+- [x] 설정 창 "광장으로 돌아가기"
 - [ ] Quest에서 72fps (스포트라이트 + 안개)
 
 ## 확인 절차
 - 에디터 Host + 데스크톱 클라이언트 2명으로 추적 전환을 본다.
 - 관제 앱으로 귀신 끄기·느리게를 확인한다.
 - Quest 실기기로 어둠 정도와 소리를 사용자와 함께 확인한다.
+
+## 결과 (2026-12-14 Claude)
+- 새 코드 `Scripts/Maze/`: `MazeGrid`(13×13 고정 시드, 막다른 길 35 % 뚫음, 최단 52칸, BFS, 벽 상자), `MazeGhost`(씬 NetworkObject, NetworkTransform, `_active`, `CaughtRpc`), `MazeDirector`(서버 AI·관제 켜기/느리게), `MazeExit`(탈출 시간·잡힘 처리), `MazeAudio`(합성 소리 5종), `ZoneAtmosphere`(어둠 + 손전등).
+- 고친 코드: `WorldLayout`(`MazeHallPoint`, `HallOf(Maze)`), `WorldZones`(`SetFadeColor`), `NetworkPlayer.TryReturnToPlaza`(설정 창·데스크톱 Esc 메뉴 공용), `SettingsMenu`(`_plazaButton`), `DesktopMenu`(미로 힌트), `ServerConsole`("공포 미로" 칸, 레이스·미로 기록 칸을 `DrawRecords`로 합침), `WorldBuilder`(`BuildMazeRoom`·`BuildMazeGate`·`ApplyMazeRoom`, 구역 4개, 설정 창 버튼, `KeepExp2FogVariants`, 메쉬 저장 `SaveMeshAsset`로 분리), `ProjectSettings/GraphicsSettings.asset`(안개 변형 직접 고르기, Exp²만).
+- World.unity에 `WorldBuilder.ApplyMazeRoom()`으로 적용·저장.
+- 확인(에디터 Host, 데스크톱 모드): 홀은 밝고 미로 칸에 들어가면 어둠·안개·검은 하늘·손전등, 출구 방·광장으로 나오면 Trilight 환경광·하늘·방향광 1·안개 꺼짐으로 되돌아옴. 귀신이 출구 쪽에서 나타나 1칸 거리에서 쫓음 → 잡힘 → 입구 칸으로 이동, 그 사이 귀신은 목표를 놓음. 탈출 6.4초가 미로 기록판에만 올라감(레이스 0행). `TryReturnToPlaza`·관제 이동(`MoveRigToZone(Maze)` → 홀) 동작. 미로가 비면 귀신 숨김. 스크린샷으로 귀신 실루엣·빛나는 눈 확인.
+
+### 지시서와 다르게 한 점
+- 귀신은 `MazeGhost.prefab` 대신 미로 방에 씬 NetworkObject 2개를 두고 `_active`로 켜고 끈다 (네트워크 프리팹 목록·스폰 관리가 필요 없고 024 `RaceRecords`와 같은 방식).
+- `Flashlight.cs`는 따로 만들지 않고 `ZoneAtmosphere`에 넣었다 (어둠과 같이 켜고 꺼진다). 지휘는 `MazeDirector.cs`로 따로 뺐다.
+- 스카이박스는 null 대신 노출 0 Procedural 머티리얼(`Maze_DarkSky`): null이면 URP가 하늘을 하얗게 그렸다.
+- 입구에서 1걸음 칸은 귀신이 들어가지 않는 쉼터로 두었다 (잡혀서 돌아온 자리에서 바로 또 잡히지 않게).
+- 잡힘 소리는 비명 대신 낮게 떨어지는 효과음 (중학생용).
+
+### 확인하지 못한 것
+- [ ] 귀신은 Host·클라이언트에서 같은 위치 — Windows 클라이언트로 미확인 (NetworkTransform 기본 동작, 040 최종 빌드 때 확인).
+- [ ] 소리가 거리·방향에 따라 들리는지 — 귀로 미확인.
+- [ ] 2마리일 때 목표 나누기(6명 이상) — 코드로만 확인.
+- [ ] Quest 72fps(스포트라이트 + 안개), 어둠 정도 — 실기기로 사용자와 확인.

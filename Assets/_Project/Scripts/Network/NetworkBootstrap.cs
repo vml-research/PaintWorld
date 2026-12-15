@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using JobExperienceWorld.Character;
 using JobExperienceWorld.Config;
 using JobExperienceWorld.Server;
 using Unity.Netcode;
@@ -43,6 +44,8 @@ namespace JobExperienceWorld.Network
         private Coroutine _reconnectRoutine;
         private bool _kicked;
         private bool _hasConsole;
+        private float _connectionDeadline = float.PositiveInfinity;
+        private bool _delayed, _recoveryPending, _connected;
 
         private IEnumerator Start()
         {
@@ -102,7 +105,37 @@ namespace JobExperienceWorld.Network
                 PointsReporter.Create(config.httpPort);
             }
 
+            if (_role == NetworkRole.Client) _connectionDeadline = Time.unscaledTime + 10f;
             StartNetwork();
+            if (_hasConsole) StartCoroutine(RefreshConsoleCharacters());
+        }
+
+        private IEnumerator RefreshConsoleCharacters()
+        {
+            var interval = new WaitForSecondsRealtime(5f);
+            while (!_isQuitting)
+            {
+                if (_networkManager.IsServer && _networkManager.ConnectedClientsIds.Count > 0)
+                {
+                    yield return CharacterService.Instance.LoadList(_ => { });
+                }
+
+                yield return interval;
+            }
+        }
+
+        private void Update()
+        {
+            if (_role != NetworkRole.Client || _kicked || _isQuitting) return;
+            if (!_connected && Time.unscaledTime >= _connectionDeadline)
+            {
+                _delayed = true;
+                AnnouncementDisplay.TryShowConnection("게임 서버 연결이 늦어지고 있어요. 다시 연결 중이에요.", 0f);
+            }
+            else if (_recoveryPending && AnnouncementDisplay.TryShowConnection("게임 서버에 연결됐어요.", 3f))
+            {
+                _recoveryPending = false;
+            }
         }
 
         private void OnApplicationQuit()
@@ -214,6 +247,9 @@ namespace JobExperienceWorld.Network
             }
             else if (clientId == _networkManager.LocalClientId)
             {
+                _connected = true;
+                _recoveryPending = _delayed;
+                _delayed = false;
                 Debug.Log($"[Network] 서버 접속 완료 (clientId {clientId})");
             }
         }
@@ -248,11 +284,16 @@ namespace JobExperienceWorld.Network
             }
 
             ServerMessages.UnregisterClientHandlers(_networkManager);
+            // 첫 연결 실패가 반복돼도 최초 10초 기준을 다시 시작하지 않는다.
+            if (_connected) _connectionDeadline = Time.unscaledTime;
+            _connected = false;
+            _recoveryPending = false;
             if (_networkManager.DisconnectReason == ServerMessages.KickReason)
             {
                 // 운영자가 내보냈으면 자동 재접속하지 않는다 (앱을 다시 켜면 들어올 수 있음).
                 _kicked = true;
-                AnnouncementDisplay.ShowPersistent("운영자가 연결을 끊었어요. 앱을 다시 켜면 들어올 수 있어요.");
+                AnnouncementDisplay.ShowPersistent(ServerMessages.KickReason + ". 앱을 다시 켜면 들어올 수 있어요.");
+                return;
             }
 
             ScheduleReconnect();
@@ -274,7 +315,7 @@ namespace JobExperienceWorld.Network
             yield return new WaitForSeconds(ReconnectDelaySeconds);
             _reconnectRoutine = null;
 
-            if (!_isQuitting && !_networkManager.IsListening)
+            if (!_isQuitting && !_kicked && !_networkManager.IsListening)
             {
                 StartNetwork();
             }

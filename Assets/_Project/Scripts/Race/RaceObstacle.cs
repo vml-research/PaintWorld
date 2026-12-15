@@ -100,7 +100,8 @@ namespace JobExperienceWorld.Race
                     break;
                 case Motion.Tile:
                     SetHidden(t >= _openFrom && t < _openTo);
-                    var warn = !_hidden && t >= _openFrom - WarnSeconds && t < _openFrom;
+                    var untilHidden = Mathf.Repeat(_openFrom - t, _period);
+                    var warn = !_hidden && untilHidden > 0f && untilHidden <= WarnSeconds;
                     transform.localPosition = _basePosition + (warn ? new Vector3(0f, -0.05f, 0.04f * Mathf.Sin(t * 60f)) : Vector3.zero);
                     break;
             }

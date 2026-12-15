@@ -71,6 +71,9 @@ namespace JobExperienceWorld.Player
 
         private VisualElement _menu, _crosshair;
         private Label _hint;
+        private VisualElement _banner;
+        private Label _headline, _detail;
+        private PaintPlayerState _paint;
         private Button _plaza;
         private string _lastHint;
         private float _nextHint;
@@ -105,6 +108,9 @@ namespace JobExperienceWorld.Player
             _menu = root.Q("menu");
             _crosshair = root.Q("crosshair");
             _hint = root.Q<Label>("hint");
+            _banner = root.Q("banner");
+            _headline = root.Q<Label>("headline");
+            _detail = root.Q<Label>("detail");
             _plaza = root.Q<Button>("plaza");
 
             var controls = root.Q("controls");
@@ -167,6 +173,19 @@ namespace JobExperienceWorld.Player
             }
         }
 
+        private void LateUpdate()
+        {
+            var hud = _paint != null ? _paint.Hud : null;
+            var hidden = IsOpen || hud == null || hud.Headline.Length == 0;
+            _banner.EnableInClassList("desktop__banner--hidden", hidden);
+            if (hidden) return;
+            _headline.text = hud.Headline;
+            _detail.text = hud.Detail;
+            _banner.EnableInClassList("desktop__banner--compact", hud.Compact);
+            _banner.EnableInClassList("desktop__banner--feed", hud.IsFeed);
+            _detail.EnableInClassList("desktop__banner--hidden", hud.Detail.Length == 0);
+        }
+
         private void RefreshHint()
         {
             var locked = Cursor.lockState == CursorLockMode.Locked;
@@ -174,6 +193,7 @@ namespace JobExperienceWorld.Player
 
             var local = NetworkPlayer.Local;
             var state = local != null ? local.GetComponent<PaintPlayerState>() : null;
+            _paint = state;
             var down = state != null && state.IsDown;
             _plaza.SetEnabled(local != null && !down);
 
@@ -196,7 +216,11 @@ namespace JobExperienceWorld.Player
             }
             else if (WorldZones.Instance != null && WorldZones.Instance.CurrentKind == ZoneKind.Race)
             {
-                hint = "WASD 걷기 · Space 점프 · 장애물을 피해 골인! · Esc 메뉴";
+                hint = "화살표 따라 좌우로 · Space 점프 · 흔들리는 발판 피하기 · Esc 메뉴";
+            }
+            else if (WorldZones.Instance != null && WorldZones.Instance.CurrentKind == ZoneKind.Maze)
+            {
+                hint = "홀 중앙에서 저장 · 둘이 모이면 길 안내 · 무서우면 Esc → 광장으로";
             }
             else
             {
@@ -238,15 +262,10 @@ namespace JobExperienceWorld.Player
 
         private void GoToPlaza()
         {
-            var local = NetworkPlayer.Local;
-            var state = local != null ? local.GetComponent<PaintPlayerState>() : null;
-            if (local == null || (state != null && state.IsDown))
+            if (NetworkPlayer.TryReturnToPlaza())
             {
-                return;
+                Close();
             }
-
-            local.MoveRigToSpawnPoint();
-            Close();
         }
 
         private static void Quit()

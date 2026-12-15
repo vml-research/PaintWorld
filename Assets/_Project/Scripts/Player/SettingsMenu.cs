@@ -8,6 +8,7 @@ namespace JobExperienceWorld.Player
     /// 설정 창 (씬에 하나). 왼손 컨트롤러의 메뉴 버튼(☰)으로 열고 닫으며, 열 때 눈앞 0.7 m에 나타난다. 멀리 걸어가면 저절로 닫힌다.
     ///   - 왼손잡이: 양손 역할 바꾸기 (ControlSettings)
     ///   - 비네트: 멀미 방지 시야 가림 세기 약·중·강
+    ///   - 광장으로 돌아가기 (지시서 025, 모든 구역: 미로가 무서우면 바로 나온다)
     /// UI 레이는 주로 쓰는 손에만 켠다 (다른 손 트리거는 점프라 레이가 있으면 판을 누를 때 함께 점프한다).
     /// </summary>
     public class SettingsMenu : MonoBehaviour
@@ -22,6 +23,7 @@ namespace JobExperienceWorld.Player
         [SerializeField] private Text _vignetteLabel;
         [SerializeField] private Text _description;
         [SerializeField] private Button _closeButton;
+        [SerializeField] private Button _plazaButton;
         [SerializeField] private Button _debugButton;
         [SerializeField] private GameObject _debugPanel;
 
@@ -34,6 +36,10 @@ namespace JobExperienceWorld.Player
             _panel.SetActive(false);
             _leftHandedButton.onClick.AddListener(() => ControlSettings.LeftHanded = !ControlSettings.LeftHanded);
             _closeButton.onClick.AddListener(Close);
+            if (_plazaButton != null) _plazaButton.onClick.AddListener(() =>
+            {
+                if (JobExperienceWorld.Network.NetworkPlayer.TryReturnToPlaza()) Close();
+            });
             if (_vignetteButton != null) _vignetteButton.onClick.AddListener(ControlSettings.NextVignetteLevel);
             if (_debugPanel != null) _debugPanel.SetActive(false);
             if (_debugButton != null) _debugButton.onClick.AddListener(() =>

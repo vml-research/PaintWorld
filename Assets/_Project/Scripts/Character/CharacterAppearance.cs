@@ -54,6 +54,7 @@ namespace JobExperienceWorld.Character
         public void ResetToDefault()
         {
             ClearAccessories();
+            ApplyBuild(0f);
 
             if (_instanceMaterials.Count == 0)
             {
@@ -103,6 +104,18 @@ namespace JobExperienceWorld.Character
             }
         }
 
+        // 체형 body.build(-1~1) → 공유 메시 블렌드셰이프 Slim·Chubby. 관절은 그대로라 AvatarBody·히트박스는 영향 없음.
+        private void ApplyBuild(float build)
+        {
+            foreach (var r in _skinRenderers)
+            {
+                if (r is SkinnedMeshRenderer skinned)
+                {
+                    CharacterBody.Apply(skinned, build);
+                }
+            }
+        }
+
         private void AttachAccessories(CharacterData data)
         {
             if (_accessoryDatabase == null)
@@ -118,6 +131,8 @@ namespace JobExperienceWorld.Character
             {
                 Debug.LogWarning($"[CharacterAppearance] 캐릭터 {data.id}: {issue}");
             }
+
+            ApplyBuild(sanitized.body != null ? sanitized.body.build : 0f);
 
             foreach (var entry in sanitized.accessories)
             {

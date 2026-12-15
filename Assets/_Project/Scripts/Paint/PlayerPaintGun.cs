@@ -670,7 +670,7 @@ namespace JobExperienceWorld.Paint
                    (_state == null || !_state.IsDown) && ArenaMatch.CanFire; // 라운드 카운트다운·결과 중에는 막는다
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void FireRpc(Vector3 origin, Vector3 direction, ushort shotId, float charge, byte swingId, bool special)
         {
             var arena = PaintArena.Instance;
@@ -862,7 +862,7 @@ namespace JobExperienceWorld.Paint
             }
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void SwingRpc(Vector3 from, Vector3 to, byte swingId)
         {
             var arena = PaintArena.Instance;
@@ -918,7 +918,7 @@ namespace JobExperienceWorld.Paint
             !float.IsNaN(value.y) && !float.IsInfinity(value.y) &&
             !float.IsNaN(value.z) && !float.IsInfinity(value.z);
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void WipeRpc(Vector3 point)
         {
             var arena = PaintArena.Instance;
