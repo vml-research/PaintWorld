@@ -19,7 +19,11 @@ namespace JobExperienceWorld.Paint
         {
             var turf = TurfManager.Instance;
             if (turf == null) return;
+            // 물감 폭풍(053a): 남은 60초부터 칠하기 반지름 ×1.5
+            var storm = ArenaMatch.StormActive;
+            if (storm) radius *= ArenaRules.StormPaintScale;
             var cells = turf.ServerPaint(point, normal, radius, color < 0 ? ColorIndex : color, delay);
+            _state?.ServerAddRoundCells(cells, storm);
             if (credit) _state?.ServerAddSpecialCells(cells);
         }
 

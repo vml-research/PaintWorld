@@ -49,7 +49,7 @@ namespace JobExperienceWorld.Paint
             _nextRefresh = Time.time + RefreshInterval;
             _builder.Clear();
 
-            // 라운드 (지시서 023): 맨 위 남은 시간, 결과 중에는 1~3위와 MVP
+            // 라운드 (지시서 023): 맨 위 남은 시간, 결과 중에는 1~3위와 칭호 (053a)
             var status = ArenaMatch.StatusText(out var urgent);
             if (status.Length > 0)
             {
@@ -108,7 +108,7 @@ namespace JobExperienceWorld.Paint
             rows.Sort((a, b) => a.percent == b.percent ? a.color.CompareTo(b.color) : b.percent.CompareTo(a.percent));
         }
 
-        internal static string BuildResults(TurfManager turf, out string winner)
+        internal static string BuildResults(TurfManager turf, string titles, out string winner)
         {
             winner = "칠한 사람이 없어요";
             var rows = new List<(int color, float percent)>();
@@ -129,21 +129,12 @@ namespace JobExperienceWorld.Paint
                 result.Append("칠한 사람이 없어요\n");
             }
 
-            PlayerPaintGun mvp = null;
-            foreach (var gun in PlayerPaintGun.All)
+            // 결과 칭호 (지시서 053a, 예전 MVP = 다운왕)
+            if (!string.IsNullOrEmpty(titles))
             {
-                if (gun.State != null && gun.State.Downs > 0 && (mvp == null || gun.State.Downs > mvp.State.Downs ||
-                    (gun.State.Downs == mvp.State.Downs && gun.OwnerClientId < mvp.OwnerClientId)))
-                {
-                    mvp = gun;
-                }
+                result.Append(titles).Append('\n');
             }
 
-            if (mvp != null)
-            {
-                var name = mvp.NetPlayer != null ? mvp.NetPlayer.DisplayName : $"플레이어 {mvp.OwnerClientId}";
-                result.Append($"MVP {name} (다운 {mvp.State.Downs})\n");
-            }
             return result.ToString();
         }
 

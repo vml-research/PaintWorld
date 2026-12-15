@@ -70,6 +70,13 @@ namespace JobExperienceWorld.Paint
 
         public int TotalCells => _cellPositions?.Length ?? 0;
 
+        /// <summary>색별 칸 수를 into에 복사한다 (순위 계산용, 053a). 모든 기기에서 쓸 수 있다.</summary>
+        public void CopyCounts(List<int> into)
+        {
+            into.Clear();
+            for (var i = 0; i < _colorCounts.Count; i++) into.Add(_colorCounts[i]);
+        }
+
         /// <summary>색별 칠한 비율 (0~100). 모든 기기에서 쓸 수 있다.</summary>
         public float Percent(int color)
         {

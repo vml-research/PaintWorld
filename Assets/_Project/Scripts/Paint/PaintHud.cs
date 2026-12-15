@@ -9,6 +9,7 @@ namespace JobExperienceWorld.Paint
     ///   - VR: 총을 들지 않은 손(기본 왼손) 위에 작은 판 — HP 바, 잉크 바(내 색), 내 색이 칠한 %
     ///   - 데스크톱: 화면 왼쪽 아래 같은 내용 (OnGUI)
     ///   - 다운: 관전석으로 이동하기 전까지 눈앞 회색 판, 나와 관련된 다운 알림은 3초 표시
+    ///   - 053a: 내 순위·1위와의 차이 줄(오르면 노랑+소리, 내려가면 빨강), 물감 폭풍 알림, 결과 때 내 순위·칭호
     /// PaintPlayerState가 만든다.
     /// </summary>
     public class PaintHud : MonoBehaviour
@@ -36,6 +37,12 @@ namespace JobExperienceWorld.Paint
         private Canvas _feedCanvas;
         private Text _floatingFeed;
         private Text _detail;
+        private Text _rankText;
+        private readonly System.Collections.Generic.List<int> _counts = new();
+        private string _rankLine = "";
+        private int _rank;
+        private float _rankFlashUntil;
+        private bool _rankFlashUp;
         private string _feed, _reward;
         private float _feedUntil;
         private ArenaMatch.Phase _lastPhase;
@@ -84,7 +91,12 @@ namespace JobExperienceWorld.Paint
             else if (phase == ArenaMatch.Phase.Results)
             {
                 Headline = "경기 종료!";
-                Detail = match.Winner;
+                Detail = $"{match.Winner}\n{PersonalResult(match)}";
+            }
+            else if (phase == ArenaMatch.Phase.Playing && ArenaRules.IsStormNotice(true, match.Remaining))
+            {
+                Headline = "물감 폭풍!";
+                Detail = "마지막 1분 · 칠하기 1.5배 · 잉크 2배";
             }
             else if (feed)
             {
@@ -137,6 +149,8 @@ namespace JobExperienceWorld.Paint
             Anchor(specialBadge.rectTransform, new Vector2(0.72f, 0.19f), new Vector2(0.98f, 0.36f));
             hud._specialText = Label(specialBadge.rectTransform, font, "", 42, Vector2.zero, Vector2.one);
             hud._specialText.alignment = TextAnchor.MiddleCenter;
+            hud._rankText = Label(rect, font, "", 54, new Vector2(0.04f, 0.01f), new Vector2(0.96f, 0.18f));
+            hud._rankText.fontStyle = FontStyle.Bold;
             hud._feedCanvas = NewCanvas("DownFeed", hud.transform, new Vector2(1500f, 360f), 0.00042f);
             var feed = (RectTransform)hud._feedCanvas.transform;
             Anchor(Image(feed, new Color(0.047f, 0.055f, 0.071f, 0.86f)).rectTransform, Vector2.zero, Vector2.one);
@@ -231,6 +245,55 @@ namespace JobExperienceWorld.Paint
             _specialText.color = Color.white;
             _info.text = InfoText();
             _info.color = PointsFlashing ? PointsFlashColor : Color.white;
+            UpdateRank();
+            _rankText.text = _rankLine;
+            _rankText.color = RankColor;
+        }
+
+        // 내 순위와 1위와의 차이 (053a). 진행 중 순위가 바뀌면 1초 강조 (오르면 노랑 + 소리, 내려가면 빨강).
+        private static readonly Color RankDownColor = new Color(1f, 0.45f, 0.4f);
+        private Color RankColor => Time.time < _rankFlashUntil ? (_rankFlashUp ? PointsFlashColor : RankDownColor) : Color.white;
+
+        private void UpdateRank()
+        {
+            var turf = TurfManager.Instance;
+            var match = ArenaMatch.Instance;
+            var phase = match != null && match.IsSpawned ? match.CurrentPhase : ArenaMatch.Phase.Waiting;
+            if (turf == null || phase == ArenaMatch.Phase.Countdown)
+            {
+                _rankLine = "";
+                _rank = 0;
+                return;
+            }
+
+            turf.CopyCounts(_counts);
+            var rank = ArenaRules.Rank(_counts, _state.ColorIndex, out _);
+            if (phase == ArenaMatch.Phase.Playing && _rank > 0 && rank > 0 && rank != _rank)
+            {
+                _rankFlashUp = rank < _rank;
+                _rankFlashUntil = Time.time + 1f;
+                if (_rankFlashUp && _inArena) PaintSfx.Instance?.Play2D(PaintSfx.Clip.HitConfirm, 0.5f);
+            }
+
+            _rank = rank;
+            _rankLine = ArenaRules.RankText(_counts, _state.ColorIndex, turf.TotalCells);
+        }
+
+        // 결과 줄: "나 2위 · 빨강 18.5% · 다운 2 · 칠하기왕"
+        private string PersonalResult(ArenaMatch match)
+        {
+            var turf = TurfManager.Instance;
+            var line = "나 ";
+            if (turf != null)
+            {
+                turf.CopyCounts(_counts);
+                var rank = ArenaRules.Rank(_counts, _state.ColorIndex, out _);
+                line += rank > 0 ? $"{rank}위 · {PaintPalette.Names[_state.ColorIndex]} {turf.Percent(_state.ColorIndex):0.0}%" : "칠한 곳 없음";
+            }
+
+            line += $" · 다운 {_state.Downs}";
+            var titles = match.TitlesOf(_state.OwnerClientId);
+            return titles.Length > 0 ? $"{line} · {titles}!" : line;
         }
 
         private float SpecialFill() => _state.SpecialActive
@@ -262,6 +325,8 @@ namespace JobExperienceWorld.Paint
         private bool PointsFlashing => Time.time < _pointsFlashUntil;
 
 #if UNITY_EDITOR || UNITY_STANDALONE
+        private GUIStyle _rankStyle;
+
         private void OnGUI()
         {
             if (Locomotion.Local == null || !Locomotion.Local.IsDesktopMode || _state == null)
@@ -283,6 +348,14 @@ namespace JobExperienceWorld.Paint
             if (_specialPrompt != null) _specialPrompt.DrawDesktop();
 
             var y = Screen.height - 165;
+            if (_rankLine.Length > 0)
+            {
+                GUI.Box(new Rect(10, y - 34, 340, 30), GUIContent.none);
+                _rankStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold };
+                _rankStyle.normal.textColor = RankColor;
+                GUI.Label(new Rect(20, y - 31, 320, 26), _rankLine, _rankStyle);
+            }
+
             GUI.Box(new Rect(10, y, 340, 68), GUIContent.none);
             var info = InfoText(false);
             var previousColor = GUI.color;

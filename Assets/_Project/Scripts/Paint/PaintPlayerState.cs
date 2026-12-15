@@ -93,6 +93,9 @@ namespace JobExperienceWorld.Paint
         public int PointsEarned => _pointsEarned.Value;
         public float DownSince { get; private set; }
         public byte RespawnArea { get; private set; }
+        // 결과 칭호 (지시서 053a, 서버만): 이번 라운드에 새로 칠한 칸 (필살기 포함) / 물감 폭풍 중 칠한 칸
+        public int RoundCells { get; private set; }
+        public int StormCells { get; private set; }
 
         public static event System.Action<PaintPlayerState, PaintPlayerState, PaintWeaponType> Downed;
 
@@ -270,7 +273,9 @@ namespace JobExperienceWorld.Paint
             var inkMultiplier = OnOwnColor ? OwnColorInkMultiplier : 1f;
             if (_serverInk < MaxInk && Time.time - _lastSpendTime > InkRegenDelay / inkMultiplier)
             {
-                _serverInk = Mathf.Min(MaxInk, _serverInk + InkRegenPerSecond * inkMultiplier * dt);
+                // 물감 폭풍(053a): 회복 속도만 ×2 (대기 시간은 그대로)
+                var storm = ArenaMatch.StormActive ? ArenaRules.StormInkScale : 1f;
+                _serverInk = Mathf.Min(MaxInk, _serverInk + InkRegenPerSecond * inkMultiplier * storm * dt);
                 SyncInk();
             }
         }
@@ -296,6 +301,19 @@ namespace JobExperienceWorld.Paint
         {
             _serverInk = Mathf.Min(MaxInk, _serverInk + amount);
             SyncInk();
+        }
+
+        /// <summary>서버: 라운드 칭호용으로 새로 칠한 칸을 센다 (필살기 중에도 센다).</summary>
+        public void ServerAddRoundCells(int cells, bool storm)
+        {
+            if (!IsServer || cells <= 0) return;
+            RoundCells += cells;
+            if (storm) StormCells += cells;
+        }
+
+        public void ServerResetRoundStats()
+        {
+            RoundCells = StormCells = 0;
         }
 
         public void ServerAddSpecialCells(int cells)

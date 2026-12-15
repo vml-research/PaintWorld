@@ -1,6 +1,8 @@
 using JobExperienceWorld.Network;
 using Unity.Netcode;
 using Unity.Collections;
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 namespace JobExperienceWorld.Paint
@@ -28,6 +30,8 @@ namespace JobExperienceWorld.Paint
 
         private readonly NetworkVariable<FixedString4096Bytes> _results = new();
         private readonly NetworkVariable<FixedString64Bytes> _winner = new();
+        // 결과 칭호 주인 (지시서 053a): 칭호 순서(ArenaRules.Title)대로 접속 번호를 ","로 이음, 없으면 빈칸
+        private readonly NetworkVariable<FixedString64Bytes> _titleOwners = new();
         public string Winner => _winner.Value.ToString();
         public string Results => _results.Value.ToString();
         internal uint DecisionId { get; private set; }
@@ -37,6 +41,21 @@ namespace JobExperienceWorld.Paint
             DecisionId++;
             _results.Value = default;
             _winner.Value = default;
+            _titleOwners.Value = default;
+        }
+
+        /// <summary>이 접속 번호가 받은 칭호 이름들 ("칠하기왕 · 막판왕"), 없으면 "".</summary>
+        public string TitlesOf(ulong clientId)
+        {
+            var parts = _titleOwners.Value.ToString().Split(',');
+            var names = "";
+            for (var i = 0; i < parts.Length && i < ArenaRules.TitleCount; i++)
+            {
+                if (!ulong.TryParse(parts[i], out var owner) || owner != clientId) continue;
+                names += (names.Length > 0 ? " · " : "") + ArenaRules.TitleNames[i];
+            }
+
+            return names;
         }
 
         private int _lastBeepSecond = -1;
@@ -52,6 +71,16 @@ namespace JobExperienceWorld.Paint
         public bool RoundMode => _roundMode.Value;
         public Phase CurrentPhase => (Phase)_phase.Value;
         public float Remaining => IsSpawned ? Mathf.Max(0f, (float)(_phaseEnd.Value - NetworkManager.ServerTime.Time)) : 0f;
+
+        /// <summary>물감 폭풍 중인가 (053a, 진행 중 남은 60초 ~ 끝). 라운드 오브젝트가 없거나 자유 모드면 false.</summary>
+        public static bool StormActive
+        {
+            get
+            {
+                var match = Instance;
+                return match != null && match.IsSpawned && ArenaRules.IsStorm(match.CurrentPhase == Phase.Playing, match.Remaining);
+            }
+        }
 
         /// <summary>지금 쏘기·필살기를 쓸 수 있나 (카운트다운·결과 중이면 false). 라운드 오브젝트가 없으면 예전처럼 true.</summary>
         public static bool CanFire
@@ -79,7 +108,9 @@ namespace JobExperienceWorld.Paint
                     return $"곧 시작 {Mathf.Max(1, seconds)}";
                 case Phase.Playing:
                     urgent = seconds <= UrgentSeconds;
-                    return $"남은 시간 {seconds / 60}:{seconds % 60:00}";
+                    return ArenaRules.IsStorm(true, match.Remaining)
+                        ? $"물감 폭풍 {seconds / 60}:{seconds % 60:00}"
+                        : $"남은 시간 {seconds / 60}:{seconds % 60:00}";
                 case Phase.Results:
                     return "라운드 끝!";
                 default:
@@ -152,6 +183,7 @@ namespace JobExperienceWorld.Paint
             foreach (var gun in PlayerPaintGun.All)
             {
                 var state = gun.State;
+                state?.ServerResetRoundStats();
                 var feet = gun.NetPlayer != null ? gun.NetPlayer.Feet : null;
                 var inArena = feet != null && PaintArena.Instance != null && PaintArena.Instance.Contains(feet.position);
                 if (state != null && (inArena || state.IsDown)) state.ServerRoundStart();
@@ -168,11 +200,47 @@ namespace JobExperienceWorld.Paint
             DecisionId++;
             foreach (var gun in PlayerPaintGun.All) gun.State?.ServerEndSpecial(); // 결과 중 점수가 움직이지 않게
             TurfManager.Instance?.ServerFlushCounts();
+            var titles = ServerAwardTitles(out var owners);
             var result = new FixedString4096Bytes();
-            result.CopyFromTruncated(PaintScoreboard.BuildResults(TurfManager.Instance, out var winner));
+            result.CopyFromTruncated(PaintScoreboard.BuildResults(TurfManager.Instance, titles, out var winner));
             _winner.Value = new FixedString64Bytes(winner);
+            _titleOwners.Value = new FixedString64Bytes(owners);
             _results.Value = result;
             Debug.Log("[ArenaMatch] 라운드 끝");
+        }
+
+        // 칭호 3개를 고르고 코인을 준다. 반환 = 점수판 줄 ("칠하기왕 민수 · 다운왕 별(3)"), owners = "접속번호,접속번호,접속번호"
+        private static string ServerAwardTitles(out string owners)
+        {
+            var guns = new List<PlayerPaintGun>();
+            var entries = new List<ArenaRules.Entry>();
+            foreach (var gun in PlayerPaintGun.All)
+            {
+                if (gun.State == null) continue;
+                guns.Add(gun);
+                entries.Add(new ArenaRules.Entry(gun.OwnerClientId, gun.State.RoundCells, gun.State.Downs, gun.State.StormCells));
+            }
+
+            var line = new StringBuilder();
+            var ids = new StringBuilder();
+            var picks = ArenaRules.PickAll(entries); // 한 사람당 칭호 하나
+            for (var t = 0; t < ArenaRules.TitleCount; t++)
+            {
+                var title = (ArenaRules.Title)t;
+                var index = picks[t];
+                if (t > 0) ids.Append(',');
+                if (index < 0) continue;
+                var gun = guns[index];
+                ids.Append(gun.OwnerClientId);
+                gun.State.ServerAddPoints(ArenaRules.TitleCoins);
+                var name = gun.NetPlayer != null ? gun.NetPlayer.DisplayName : $"플레이어 {gun.OwnerClientId}";
+                if (line.Length > 0) line.Append("  ·  ");
+                line.Append($"{ArenaRules.TitleNames[t]} {name}");
+                if (title == ArenaRules.Title.Downs) line.Append($"({gun.State.Downs})");
+            }
+
+            owners = ids.ToString();
+            return line.ToString();
         }
 
         private static bool AnyoneInArena()
@@ -221,6 +289,9 @@ namespace JobExperienceWorld.Paint
             if (phase != Phase.Countdown && phase != Phase.Playing) return;
             var second = Mathf.CeilToInt(Remaining);
             if (second == _lastBeepSecond) return;
+            // 물감 폭풍 시작(남은 60초)에 호루라기 (053a)
+            if (phase == Phase.Playing && _lastBeepSecond > (int)ArenaRules.StormSeconds && second <= (int)ArenaRules.StormSeconds && LocalNearArena())
+                PaintSfx.Instance?.Play2D(PaintSfx.Clip.Whistle, 0.7f);
             _lastBeepSecond = second;
             if (second < 1 || (phase == Phase.Playing && second > UrgentSeconds) || !LocalNearArena()) return;
             PaintSfx.Instance?.Play2D(PaintSfx.Clip.Beep, 0.5f);
