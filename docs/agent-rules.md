@@ -316,6 +316,7 @@ Assets/
       Paint/         # 물감총 아레나
       Title/         # 타이틀 메뉴·무대 연출
       Server/        # 서버 관제 앱 (창 모드 서버 패널·관찰 카메라·캐릭터 서버 프로세스·공지/퇴장 메시지)
+      UI/            # UiPalette: uGUI·OnGUI 색 상수 (UI/Theme/Tokens.uss와 같은 값, 기준 docs/design/ui-guide.md)
       World/         # 월드 인터랙션, 스폰 포인트
       Config/        # config.json 로딩
     Prefabs/
@@ -324,6 +325,7 @@ Assets/
     UI/              # UI Toolkit: Theme/(Tokens.uss·tss), Fonts/(Pretendard), Resources/(런타임에 만드는 화면의 UXML·USS·PanelSettings)
   Editor/
     BuildScript.cs
+    Tests/           # EditMode 테스트 (UiPaletteTests: Tokens.uss ↔ UiPalette)
   StreamingAssets/
     config.json
 tools/               # deploy.sh / deploy.ps1, seed_test_characters.py (샘플 업로드)

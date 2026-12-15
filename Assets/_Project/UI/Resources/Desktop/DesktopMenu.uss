@@ -39,8 +39,8 @@
 .desktop__hint {
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius);
-    background-color: var(--color-surface);
-    font-size: var(--font-caption);
+    background-color: var(--color-overlay);
+    font-size: var(--desktop-font-caption);
 }
 
 .desktop__banner {
@@ -50,19 +50,19 @@
     max-width: 92%;
     padding: var(--space-3) var(--space-5);
     border-radius: var(--radius);
-    background-color: var(--color-surface-strong);
+    background-color: var(--color-overlay-strong);
     border-top-width: var(--space-1);
     border-top-color: var(--color-warning);
 }
 
 .desktop__headline {
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
-    font-size: var(--font-display);
+    font-size: var(--desktop-font-display);
     color: var(--color-warning);
 }
 
 .desktop__detail {
-    font-size: var(--font-body);
+    font-size: var(--desktop-font-body);
     color: var(--color-text);
 }
 
@@ -73,7 +73,7 @@
 }
 
 .desktop__banner--compact .desktop__headline {
-    font-size: var(--font-body);
+    font-size: var(--desktop-font-body);
     color: var(--color-text);
 }
 
@@ -83,7 +83,7 @@
 }
 
 .desktop__banner--feed .desktop__headline {
-    font-size: var(--font-title);
+    font-size: var(--desktop-font-title);
     color: var(--color-text);
 }
 
@@ -105,7 +105,7 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: var(--color-surface);
+    background-color: var(--color-overlay);
 }
 
 .desktop__menu--hidden {
@@ -118,11 +118,11 @@
     border-radius: var(--radius);
     border-width: 2px;
     border-color: var(--color-accent);
-    background-color: var(--color-surface-strong);
+    background-color: var(--color-overlay-strong);
 }
 
 .desktop__title {
-    font-size: var(--font-title);
+    font-size: var(--desktop-font-title);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
     margin-bottom: var(--space-4);
 }
@@ -144,12 +144,12 @@
     width: 220px;
     color: var(--color-accent);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
-    font-size: var(--font-caption);
+    font-size: var(--desktop-font-caption);
 }
 
 .desktop__action {
     flex-shrink: 1;
-    font-size: var(--font-caption);
+    font-size: var(--desktop-font-caption);
 }
 
 /* 버튼 순서 고정: 왼쪽 종료(조용히) / 가운데 광장 / 오른쪽 계속하기(강조) */
@@ -164,21 +164,21 @@
     border-radius: var(--radius-small);
     border-width: 1px;
     border-color: var(--color-border-subtle);
-    background-color: var(--color-track);
+    background-color: var(--color-raised);
     color: var(--color-text);
-    font-size: var(--font-caption);
+    font-size: var(--desktop-font-caption);
     transition-duration: var(--time-fast);
     transition-property: background-color;
 }
 
 .desktop__button:hover {
-    background-color: var(--color-border-subtle);
+    background-color: var(--color-hover);
     border-color: var(--color-accent);
 }
 
 .desktop__button--primary {
     background-color: var(--color-accent);
-    color: var(--color-surface-strong);
+    color: var(--color-on-fill);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
 }
 

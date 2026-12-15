@@ -1,24 +1,50 @@
 /* 디자인 토큰: UI Toolkit 화면의 색·글자 크기·간격·시간은 여기서만 정한다.
-   관전 화면(지시서 018)은 프로젝터를 멀리서 보므로 글자를 크게 잡는다 (1920x1080 기준 px). */
+   기준은 docs/design/ui-guide.md (지시서 051). 색 값은 학생 런처 LibraryTheme(3D_Paninting/Launcher/LibraryForm.cs)에서 가져왔다.
+   uGUI·OnGUI용 C# 사본은 Scripts/UI/UiPalette.cs이고, EditMode 테스트가 두 값이 같은지 확인한다. 색을 바꾸면 둘 다 고친다. */
 :root {
-    --color-surface: rgba(12, 14, 18, 0.72);
-    --color-surface-strong: rgba(12, 14, 18, 0.86);
-    --color-border-subtle: rgba(255, 255, 255, 0.10);
-    --color-text: #f4f6fa;
-    --color-text-muted: #aab3c2;
-    --color-accent: #5ec8ff;
+    /* 색: 의미 이름 하나로 모든 화면이 같이 쓴다. 깊이 층 well < bg < surface < raised. */
+    --color-bg: #111b2b;
+    --color-well: #0a111d;
+    --color-surface: #1b2b41;
+    --color-raised: #263d58;
+    --color-hover: #355479;
+    --color-selected: #244466;
+    --color-border-subtle: #324760;
+    --color-border-strong: #405673;
+    --color-text: #f4f9ff;
+    --color-text-muted: #afc1d8;
+    --color-on-fill: #0a111d;
+    --color-accent: #70ccff;
+    --color-positive: #79e5a5;
+    --color-warning: #ffcf82;
+    --color-danger: #ff8a7a;
+    --color-disabled: #7d8fa6;
     --color-live: #ff4d5e;
-    --color-positive: #6fdc8c;
-    --color-warning: #ffcc4d;
-    --color-danger: #ff5a4a;
+    /* 게임 화면 위에 겹치는 반투명 판 (관전·데스크톱 메뉴), 확인창 뒤 어둡게 */
+    --color-overlay: rgba(17, 27, 43, 0.72);
+    --color-overlay-strong: rgba(17, 27, 43, 0.86);
+    --color-scrim: rgba(4, 9, 18, 0.68);
     --color-track: rgba(255, 255, 255, 0.18);
-    --color-neutral-stripe: #f4f6fa;
     --color-text-shadow: rgba(0, 0, 0, 0.85);
 
-    --font-caption: 24px;
-    --font-body: 32px;
-    --font-title: 44px;
-    --font-display: 64px;
+    /* 글자 크기: 화면 종류마다 따로 (1920×1080 기준 px). VR 판은 거리 기준이라 ui-guide.md 표를 따른다. */
+    /* 서버 관제 창: 운영자가 가까운 모니터로 본다 */
+    --console-font-small: 17px;
+    --console-font-body: 20px;
+    --console-font-stat: 24px;
+    --console-font-title: 26px;
+    --console-font-brand: 32px;
+    --console-control: 44px;
+    /* 관전 화면: 기다리는 학생이 멀리서 프로젝터로 본다 */
+    --spectator-font-caption: 24px;
+    --spectator-font-body: 32px;
+    --spectator-font-title: 44px;
+    --spectator-font-display: 64px;
+    /* 학생 PC 데스크톱 메뉴: 게임 화면 위 안내·Esc 메뉴 */
+    --desktop-font-caption: 24px;
+    --desktop-font-body: 32px;
+    --desktop-font-title: 44px;
+    --desktop-font-display: 64px;
 
     --space-1: 4px;
     --space-2: 8px;
@@ -34,27 +60,9 @@
     --time-normal: 0.2s;
     --time-slow: 0.35s;
 
-    /* 서버 관제 창 (1920×1080 기준). 학생 런처 LibraryTheme와 PC 관리 화면 공통 색. */
-    --console-bg: #111b2b;
-    --console-header: #0a111d;
-    --console-surface: #1b2b41;
-    --console-border: #324760;
-    --console-raised: #263d58;
-    --console-hover: #355479;
-    --console-selected: #244466;
-    --console-ink: #f4f9ff;
-    --console-soft: #afc1d8;
-    --console-blue: #70ccff;
-    --console-green: #79e5a5;
-    --console-amber: #ffcf82;
-    --console-bad: #ffab98;
-    --console-small: 17px;
-    --console-body: 20px;
-    --console-title: 26px;
-    --console-control: 44px;
-
     /* 폰트 경로는 var()로 넘기면 적용되지 않아 직접 쓴다 (굵은 글자 경로는 각 화면 USS에). */
     -unity-font-definition: url("../Fonts/Pretendard-Regular-SDF.asset");
     color: var(--color-text);
-    font-size: var(--font-body);
+    /* 기본 크기 = 관전·데스크톱 본문 (관제는 .console에서 다시 정한다) */
+    font-size: var(--spectator-font-body);
 }

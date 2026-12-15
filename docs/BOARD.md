@@ -8,6 +8,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 진행 중
 | 작업 | 담당 | 시작 | 범위·메모 |
 |---|---|---|---|
+| (없음) | | | |
 
 ## 대기
 **작업 순서 (2026-12-14 사용자 결정, 025 미로 이번 행사에 포함):** 039 → 025 → 030 · 032 · 035 → 029 → 031 → 033 · 037 → 034 · 036 → 038 → 040. 2026-12-15 사용자 요청으로 PaintWorld 034·036·038을 먼저 완료했다. 033·037은 색칠 앱 협업 변경을 먼저 동기화한 뒤 진행한다.
@@ -19,6 +20,10 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | 누구나 | F1 · 최종 반영 뒤 배포본·현장 확인 구분 |
 | [044 Quest 일괄 관리와 무선 배포](specs/044-quest-device-management.md) | 누구나 | 042·043과 독립 · 개발 PC ASUS 망에서 배포(행사장 망과 분리) · USB/무선 중복 제거·선택 설치·실행·종료 |
 | [045 내 사진 받기 번호 골라 받기](specs/045-photo-number-select.md) | 누구나 | 041 확장 · 서버 `viewNumber`·`numbers` + 색칠 앱 번호 버튼 줄. 12/18 행사 전, 040 실기 확인에 포함 |
+| [052 레이스 동시 출발 파티 라운드](specs/052-race-party-rounds.md) | 누구나 | 024 "동시 출발 안 함" 결정 변경 · 기획 → 승인 → 구현 |
+| [053 아레나 더 재밌게](specs/053-arena-more-fun.md) | 누구나 | 기존 틀 유지 · 관찰 → 개선안 승인 → 구현 |
+| [054 미로 협동 탐색·귀신 종류](specs/054-maze-coop-horror.md) | 누구나 | 025 "긴장감만" 상한 재결정 · 새 귀신은 승인 대상 |
+| [055 디자인 마무리](specs/055-design-unify.md) | 누구나 | 052~054 뒤 전체 화면 통일 |
 
 ## 검토 대기 (`구현 완료`)
 | 지시서 | 구현 | 메모 |
@@ -28,6 +33,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [051 디자인 기반](specs/051-design-foundation.md) 토큰 통일·UiPalette·ui-guide·VR 기준 | Claude | 2026-12-15 |
 | 새 PC 작업 준비 문서 [dev-setup](dev-setup.md)·AGENTS.md 사본 [agent-rules](agent-rules.md)·README | Claude | 2026-12-15 |
 | [050 서버 관제 앱 UI·UX](specs/050-server-console.md) UI Toolkit으로 다시 만들기 | Codex·Claude | 2026-12-15 |
 | [049 런처 다운로드 페이지](specs/049-launcher-download.md) | Codex | 2026-12-15 |
@@ -37,9 +43,18 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [042 학생 PC 런처](specs/042-student-pc-launcher.md)·[043 중앙 관리](specs/043-student-pc-management.md) 구현 (실기 확인 남음) | Claude | 2026-12-15 |
 | [044](specs/044-quest-device-management.md) 배포망·행사망 구분 반영, Wi-Fi QR 제외 | Claude | 2026-12-15 |
 | 042·043 검토 의견 반영 및 [044 Quest 일괄 관리](specs/044-quest-device-management.md) 지시서 작성 | Codex | 2026-12-15 |
-| [042·043 수정안 검토 및 Quest QR·무선 배포 조사](reviews/042-043-deployment.md) | Codex | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-15 Claude — 051 디자인 기반
+- 한 일: `Tokens.uss` 색 묶음을 런처 색 하나로 합치고 USS 3종을 따라가게 했다. uGUI·OnGUI용 `Scripts/UI/UiPalette.cs`와 같은 값인지 보는 EditMode `UiPaletteTests`(2/2 통과), `docs/design/ui-guide.md`(결정: VR 판 = 혼합, 글꼴 = 웹만 Pretendard), 개인 스킬 `game-ui/references/vr.md`를 만들었다. 관제·관전·데스크톱 메뉴 전후 캡처 비교 완료([기록](specs/051-design-foundation.md)).
+- 남은 일: VR 판 실제 모양·웹 글꼴은 055에서. 관전 강조색 `#70ccff`는 040·055에서 프로젝터 실물로 확인한다.
+- 주의: 색을 바꿀 때는 `Tokens.uss`와 `UiPalette.cs`를 함께 고친다(한쪽만 고치면 테스트 실패). `Library/Captures051/`에 캡처가 있다(git 무시).
+
+### 2026-12-15 Claude — 디자인·콘텐츠 개편 지시서 051~055
+- 한 일: 사용자 순서대로 지시서를 썼다. 051 디자인 기반 → 052 레이스 파티 라운드 → 053 아레나 → 054 미로 협동·귀신 → 055 디자인 마무리. 052~054는 기획 → 사용자 승인 → 구현 → 검증 순서다.
+- 남은 일: 052는 024 결정("동시 출발 안 함"), 054는 025 결정("긴장감만")을 바꾸므로 시작할 때 사용자에게 다시 확인한다.
+- 주의: 이 PC는 집 PC 역할이다(`docs/dev-setup.md`). 동기화 필드가 바뀌면 12/18 행사 배포본(040)과 섞이지 않게 한다.
 
 ### 2026-12-15 Claude — 새 PC 작업 준비 문서
 - 한 일: 로컬 전용 `AGENTS.md`의 git 사본 `docs/agent-rules.md`와 새 PC 준비 문서 `docs/dev-setup.md`(브랜치·설치 프로그램·로컬 파일 복원·저장소 밖 키·MCP 연결·확인 절차)를 만들고 README에 연결했다.
@@ -131,12 +146,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 남은 일: 다음은 033. 040에서 서버와 기기 앱 동시 배포, 실물 카드와 아이폰·안드로이드 수령 확인.
 - 주의: 3D_Paninting/Server/photo_sessions.py 신규 파일 포함. data/와 카드·발급 정보는 배포 제외. 조 교대 전 전송 확인 후 기기 세션 종료. 수령 종료는 양쪽 조 모두 만료.
 
-### 2026-12-14 Codex — 029 빈 목록 입장과 캐릭터 복구
-- 한 일: 타이틀 10초 대체 입장, 게임 서버 지연·복구 안내, 같은 번호 다운로드 재시도 통합, 화면 있는 관제 서버의 목록 갱신. 에디터 Host·Server와 Windows 클라이언트 검증.
-- 남은 일: 현황판 순서상 다음은 031. 최종 빌드와 Quest 실기 확인은 040.
-- 주의: 수동 갱신은 재시도 대기를 건너뛰고 목록 4초 캐시는 유지한다. 검증 중 Title_Fade.mat 렌더 큐 자동 변경을 원복했다.
-
-### 2026-12-14 Codex — 035 발판 경고 복구
-- 한 일: RaceObstacle에서 다음 숨김까지 남은 시간을 주기 기준으로 계산. Host·Windows 발판 상태 816건 일치, 관제 카메라 전환과 충돌·페이드 복귀 확인.
-- 남은 일: 다음은 029. Quest 미연결로 실기 부하 측정은 040에 이관.
-- 주의: 성능 개선 수치는 없음. 검증 중 Title_Fade.mat 렌더 큐가 4000에서 3000으로 바뀌는 현상이 다시 발생해 원복함. 040 빌드 후 확인 필요.

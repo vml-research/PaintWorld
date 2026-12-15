@@ -35,7 +35,7 @@
     align-items: center;
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius);
-    background-color: var(--color-surface);
+    background-color: var(--color-overlay);
 }
 
 .spectator__chip--hidden {
@@ -51,7 +51,7 @@
 }
 
 .spectator__chip-label {
-    font-size: var(--font-caption);
+    font-size: var(--spectator-font-caption);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
 }
 
@@ -66,7 +66,7 @@
     margin-bottom: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius);
-    background-color: var(--color-surface);
+    background-color: var(--color-overlay);
     opacity: 0;
     translate: 40px 0;
     transition-property: opacity, translate;
@@ -92,18 +92,18 @@
 }
 
 .spectator__feed-name {
-    font-size: var(--font-caption);
+    font-size: var(--spectator-font-caption);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
 }
 
 .spectator__feed-arrow {
-    font-size: var(--font-caption);
+    font-size: var(--spectator-font-caption);
     color: var(--color-text-muted);
     margin: 0 var(--space-2);
 }
 
 .spectator__feed-weapon {
-    font-size: var(--font-caption);
+    font-size: var(--spectator-font-caption);
     color: var(--color-text-muted);
     margin-left: var(--space-3);
 }
@@ -120,8 +120,8 @@
 .spectator__empty {
     padding: var(--space-3) var(--space-5);
     border-radius: var(--radius);
-    background-color: var(--color-surface);
-    font-size: var(--font-title);
+    background-color: var(--color-overlay);
+    font-size: var(--spectator-font-title);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
 }
 
@@ -142,7 +142,7 @@
     min-width: 520px;
     border-radius: var(--radius);
     overflow: hidden;
-    background-color: var(--color-surface);
+    background-color: var(--color-overlay);
     opacity: 0;
     translate: 0 24px;
     transition-property: opacity, translate;
@@ -161,7 +161,7 @@
 
 .spectator__stripe {
     width: 10px;
-    background-color: var(--color-neutral-stripe);
+    background-color: var(--color-text);
 }
 
 .spectator__card-body {
@@ -178,12 +178,12 @@
 .spectator__id {
     margin-left: var(--space-3);
     margin-bottom: var(--space-1);
-    font-size: var(--font-body);
+    font-size: var(--spectator-font-body);
     color: var(--color-text-muted);
 }
 
 .spectator__name {
-    font-size: var(--font-title);
+    font-size: var(--spectator-font-title);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
 }
 
@@ -208,7 +208,7 @@
 }
 
 .spectator__stat {
-    font-size: var(--font-body);
+    font-size: var(--spectator-font-body);
 }
 
 .spectator__stat--muted {
@@ -249,7 +249,7 @@
 .spectator__down {
     display: none;
     margin-top: var(--space-1);
-    font-size: var(--font-body);
+    font-size: var(--spectator-font-body);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
     color: var(--color-warning);
 }
@@ -260,7 +260,7 @@
 
 .spectator__zone {
     margin-top: var(--space-1);
-    font-size: var(--font-caption);
+    font-size: var(--spectator-font-caption);
     color: var(--color-text-muted);
 }
 
@@ -287,7 +287,7 @@
     min-width: 460px;
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius);
-    background-color: var(--color-surface);
+    background-color: var(--color-overlay);
 }
 
 .spectator__score--hidden {
@@ -296,7 +296,7 @@
 
 .spectator__score-title {
     margin-bottom: var(--space-2);
-    font-size: var(--font-caption);
+    font-size: var(--spectator-font-caption);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
     color: var(--color-text-muted);
 }
@@ -320,13 +320,13 @@
 
 .spectator__score-color {
     width: 110px;
-    font-size: var(--font-body);
+    font-size: var(--spectator-font-body);
 }
 
 .spectator__score-percent {
     width: 120px;
     margin-right: var(--space-3);
-    font-size: var(--font-body);
+    font-size: var(--spectator-font-body);
     -unity-font-definition: url("../../Fonts/Pretendard-SemiBold-SDF.asset");
     -unity-text-align: middle-right;
 }
@@ -337,6 +337,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: var(--font-caption);
+    font-size: var(--spectator-font-caption);
     color: var(--color-text-muted);
 }
