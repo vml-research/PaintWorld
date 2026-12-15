@@ -28,6 +28,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [048 설치 마법사·로컬 관리자 화면](specs/048-launcher-setup.md) | Codex | 2026-12-15 |
 | [047 학생 런처 라이브러리와 PC 관리 화면](specs/047-launcher-library.md) | Codex | 2026-12-15 |
 | [046 세 콘텐츠 개선](specs/046-multiplayer-play.md) 레이스 분기·5분 물감 경기·미로 협력 홀 | Codex | 2026-12-15 |
 | [042 학생 PC 런처](specs/042-student-pc-launcher.md)·[043 중앙 관리](specs/043-student-pc-management.md) 구현 (실기 확인 남음) | Claude | 2026-12-15 |
@@ -37,9 +38,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | 3D_Paninting pull(장식 29개·체형·코인) + VR 체형 적용·코인 글자 | Claude | 2026-12-15 |
 | [042 런처](specs/042-student-pc-launcher.md) 개선·[043 중앙 관리](specs/043-student-pc-management.md) 지시서 작성 | Codex | 2026-12-15 |
 | [042 학생 PC 런처](specs/042-student-pc-launcher.md) 설계 검토 · 구현 대기 | Codex | 2026-12-15 |
-| PaintWorld 새 브랜치 푸시 · 23c40be 원격 대조 완료 | Codex | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-15 Codex — 048 설치 마법사·로컬 관리자 화면
+- 한 일: 3D_Paninting/Launcher 설치 2단계, 관리자 설정 4개 메뉴, 인증창을 047 디자인으로 통일했다. [검증 결과](specs/048-launcher-setup.md)와 운영 문서 갱신. Release 빌드·xUnit 47개·WinForms 17개 통과.
+- 남은 일: 040에서 운영 키로 빌드한 뒤 학교 PC 배율·설치·자동 시작·바로가기·데이터 이동·복구를 확인한다.
+- 주의: 연결 확인 중 주소를 바꾸면 다시 확인해야 한다. 관리자 설정의 자동 시작은 즉시 반영되며 관리 모드 다운로드는 서버 PC에서 한다. 운영 배포 없음.
 
 ### 2026-12-15 Codex — 047 런처 라이브러리·학생 PC 관리
 - 한 일: 3D_Paninting 런처에 앱 목록·내장 배너·단계별 시작 버튼을 넣고, 관리 화면을 PC 현황·기기 등록·배포 관리·설정으로 나눴다. 선택 범위·취소 표시를 수정하고 [검증 결과](specs/047-launcher-library.md)를 기록했다. xUnit 47개·서버 22개 통과.
@@ -135,8 +140,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: `Scripts/Maze/` 6개(MazeGrid·MazeGhost·MazeDirector·MazeExit·MazeAudio·ZoneAtmosphere), 설정 창·Esc [광장으로] 공용 `NetworkPlayer.TryReturnToPlaza`, 관제 "공포 미로" 칸, `WorldBuilder.ApplyMazeRoom()`으로 World.unity 반영, GraphicsSettings 안개 Exp² 변형 유지. 에디터 Host로 어둠·복원·추적·잡힘·탈출 기록·관제 이동 확인.
 - 남은 일: Windows 클라이언트로 귀신 위치 동기화, 소리 귀로 확인, Quest 72fps·어둠 정도(사용자), 커밋.
 - 주의: 귀신은 프리팹이 아니라 씬 NetworkObject 2개. 미로 기록은 서버 메모리뿐, 600초 넘으면 버림. `Title_Fade.mat` 렌더 큐가 작업 중 3000으로 바뀐 것을 되돌림(4000) — 다시 바뀌면 원인 확인 필요.
-
-### 2026-12-14 Claude — 039 레이스·미로 기록판 분리
-- 한 일: `RaceRecords`를 종목별 등록(`_kind` 기본 Race, `For(ZoneKind)`, 중복 경고·무시, 정적 저장소 `SubsystemRegistration` 초기화)으로 바꾸고 `RaceTimer`·관제 `DrawRace`는 레이스만 참조. 에디터 격리 테스트(두 순서·중복·삭제)와 World Host Play(제출·버림·초기화, Play 두 번) 확인. 씬·빌더 변경 없음.
-- 남은 일: 025에서 미로 기록판 `_kind = Maze` + 제출·관제·초기화 연결(API는 039 지시서 결과 절), Windows 클라이언트 검증은 040 최종 빌드 때.
-- 주의: `RaceRecords.Instance`는 없어졌다. 미로가 600초를 넘으면 `MaxSeconds`가 기록을 버린다.
