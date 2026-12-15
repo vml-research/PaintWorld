@@ -8,7 +8,6 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 진행 중
 | 작업 | 담당 | 시작 | 범위·메모 |
 |---|---|---|---|
-| [050 서버 관제 앱 UI·UX](specs/050-server-console.md) | Codex | 2026-12-15 | Unity 사용 중 · Scripts/Server 관제 화면·입력, 관련 UI·운영 문서 |
 
 ## 대기
 **작업 순서 (2026-12-14 사용자 결정, 025 미로 이번 행사에 포함):** 039 → 025 → 030 · 032 · 035 → 029 → 031 → 033 · 037 → 034 · 036 → 038 → 040. 2026-12-15 사용자 요청으로 PaintWorld 034·036·038을 먼저 완료했다. 033·037은 색칠 앱 협업 변경을 먼저 동기화한 뒤 진행한다.
@@ -29,6 +28,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [050 서버 관제 앱 UI·UX](specs/050-server-console.md) UI Toolkit으로 다시 만들기 | Codex·Claude | 2026-12-15 |
 | [049 런처 다운로드 페이지](specs/049-launcher-download.md) | Codex | 2026-12-15 |
 | [048 설치 마법사·로컬 관리자 화면](specs/048-launcher-setup.md) | Codex | 2026-12-15 |
 | [047 학생 런처 라이브러리와 PC 관리 화면](specs/047-launcher-library.md) | Codex | 2026-12-15 |
@@ -38,9 +38,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | 042·043 검토 의견 반영 및 [044 Quest 일괄 관리](specs/044-quest-device-management.md) 지시서 작성 | Codex | 2026-12-15 |
 | [042·043 수정안 검토 및 Quest QR·무선 배포 조사](reviews/042-043-deployment.md) | Codex | 2026-12-15 |
 | 3D_Paninting pull(장식 29개·체형·코인) + VR 체형 적용·코인 글자 | Claude | 2026-12-15 |
-| [042 런처](specs/042-student-pc-launcher.md) 개선·[043 중앙 관리](specs/043-student-pc-management.md) 지시서 작성 | Codex | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-15 Codex·Claude — 050 서버 관제 앱 UI·UX
+- 한 일: Codex가 관제 앱을 UI Toolkit으로 다시 만들고 접속자·경기 운영·서버 관리·로그 탭으로 나눴다. 마지막 접속자가 나갈 때 공지 초안이 남는 것까지 확인했다. 사용량 소진 뒤 Claude가 `Builds/Verify050` 빌드 성공·콘솔 0건을 확인하고 [기록](specs/050-server-console.md)을 마무리했다.
+- 남은 일: 040에서 `Builds/Verify050/서버_관제.bat`(또는 최종 서버 빌드)을 실행해 창 배치·탭·확인창과 클라이언트 접속 상태를 확인한다.
+- 주의: Play 중 `Pretendard-*-SDF.asset`에 커닝 정보가 쌓여 수만 줄짜리 변경이 생긴다. 커밋하지 말고 되돌린다. `Title_Fade.mat` 렌더 큐가 또 3000으로 바뀌어 4000으로 원복했다.
 
 ### 2026-12-15 Codex — 049 런처 다운로드 페이지
 - 한 일: /download에 런처 배너·공통 PC 번호 선택·파일명 확인·설치 안내를 적용했다. 서버 테스트 35개와 Chrome에서 4종 모의 파일 다운로드 및 6개 화면 폭을 [확인했다](specs/049-launcher-download.md).
@@ -136,8 +140,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: FireRpc·SwingRpc·WipeRpc에 NGO Owner 권한 적용. 에디터 Host·Server와 Windows 검증 클라이언트에서 정상 처리, 재실행 후 재접속, 비소유자 거부 확인.
 - 남은 일: 현황판 순서상 035. 040에서 최종 배포본 빌드.
 - 주의: 검증은 World 직행 자동 입력으로 진행. 배포본·씬·프리팹·공용 RPC 변경 없음.
-
-### 2026-12-14 Codex — 030 촬영 번호 고정과 사진 재전송
-- 한 일: PhotoCamera에서 촬영 번호 고정, 전송·인코딩 포함 10장 제한, 재시도 간격과 남은 수 표시. Play에서 서버 복구 후 7번 1장·8번 9장 저장 확인.
-- 남은 일: 현황판 순서상 다음은 032. 031에서 PendingPhoto에 조 식별자 추가, 040에서 Quest 현장 확인.
-- 주의: 카메라를 넣어도 재전송하지만 앱 종료 시 대기 사진은 사라짐. 조 교체 전 대기 확인 절차를 040에 기록함.
