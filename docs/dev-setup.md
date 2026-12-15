@@ -2,6 +2,22 @@
 
 다른 개발 PC에서 이어서 작업할 때 준비할 것. 서버 PC(행사장 A PC) 준비는 [`server-pc-setup.md`](server-pc-setup.md)에 있다.
 
+## 0. PC 역할 나누기 (2026-12-15 결정)
+
+- **작업 PC(정본):** 최종 빌드, Quest 배포, 서버 PC 갱신, 12/18 행사 준비. 서명 키·런처 배포 키는 이 PC에만 있다.
+- **집 PC:** 게임 재미 검증과 UI·UX 개선만 한다. 아래 1·2(Unity·Git·uv), 3, 5만 하면 된다. 4(키·환경 변수)와 Blender는 필요 없다.
+
+집 PC에서 시험하는 법:
+- `Tools/Server/Server Control`에서 캐릭터 서버 시작 → "샘플 캐릭터 넣기" → 에디터 Host로 Play.
+- 여러 명은 `Tools/Build/Build Windows Client` → `Builds/WindowsClient/클라이언트_이PC서버.bat`을 여러 개 실행.
+- VR 감각은 Link로 보거나 개인 Quest에 디버그 빌드를 설치한다. **집에서 빌드한 APK를 행사용 Quest에 설치하지 않는다.** 서명이 달라 `deploy.ps1`이 앱을 지우고 다시 설치하며, 기기의 `config.json`도 사라진다.
+
+작업 PC로 가져올 때:
+1. 집 PC에서 커밋·푸시하고, 작업 PC에서 두 저장소를 `git pull`한 뒤 이어 간다. 두 PC에서 동시에 같은 브랜치를 고치지 않는다.
+2. 아래 "알아 둘 것"의 부산물(폰트 SDF, `Title_Fade.mat`, `ProjectSettings.asset` preloadedAssets)은 커밋하지 않는다.
+3. `World.unity`·`Title.unity`는 손으로 고치지 말고 빌더 코드(`WorldBuilder`·`TitleSceneBuilder`)를 고쳐 커밋한다. 씬은 작업 PC에서 빌더로 다시 만들어 씬 파일 충돌을 피한다.
+4. 집에서 `AGENTS.md`를 고쳤으면 `docs/agent-rules.md`로 덮어써서 커밋하고, 작업 PC에서 `Copy-Item docs\agent-rules.md AGENTS.md`로 받는다.
+
 ## 1. 저장소 받기
 
 두 저장소를 **같은 폴더에 나란히** 둔다. `PaintWorld/Packages/manifest.json`이 `file:../../3D_Paninting/Packages/com.wonju.character-shared`를 참조하기 때문이다(상위 폴더 경로는 자유).
