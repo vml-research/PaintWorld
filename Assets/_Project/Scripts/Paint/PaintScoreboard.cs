@@ -17,7 +17,6 @@ namespace JobExperienceWorld.Paint
         private const float RefreshInterval = 0.5f;
         private readonly List<(int color, float percent)> _rows = new List<(int, float)>();
         private readonly StringBuilder _builder = new StringBuilder();
-        private readonly StringBuilder _names = new StringBuilder();
         private float _nextRefresh;
         private string _last;
         private readonly List<(float time, string text)> _feed = new List<(float, string)>();
@@ -48,20 +47,6 @@ namespace JobExperienceWorld.Paint
             }
 
             _nextRefresh = Time.time + RefreshInterval;
-            var turf = TurfManager.Instance;
-
-            // 칠한 색 + 지금 누군가 쓰고 있는 색
-            _rows.Clear();
-            for (var color = 0; color < PaintPalette.Colors.Length; color++)
-            {
-                var percent = turf != null ? turf.Percent(color) : 0f;
-                if (percent > 0f || ColorInUse(color))
-                {
-                    _rows.Add((color, percent));
-                }
-            }
-
-            _rows.Sort((a, b) => b.percent.CompareTo(a.percent));
             _builder.Clear();
 
             // 라운드 (지시서 023): 맨 위 남은 시간, 결과 중에는 1~3위와 MVP
@@ -74,10 +59,11 @@ namespace JobExperienceWorld.Paint
             var match = ArenaMatch.Instance;
             if (match != null && match.IsSpawned && match.CurrentPhase == ArenaMatch.Phase.Results)
             {
-                AppendResults();
+                _builder.Append(match.Results);
             }
             else
             {
+                CollectRows(TurfManager.Instance, _rows);
                 if (_rows.Count == 0)
                 {
                     _builder.Append("아직 아무도 없어요");
@@ -111,26 +97,41 @@ namespace JobExperienceWorld.Paint
         }
 
         // 결과 중에는 점수·다운 수가 멈춰 있어 지금 값이 곧 결과다
-        private void AppendResults()
+        private static void CollectRows(TurfManager turf, List<(int color, float percent)> rows)
         {
+            rows.Clear();
+            for (var color = 0; color < PaintPalette.Colors.Length; color++)
+            {
+                var percent = turf != null ? turf.Percent(color) : 0f;
+                if (percent > 0f || ColorInUse(color)) rows.Add((color, percent));
+            }
+            rows.Sort((a, b) => a.percent == b.percent ? a.color.CompareTo(b.color) : b.percent.CompareTo(a.percent));
+        }
+
+        internal static string BuildResults(TurfManager turf)
+        {
+            var rows = new List<(int color, float percent)>();
+            CollectRows(turf, rows);
+            var result = new StringBuilder();
             var shown = 0;
-            foreach (var (color, percent) in _rows)
+            foreach (var (color, percent) in rows)
             {
                 if (percent <= 0f || shown >= 3) break;
                 shown++;
                 var hex = ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[color]);
-                _builder.Append($"{shown}위 <color=#{hex}>■ {PaintPalette.Names[color]}</color> {percent:0.0}%  {NamesFor(color)}\n");
+                result.Append($"{shown}위 <color=#{hex}>■ {PaintPalette.Names[color]}</color> {percent:0.0}%  {NamesFor(color)}\n");
             }
 
             if (shown == 0)
             {
-                _builder.Append("칠한 사람이 없어요\n");
+                result.Append("칠한 사람이 없어요\n");
             }
 
             PlayerPaintGun mvp = null;
             foreach (var gun in PlayerPaintGun.All)
             {
-                if (gun.State != null && gun.State.Downs > 0 && (mvp == null || gun.State.Downs > mvp.State.Downs))
+                if (gun.State != null && gun.State.Downs > 0 && (mvp == null || gun.State.Downs > mvp.State.Downs ||
+                    (gun.State.Downs == mvp.State.Downs && gun.OwnerClientId < mvp.OwnerClientId)))
                 {
                     mvp = gun;
                 }
@@ -139,8 +140,9 @@ namespace JobExperienceWorld.Paint
             if (mvp != null)
             {
                 var name = mvp.NetPlayer != null ? mvp.NetPlayer.DisplayName : $"플레이어 {mvp.OwnerClientId}";
-                _builder.Append($"MVP {name} (다운 {mvp.State.Downs})\n");
+                result.Append($"MVP {name} (다운 {mvp.State.Downs})\n");
             }
+            return result.ToString();
         }
 
         private static bool ColorInUse(int color)
@@ -157,9 +159,9 @@ namespace JobExperienceWorld.Paint
         }
 
         // 같은 색을 쓰는 사람 이름 (쉼표로)
-        private string NamesFor(int color)
+        private static string NamesFor(int color)
         {
-            _names.Clear();
+            var names = new StringBuilder();
             foreach (var gun in PlayerPaintGun.All)
             {
                 if (gun.ColorIndex != color)
@@ -167,19 +169,19 @@ namespace JobExperienceWorld.Paint
                     continue;
                 }
 
-                if (_names.Length > 0)
+                if (names.Length > 0)
                 {
-                    _names.Append(", ");
+                    names.Append(", ");
                 }
 
-                _names.Append(gun.NetPlayer != null ? gun.NetPlayer.DisplayName : $"플레이어 {gun.OwnerClientId}");
+                names.Append(gun.NetPlayer != null ? gun.NetPlayer.DisplayName : $"플레이어 {gun.OwnerClientId}");
                 if (gun.State != null && gun.State.Downs > 0)
                 {
-                    _names.Append('(').Append(gun.State.Downs).Append(')');
+                    names.Append('(').Append(gun.State.Downs).Append(')');
                 }
             }
 
-            return _names.Length > 0 ? _names.ToString() : "(나간 사람)";
+            return names.Length > 0 ? names.ToString() : "(나간 사람)";
         }
     }
 }

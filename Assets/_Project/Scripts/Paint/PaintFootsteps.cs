@@ -76,6 +76,13 @@ namespace JobExperienceWorld.Paint
             }
         }
 
+        internal void ClearPaint()
+        {
+            _walkers.Clear();
+            foreach (var footprint in _footprints)
+                if (footprint.Go != null) footprint.Go.SetActive(false);
+        }
+
         private void Update()
         {
             var ripplesChanged = false;

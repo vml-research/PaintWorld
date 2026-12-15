@@ -1,6 +1,7 @@
 using JobExperienceWorld.DebugTools;
 using JobExperienceWorld.Network;
 using Unity.Netcode;
+using Unity.Collections;
 using UnityEngine;
 
 namespace JobExperienceWorld.Paint
@@ -27,6 +28,16 @@ namespace JobExperienceWorld.Paint
         private readonly NetworkVariable<byte> _phase = new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<double> _phaseEnd = new NetworkVariable<double>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<FixedString4096Bytes> _results = new();
+        public string Results => _results.Value.ToString();
+        internal uint DecisionId { get; private set; }
+
+        internal void ServerClearResults()
+        {
+            DecisionId++;
+            _results.Value = default;
+        }
+
         private int _lastBeepSecond = -1;
 
         public static ArenaMatch Instance { get; private set; }
@@ -49,7 +60,7 @@ namespace JobExperienceWorld.Paint
                 var match = Instance;
                 if (match == null || !match.IsSpawned) return true;
                 var phase = match.CurrentPhase;
-                return phase == Phase.Waiting || phase == Phase.Playing;
+                return phase == Phase.Waiting || (phase == Phase.Playing && match.Remaining > 0f);
             }
         }
 
@@ -151,8 +162,14 @@ namespace JobExperienceWorld.Paint
 
         private void EndRound(double now)
         {
-            foreach (var gun in PlayerPaintGun.All) gun.State?.ServerEndSpecial(); // 결과 중 점수가 움직이지 않게
+            if (CurrentPhase != Phase.Playing) return;
             SetPhase(Phase.Results, now + ResultSeconds);
+            DecisionId++;
+            foreach (var gun in PlayerPaintGun.All) gun.State?.ServerEndSpecial(); // 결과 중 점수가 움직이지 않게
+            TurfManager.Instance?.ServerFlushCounts();
+            var result = new FixedString4096Bytes();
+            result.CopyFromTruncated(PaintScoreboard.BuildResults(TurfManager.Instance));
+            _results.Value = result;
             Debug.Log("[ArenaMatch] 라운드 끝");
         }
 
@@ -173,6 +190,8 @@ namespace JobExperienceWorld.Paint
         public void ServerSetRoundMode(bool on)
         {
             if (!IsServer) return;
+            if (_roundMode.Value == on) return;
+            if (!on) ServerClearResults();
             _roundMode.Value = on;
             if (!on) SetPhase(Phase.Waiting, 0);
         }

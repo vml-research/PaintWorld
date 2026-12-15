@@ -337,10 +337,18 @@ namespace JobExperienceWorld.World
 
         // ───────────── 화면 페이드 (포털) ─────────────
 
+        internal uint FadeVersion { get; private set; }
+        internal bool FadeVisible => _fadeQuad != null && _fadeQuad.gameObject.activeSelf;
+
         /// <summary>눈앞 검은 판의 불투명도를 seconds 동안 alpha로 바꾼다.</summary>
         public IEnumerator FadeTo(float alpha, float seconds)
         {
-            if (_fadeQuad == null)
+            return RunFade(alpha, seconds, ++FadeVersion);
+        }
+
+        private IEnumerator RunFade(float alpha, float seconds, uint version)
+        {
+            if (_fadeQuad == null || version != FadeVersion)
             {
                 yield break;
             }
@@ -355,10 +363,12 @@ namespace JobExperienceWorld.World
             var start = _fadeMaterial.GetColor(BaseColorId).a;
             for (var t = 0f; t < seconds; t += Time.unscaledDeltaTime)
             {
+                if (version != FadeVersion) yield break;
                 SetAlpha(Mathf.Lerp(start, alpha, t / seconds));
                 yield return null;
             }
 
+            if (version != FadeVersion) yield break;
             SetAlpha(alpha);
             if (alpha <= 0f)
             {

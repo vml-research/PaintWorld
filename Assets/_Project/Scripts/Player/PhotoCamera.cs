@@ -111,7 +111,7 @@ namespace JobExperienceWorld.Player
 
             var desktop = Desktop;
             var keyboard = Keyboard.current;
-            if (desktop ? keyboard != null && keyboard.pKey.wasPressedThisFrame : OVRInput.GetDown(ControlSettings.SpecialButton))
+            if (desktop ? !DesktopMenu.BlocksInput && keyboard != null && keyboard.pKey.wasPressedThisFrame : OVRInput.GetDown(ControlSettings.SpecialButton))
             {
                 if (_out) PutAway();
                 else TakeOut();
@@ -120,8 +120,8 @@ namespace JobExperienceWorld.Player
             if (!_out) return;
 
             AttachToHand(desktop);
-            var trigger = desktop ? Mouse.current != null && Mouse.current.leftButton.isPressed && !DesktopMenu.IsOpen : OVRInput.Get(ControlSettings.FireTrigger) > TriggerPress;
-            var grip = desktop ? keyboard != null && keyboard.vKey.isPressed : OVRInput.Get(ControlSettings.MainGrip) > TriggerPress;
+            var trigger = desktop ? Mouse.current != null && DesktopMenu.Pressed(Mouse.current.leftButton) : OVRInput.Get(ControlSettings.FireTrigger) > TriggerPress;
+            var grip = desktop ? keyboard != null && DesktopMenu.Pressed(keyboard.vKey) : OVRInput.Get(ControlSettings.MainGrip) > TriggerPress;
             if (trigger && !_triggerWas && !_capturing) StartCoroutine(Shoot());
             if (grip && !_gripWas) SetSelfie(!_selfie);
             _triggerWas = trigger;

@@ -196,7 +196,8 @@ namespace JobExperienceWorld.Paint
 
             // 데스크톱: C 키로 다음 색, 숫자 1~6으로 무기 (VR은 로비 팔레트·무기 판)
             var keyboard = Keyboard.current;
-            if (IsOwner && keyboard != null && Locomotion.Local != null && Locomotion.Local.IsDesktopMode)
+            if (IsOwner && keyboard != null && Locomotion.Local != null && Locomotion.Local.IsDesktopMode &&
+                !JobExperienceWorld.Player.DesktopMenu.BlocksInput)
             {
                 if (keyboard.cKey.wasPressedThisFrame)
                 {

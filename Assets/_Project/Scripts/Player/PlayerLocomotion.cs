@@ -203,8 +203,8 @@ namespace JobExperienceWorld.Player
                     var keyboard = Keyboard.current;
                     if (keyboard != null)
                     {
-                        if (keyboard.spaceKey.isPressed) vertical += 1f;
-                        if (keyboard.leftCtrlKey.isPressed) vertical -= 1f;
+                        if (DesktopMenu.Pressed(keyboard.spaceKey)) vertical += 1f;
+                        if (DesktopMenu.Pressed(keyboard.leftCtrlKey)) vertical -= 1f;
                     }
                 }
                 else
@@ -388,12 +388,12 @@ namespace JobExperienceWorld.Player
             {
                 var keyboard = Keyboard.current;
                 value = Vector2.zero;
-                if (keyboard != null && !DesktopMenu.IsOpen)
+                if (keyboard != null && !DesktopMenu.BlocksInput)
                 {
-                    if (keyboard.wKey.isPressed) value.y += 1f;
-                    if (keyboard.sKey.isPressed) value.y -= 1f;
-                    if (keyboard.dKey.isPressed) value.x += 1f;
-                    if (keyboard.aKey.isPressed) value.x -= 1f;
+                    if (DesktopMenu.Pressed(keyboard.wKey)) value.y += 1f;
+                    if (DesktopMenu.Pressed(keyboard.sKey)) value.y -= 1f;
+                    if (DesktopMenu.Pressed(keyboard.dKey)) value.x += 1f;
+                    if (DesktopMenu.Pressed(keyboard.aKey)) value.x -= 1f;
                 }
             }
             else
@@ -413,7 +413,7 @@ namespace JobExperienceWorld.Player
         {
             if (_desktop)
             {
-                return Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame && !DesktopMenu.IsOpen;
+                return Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame && !DesktopMenu.BlocksInput;
             }
 
             // 다른 손(기본 왼손) 검지 트리거. 주로 쓰는 손 트리거는 물감총, 그립은 잡기 (ControlSettings)
@@ -437,8 +437,8 @@ namespace JobExperienceWorld.Player
             var turn = 0f;
             if (keyboard != null)
             {
-                if (keyboard.qKey.isPressed) turn -= 1f;
-                if (keyboard.eKey.isPressed) turn += 1f;
+                if (DesktopMenu.Pressed(keyboard.qKey)) turn -= 1f;
+                if (DesktopMenu.Pressed(keyboard.eKey)) turn += 1f;
             }
 
             if (turn != 0f)
@@ -448,7 +448,7 @@ namespace JobExperienceWorld.Player
             }
 
             // 마우스 잠금(화면 클릭) 중이면 버튼 없이, 아니면 오른쪽 드래그로 (테스트용). 메뉴가 열려 있으면 안 돈다.
-            if (mouse != null && !DesktopMenu.IsOpen && (Cursor.lockState == CursorLockMode.Locked || mouse.rightButton.isPressed))
+            if (mouse != null && !DesktopMenu.BlocksInput && (Cursor.lockState == CursorLockMode.Locked || DesktopMenu.Pressed(mouse.rightButton)))
             {
                 var delta = mouse.delta.ReadValue() * DesktopLookSensitivity;
                 transform.Rotate(0f, delta.x, 0f);

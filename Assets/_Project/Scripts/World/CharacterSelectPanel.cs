@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using JobExperienceWorld.Character;
 using JobExperienceWorld.Network;
+using JobExperienceWorld.Player;
+using JobExperienceWorld.DebugTools;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -93,7 +95,7 @@ namespace JobExperienceWorld.World
 
             // 데스크톱 테스트: ← → 로 넘긴다 (Quest에는 키보드가 없다)
             var keyboard = Keyboard.current;
-            if (local != null && keyboard != null)
+            if (keyboard != null && CanSelectDesktop)
             {
                 if (keyboard.leftArrowKey.wasPressedThisFrame)
                 {
@@ -180,11 +182,18 @@ namespace JobExperienceWorld.World
 
         // 목록에서 한 칸 넘긴다 (끝에서 처음으로 돌아감). 아직 안 골랐으면 처음(다음) / 마지막(이전)부터.
         // 광장 패널이 여러 개라 키 한 번에 한 패널만 넘긴다 (지시서 027)
+        private static bool CanSelectDesktop => NetworkPlayer.Local != null && NetworkPlayer.Local.IsSpawned &&
+            NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
+            PlayerLocomotion.Local != null && PlayerLocomotion.Local.IsDesktopMode && !DesktopMenu.BlocksInput &&
+            WorldZones.Instance != null && WorldZones.Instance.CurrentKind == ZoneKind.Plaza;
+
+        private static CharacterSelectPanel _debugPanel;
         private static int _lastStepFrame = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            _debugPanel = null;
             _lastStepFrame = -1;
         }
 
@@ -289,7 +298,9 @@ namespace JobExperienceWorld.World
         // 에디터/시뮬레이터에서 VR 입력 없이 테스트하기 위한 대체 수단.
         private void OnGUI()
         {
-            if (!_showDebugGui || NetworkPlayer.Local == null)
+            if (!_showDebugGui || !DebugFlags.Enabled || !CanSelectDesktop) return;
+            if (_debugPanel == null || !_debugPanel.isActiveAndEnabled) _debugPanel = this;
+            if (_debugPanel != this)
             {
                 return;
             }

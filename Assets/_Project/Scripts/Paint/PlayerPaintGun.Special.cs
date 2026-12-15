@@ -66,7 +66,7 @@ namespace JobExperienceWorld.Paint
             var seed = (ushort)Random.Range(0, ushort.MaxValue + 1);
             var endTime = _state.SpecialEndTime;
             var startTime = endTime - PaintWeapons.SpecialDuration(weapon);
-            SpecialStartedRpc((byte)weapon, point, seed, startTime);
+            SpecialStartedRpc(TurfManager.Generation, (byte)weapon, point, seed, startTime);
             if (weapon == PaintWeaponType.Shooter || weapon == PaintWeaponType.Bomb)
                 StartCoroutine(ServerRain(weapon, point, seed, startTime, endTime));
             else if (weapon == PaintWeaponType.Mop)
@@ -184,8 +184,9 @@ namespace JobExperienceWorld.Paint
         }
 
         [Rpc(SendTo.Everyone)]
-        private void SpecialStartedRpc(byte weapon, Vector3 point, ushort seed, double startTime)
+        private void SpecialStartedRpc(uint generation, byte weapon, Vector3 point, ushort seed, double startTime)
         {
+            if (generation != TurfManager.Generation) return;
             if (!NetworkVisuals.Renders(this) || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
             _specialFlashUntil = Time.time + 0.5f;
             PaintSpecialFx.Instance?.OnSpecialStarted(this, (PaintWeaponType)weapon, point, seed, startTime);
@@ -202,6 +203,7 @@ namespace JobExperienceWorld.Paint
 
         private IEnumerator ShowRain(PaintWeaponType weapon, Vector3 point, ushort seed, double startTime)
         {
+            var generation = TurfManager.Generation;
             var color = ColorIndex;
             var random = new System.Random(seed);
             var bomb = weapon == PaintWeaponType.Bomb;
@@ -212,10 +214,10 @@ namespace JobExperienceWorld.Paint
             {
                 while (NetworkManager.ServerTime.Time < startTime + i * interval)
                 {
-                    if (!IsSpecialVisualSessionValid(endTime)) yield break;
+                    if (generation != TurfManager.Generation || !IsSpecialVisualSessionValid(endTime)) yield break;
                     yield return null;
                 }
-                if (!IsSpecialVisualSessionValid(endTime)) yield break;
+                if (generation != TurfManager.Generation || !IsSpecialVisualSessionValid(endTime)) yield break;
                 if (!RainLanding(weapon, RainCenter(bomb, point), random, out var origin, out _, out var flight)) continue;
                 var age = (float)(NetworkManager.ServerTime.Time - (startTime + i * interval));
                 if (age >= flight) continue;

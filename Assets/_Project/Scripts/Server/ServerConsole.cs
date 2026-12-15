@@ -35,6 +35,7 @@ namespace JobExperienceWorld.Server
             public bool InArena;
             public bool InArenaRoom;
             public ZoneKind Kind;
+            public bool CanMove => Player != null && Player.IsSpawned && Paint != null && Paint.IsSpawned && !Paint.IsDown;
         }
 
         private readonly struct LogLine
@@ -431,13 +432,14 @@ namespace JobExperienceWorld.Server
                     _camera.Follow(row.Player);
                 }
 
+                var enabled = GUI.enabled;
+                GUI.enabled = enabled && row.CanMove;
                 if (GUILayout.Button("광장", GUILayout.Width(46)))
                 {
                     ServerMessages.SendToPlaza(target.ClientId);
                 }
 
                 // 광장 말고 구역마다 버튼 (지금 그 구역이면 회색, 지시서 024)
-                var enabled = GUI.enabled;
                 var zones = WorldZones.Instance != null ? WorldZones.Instance.Zones : null;
                 for (var z = 0; zones != null && z < zones.Count; z++)
                 {
@@ -447,7 +449,7 @@ namespace JobExperienceWorld.Server
                         continue;
                     }
 
-                    GUI.enabled = enabled && row.Kind != kind && row.Player != null;
+                    GUI.enabled = enabled && row.CanMove && row.Kind != kind;
                     if (GUILayout.Button(WorldZones.Label(kind), GUILayout.Width(56)))
                     {
                         ServerMessages.SendToZone(target.ClientId, kind);
@@ -462,6 +464,8 @@ namespace JobExperienceWorld.Server
                 }
 
                 GUILayout.EndHorizontal();
+                if (!row.CanMove)
+                    GUILayout.Label(row.Paint != null && row.Paint.IsDown ? "부활 후 이동 가능" : "입장 후 이동 가능", _small);
             }
 
             GUILayout.EndScrollView();
@@ -492,11 +496,13 @@ namespace JobExperienceWorld.Server
                 : "대상 없음 — 전경을 돌아요";
             GUILayout.Label($"{status}    O 모드 바꾸기 · N 다음 사람 · Tab 관전 화면", _small);
 
-            var targets = _rows.Where(r => r.Player != null && !r.InArenaRoom).Select(r => r.ClientId).ToArray();
+            var targets = _rows.Where(r => r.CanMove && !r.InArenaRoom).Select(r => r.ClientId).ToArray();
+            var excluded = _rows.Count(r => !r.CanMove);
+            if (excluded > 0) GUILayout.Label($"입장·부활 대기 {excluded}명 제외", _small);
             GUI.enabled = _confirmText == null && targets.Length > 0;
             if (GUILayout.Button($"모두 경기장으로 ({targets.Length}명)", GUILayout.Width(180)))
             {
-                Confirm($"광장에 있는 {targets.Length}명을 경기장 로비로 옮길까요?", () =>
+                Confirm($"경기장 밖 {targets.Length}명을 경기장 로비로 옮길까요? (입장·부활 대기 {excluded}명 제외)", () =>
                 {
                     foreach (var id in targets)
                     {

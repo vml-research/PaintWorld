@@ -117,6 +117,7 @@ namespace JobExperienceWorld.Network
 
             if (Local == this)
             {
+                CancelOperatorTravel();
                 Local = null;
             }
         }
@@ -158,31 +159,52 @@ namespace JobExperienceWorld.Network
             _characterBinding?.Load(current);
         }
 
-        /// <summary>운영자 "구역으로" (지시서 024): 광장은 스폰 지점, 다른 방은 포털과 같은 순서(페이드 → 방 입구 홀로 순간이동 → 부활 위치 → 페이드 인).</summary>
-        internal void MoveRigToZone(ZoneKind kind)
+        private Coroutine _operatorTravel;
+        private WorldZones _travelZones;
+        private uint _travelFade;
+        private const float TravelFadeSeconds = 0.25f;
+
+        private bool CanTravel => Local == this && IsSpawned && _cameraRig != null &&
+            TryGetComponent<JobExperienceWorld.Paint.PaintPlayerState>(out var paint) && paint.IsSpawned && !paint.IsDown;
+
+        private bool OwnsFade => _travelZones != null && _travelZones.FadeVersion == _travelFade;
+
+        private void CancelOperatorTravel()
         {
+            if (_operatorTravel == null) return;
+            StopCoroutine(_operatorTravel);
+            _operatorTravel = null;
+            if (OwnsFade && _travelZones.isActiveAndEnabled)
+                _travelZones.StartCoroutine(_travelZones.FadeTo(0f, TravelFadeSeconds));
+            _travelZones = null;
+        }
+
+        internal void MoveRigToZone(ZoneKind kind, System.Action moved)
+        {
+            if (!CanTravel) return;
+            var zones = WorldZones.Instance;
+            if (zones == null || (zones.FadeVisible && !OwnsFade)) return;
             if (kind == ZoneKind.Plaza)
             {
-                MoveRigToSpawnPoint();
+                if (MoveRigToSpawnPoint()) moved();
                 return;
             }
 
-            if (WorldLayout.HallOf(kind, out var hall, out var yaw) && _cameraRig != null && _cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion))
-            {
-                StartCoroutine(TravelToHall(locomotion, hall, yaw));
-            }
+            if (!WorldLayout.HallOf(kind, out var hall, out var yaw) ||
+                !_cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion)) return;
+            CancelOperatorTravel();
+            _travelZones = zones;
+            _operatorTravel = StartCoroutine(TravelToHall(locomotion, hall, yaw, moved));
         }
 
-        private System.Collections.IEnumerator TravelToHall(PlayerLocomotion locomotion, Vector3 hall, float yaw)
+        private System.Collections.IEnumerator TravelToHall(PlayerLocomotion locomotion, Vector3 hall, float yaw, System.Action moved)
         {
-            const float fadeSeconds = 0.25f; // ZonePortal과 같음
-            var zones = WorldZones.Instance;
-            if (zones != null)
-            {
-                yield return zones.FadeTo(1f, fadeSeconds);
-            }
+            var zones = _travelZones;
+            var fade = zones.FadeTo(1f, TravelFadeSeconds);
+            _travelFade = zones.FadeVersion;
+            yield return fade;
 
-            if (locomotion != null)
+            if (OwnsFade && CanTravel && locomotion != null)
             {
                 var rotation = Quaternion.Euler(0f, yaw, 0f);
                 // 여러 명을 한꺼번에 옮기면 한 점에 겹치므로 번호대로 0.9 m 간격(옆 7칸 × 뒤 3줄)으로 벌린다.
@@ -191,29 +213,35 @@ namespace JobExperienceWorld.Network
                 var point = hall + rotation * new Vector3((slot % 7 - 3) * 0.9f, 0f, -(slot / 7) * 0.9f);
                 locomotion.TeleportTo(point, rotation);
                 locomotion.SetRespawnPoint(point, rotation);
+                zones.Refresh();
+                moved();
+                yield return null;
             }
 
-            if (zones != null)
+            if (OwnsFade)
             {
-                zones.Refresh();
-                yield return null;
-                yield return zones.FadeTo(0f, fadeSeconds);
+                fade = zones.FadeTo(0f, TravelFadeSeconds);
+                _travelFade = zones.FadeVersion;
+                yield return fade;
             }
+            _operatorTravel = null;
+            _travelZones = null;
         }
 
         /// <summary>리그를 내 스폰 지점으로 옮기고 부활 위치로 정한다 (입장 때, 운영자 "광장으로").</summary>
-        internal void MoveRigToSpawnPoint()
+        internal bool MoveRigToSpawnPoint()
         {
+            CancelOperatorTravel();
             var spawnPoints = FindAnyObjectByType<SpawnPoints>();
             if (_cameraRig == null || spawnPoints == null)
             {
-                return;
+                return false;
             }
 
             var point = spawnPoints.GetPoint(OwnerClientId);
             if (point == null)
             {
-                return;
+                return false;
             }
 
             if (_cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion))
@@ -225,6 +253,7 @@ namespace JobExperienceWorld.Network
             {
                 _cameraRig.transform.SetPositionAndRotation(point.position, point.rotation);
             }
+            return true;
         }
 
         private void LateUpdate()

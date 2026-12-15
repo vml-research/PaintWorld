@@ -10,6 +10,7 @@ namespace JobExperienceWorld.Paint
     /// <summary>한 번 칠하기 (서버 → 모든 기기). 늦게 들어온 사람에게 그대로 다시 보내 같은 모양을 찍는다.</summary>
     public struct PaintImpact : INetworkSerializeByMemcpy
     {
+        public uint Generation, Sequence;
         public Vector3 Point;
         public Vector3 Normal;
         public float Radius;
@@ -46,6 +47,14 @@ namespace JobExperienceWorld.Paint
         private int[] _counts;
         private readonly Dictionary<Vector3Int, List<int>> _cellHash = new Dictionary<Vector3Int, List<int>>();
         private readonly List<PaintImpact> _history = new List<PaintImpact>();
+        // 같은 NetworkObject의 reliable RPC 순서로 복사 경계와 실시간 입력을 구분한다.
+        private uint _generation, _sequence;
+        private bool _restoring;
+        private readonly List<PaintImpact> _pending = new();
+        private readonly Queue<(PaintImpact impact, float due)> _stamps = new();
+        private readonly HashSet<ulong> _sending = new();
+        internal static uint Generation => Instance != null ? Instance._generation : 0;
+
         private bool _countsDirty;
         private float _nextCountSync;
         private ushort _seedCounter;
@@ -126,9 +135,18 @@ namespace JobExperienceWorld.Paint
                 EnsureVisual();
                 if (!IsServer)
                 {
+                    _restoring = true;
                     RequestHistoryRpc(); // 접속 전에 칠해진 것을 받아 다시 찍는다
                 }
             }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _sending.Clear();
+            _history.Clear();
+            _generation++;
+            ResetLocal();
         }
 
         public override void OnDestroy()
@@ -159,6 +177,12 @@ namespace JobExperienceWorld.Paint
 
         private void Update()
         {
+            while (_stamps.Count > 0 && _stamps.Peek().due <= Time.time)
+            {
+                var stamp = _stamps.Dequeue().impact;
+                if (stamp.Generation == _generation) StampVisual(stamp);
+            }
+
             if (!IsSpawned || !IsServer)
             {
                 return;
@@ -166,18 +190,11 @@ namespace JobExperienceWorld.Paint
 
             if (_countsDirty && Time.time >= _nextCountSync)
             {
-                _nextCountSync = Time.time + CountSyncInterval;
-                _countsDirty = false;
-                for (var i = 0; i < _counts.Length; i++)
-                {
-                    if (_colorCounts[i] != _counts[i])
-                    {
-                        _colorCounts[i] = _counts[i];
-                    }
-                }
+                ServerFlushCounts();
             }
 
-            if (Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame && IsHost)
+            if (Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame && IsHost &&
+                !JobExperienceWorld.Player.DesktopMenu.BlocksInput)
             {
                 ServerReset();
             }
@@ -185,16 +202,26 @@ namespace JobExperienceWorld.Paint
 
         // ───────────── 서버 ─────────────
 
+        internal void ServerFlushCounts()
+        {
+            if (!IsServer) return;
+            _nextCountSync = Time.time + CountSyncInterval;
+            _countsDirty = false;
+            for (var i = 0; i < _counts.Length; i++)
+                if (_colorCounts[i] != _counts[i]) _colorCounts[i] = _counts[i];
+        }
+
         /// <summary>서버: point 주변 칸을 color로 칠하고, 모든 기기에 delay초 뒤 찍으라고 알린다.</summary>
         public int ServerPaint(Vector3 point, Vector3 normal, float radius, int color, float delay)
         {
-            if (!IsServer || color < 0 || color >= _counts.Length)
+            if (!IsServer || !ArenaMatch.CanFire || color < 0 || color >= _counts.Length)
             {
                 return 0;
             }
 
             var impact = new PaintImpact
             {
+                Generation = _generation, Sequence = ++_sequence,
                 Point = point, Normal = normal.normalized, Radius = radius, Color = (byte)color, Seed = ++_seedCounter,
             };
             var changed = ApplyCells(impact);
@@ -215,21 +242,18 @@ namespace JobExperienceWorld.Paint
                 return;
             }
 
-            for (var i = 0; i < _owners.Length; i++)
-            {
-                _owners[i] = NoColor;
-            }
-
-            System.Array.Clear(_counts, 0, _counts.Length);
+            ArenaMatch.Instance?.ServerClearResults();
+            _generation++;
+            _sending.Clear();
             _history.Clear();
-            _countsDirty = true;
-            _nextCountSync = 0f;
+            ResetLocal();
+            ServerFlushCounts();
             foreach (var gun in PlayerPaintGun.All)
             {
                 gun.State?.ServerResetDowns();
             }
 
-            ClearRpc();
+            ClearRpc(_generation);
             Debug.Log("[TurfManager] 물감 초기화");
         }
 
@@ -326,91 +350,106 @@ namespace JobExperienceWorld.Paint
         [Rpc(SendTo.Server)]
         private void RequestHistoryRpc(RpcParams rpcParams = default)
         {
-            StartCoroutine(SendHistory(rpcParams.Receive.SenderClientId));
+            var id = rpcParams.Receive.SenderClientId;
+            if (id != NetworkManager.ServerClientId && _sending.Add(id))
+                StartCoroutine(SendHistory(id, _generation));
         }
 
-        // 한 번에 보내면 메시지가 너무 커서 나눠 보낸다
-        private IEnumerator SendHistory(ulong clientId)
+        private IEnumerator SendHistory(ulong clientId, uint generation)
         {
             var snapshot = _history.ToArray();
+            BeginHistoryRpc(generation, _sequence, RpcTarget.Single(clientId, RpcTargetUse.Temp));
             for (var start = 0; start < snapshot.Length; start += HistoryChunk)
             {
+                if (!IsSpawned || generation != _generation) yield break;
+                if (!NetworkManager.ConnectedClients.ContainsKey(clientId)) break;
                 var count = Mathf.Min(HistoryChunk, snapshot.Length - start);
                 var chunk = new PaintImpact[count];
                 System.Array.Copy(snapshot, start, chunk, 0, count);
                 HistoryRpc(chunk, RpcTarget.Single(clientId, RpcTargetUse.Temp));
                 yield return null;
             }
+            if (!IsSpawned || generation != _generation) yield break;
+            _sending.Remove(clientId);
+            if (NetworkManager.ConnectedClients.ContainsKey(clientId))
+                EndHistoryRpc(generation, RpcTarget.Single(clientId, RpcTargetUse.Temp));
         }
 
-        // ───────────── 모든 기기: 그리기 ─────────────
-
-        [Rpc(SendTo.Everyone)]
-        private void ImpactRpc(PaintImpact impact, float delay)
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void BeginHistoryRpc(uint generation, uint sequence, RpcParams rpcParams)
         {
-            if (!NetworkVisuals.Renders(this))
-            {
-                return;
-            }
-
-            if (!IsServer)
-            {
-                ApplyCells(impact); // 발자국용 칸 색 (서버는 ServerPaint에서 이미 갱신)
-            }
-
+            // 시작 이전에 수신한 입력도 이미 복사본에 들어 있다.
+            ResetLocal();
+            _generation = generation;
+            _sequence = sequence;
+            _restoring = true;
             EnsureVisual();
-            if (delay > 0.01f)
-            {
-                StartCoroutine(StampLater(impact, delay));
-            }
-            else
-            {
-                StampVisual(impact);
-            }
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         private void HistoryRpc(PaintImpact[] impacts, RpcParams rpcParams)
         {
-            EnsureVisual();
+            if (!_restoring) return;
             foreach (var impact in impacts)
             {
+                if (impact.Generation != _generation) continue;
                 ApplyCells(impact);
                 StampVisual(impact);
             }
-
-            Debug.Log($"[TurfManager] 접속 전 칠하기 기록 {impacts.Length}개 받아 다시 찍음");
         }
 
-        [Rpc(SendTo.Everyone)]
-        private void ClearRpc()
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void EndHistoryRpc(uint generation, RpcParams rpcParams)
         {
-            if (!NetworkVisuals.Renders(this))
-            {
-                return;
-            }
+            if (!_restoring || generation != _generation) return;
+            _restoring = false;
+            foreach (var impact in _pending) ApplyLive(impact, 0f);
+            _pending.Clear();
+        }
 
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ImpactRpc(PaintImpact impact, float delay)
+        {
+            if (!NetworkVisuals.Renders(this) || impact.Generation != _generation) return;
+            if (_restoring) _pending.Add(impact);
+            else ApplyLive(impact, delay);
+        }
+
+        private void ApplyLive(PaintImpact impact, float delay)
+        {
             if (!IsServer)
             {
-                for (var i = 0; i < _owners.Length; i++)
-                {
-                    _owners[i] = NoColor;
-                }
+                if (impact.Sequence <= _sequence) return;
+                _sequence = impact.Sequence;
+                ApplyCells(impact);
             }
-
-            foreach (var surface in _surfaces)
-            {
-                surface.ClearPaint();
-            }
-
-            PaintArena.Instance?.ClearWorldSplats();
-            AvatarPaint.ClearAll();
+            EnsureVisual();
+            // 먼저 쏜 공이 늦게 도착해도 최종 색은 서버 판정 순서와 같다.
+            if (delay > 0.01f || _stamps.Count > 0) _stamps.Enqueue((impact, Time.time + delay));
+            else StampVisual(impact);
         }
 
-        private IEnumerator StampLater(PaintImpact impact, float delay)
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ClearRpc(uint generation)
         {
-            yield return new WaitForSeconds(delay);
-            StampVisual(impact);
+            if (IsServer) return;
+            _generation = generation;
+            ResetLocal();
+        }
+
+        private void ResetLocal()
+        {
+            _restoring = false;
+            _sequence = 0;
+            _pending.Clear();
+            _stamps.Clear();
+            System.Array.Fill(_owners, NoColor);
+            System.Array.Clear(_counts, 0, _counts.Length);
+            if (!_visualReady) return;
+            foreach (var surface in _surfaces)
+                if (surface != null) surface.ClearPaint();
+            PaintArena.Instance?.ClearWorldSplats();
+            AvatarPaint.ClearAll();
         }
 
         private void StampVisual(PaintImpact impact)

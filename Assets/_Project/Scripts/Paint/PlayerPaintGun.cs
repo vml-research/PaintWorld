@@ -229,8 +229,15 @@ namespace JobExperienceWorld.Paint
 
             if (IsOwner)
             {
-                UpdateSpecialInput(inArena);
-                UpdateOwnerInput(arena, inArena);
+                if (Locomotion.Local != null && Locomotion.Local.IsDesktopMode && JobExperienceWorld.Player.DesktopMenu.BlocksInput)
+                {
+                    CancelInput();
+                }
+                else
+                {
+                    UpdateSpecialInput(inArena);
+                    UpdateOwnerInput(arena, inArena);
+                }
                 if (_hapticUntil > 0f && Time.time > _hapticUntil)
                 {
                     _hapticUntil = 0f;
@@ -254,7 +261,7 @@ namespace JobExperienceWorld.Paint
             var locomotion = Locomotion.Local;
             if (locomotion != null && locomotion.IsDesktopMode)
             {
-                return Mouse.current != null && Mouse.current.leftButton.isPressed && !JobExperienceWorld.Player.DesktopMenu.IsOpen;
+                return Mouse.current != null && JobExperienceWorld.Player.DesktopMenu.Pressed(Mouse.current.leftButton);
             }
 
             return OVRInput.Get(JobExperienceWorld.Player.ControlSettings.FireTrigger) > TriggerPress;
@@ -698,7 +705,7 @@ namespace JobExperienceWorld.Paint
             _lastServerShotTime = Time.time;
             if (weapon == PaintWeaponType.Mop) _serverSwingFlung = true;
             direction.Normalize();
-            ShotRpc(origin, direction, shotId, charge, special);
+            ShotRpc(TurfManager.Generation, origin, direction, shotId, charge, special);
 
             if (weapon == PaintWeaponType.Railgun)
             {
@@ -711,7 +718,7 @@ namespace JobExperienceWorld.Paint
                 if (hasWorld && worldHit.collider.TryGetComponent<PaintableSurface>(out _))
                     ServerPaintSurface(worldHit.point, worldHit.normal, PaintWeapons.RailEndRadius(charge), endTime);
                 ServerPaintPath(origin, direction * spec.Speed, endTime, PaintWeapons.RailPathRadius(charge));
-                BeamRpc(origin, origin + direction * distance, hasWorld ? worldHit.normal : -direction, charge, hasWorld, special);
+                BeamRpc(TurfManager.Generation, origin, origin + direction * distance, hasWorld ? worldHit.normal : -direction, charge, hasWorld, special);
                 return;
             }
 
@@ -785,7 +792,7 @@ namespace JobExperienceWorld.Paint
                 }
             }
 
-            HitRpc(target.NetworkObjectId, (byte)part, partTransform.InverseTransformPoint(point),
+            HitRpc(TurfManager.Generation, target.NetworkObjectId, (byte)part, partTransform.InverseTransformPoint(point),
                 partTransform.InverseTransformDirection(normal), flightTime, shotId, pellet, (byte)Mathf.Clamp(damage, 0, 255), downed,
                 (byte)(paintColor < 0 ? ColorIndex : paintColor));
         }
@@ -793,9 +800,12 @@ namespace JobExperienceWorld.Paint
         // 타깃 쪽 코루틴 (쏜 사람이 나가도 예약이 풀리게). 쏜 사람이 없어졌거나 타깃이 아레나를 나갔으면 데미지 없음
         private IEnumerator ServerDamageLater(PlayerPaintGun target, int damage, float delay)
         {
+            var match = ArenaMatch.Instance;
+            var decision = match != null ? match.DecisionId : 0;
             yield return new WaitForSeconds(delay);
             if (target._state != null) target._state.ServerReleaseDamage(damage);
-            if (this == null || PaintArena.Instance == null || !IsValidTarget(PaintArena.Instance, target)) yield break;
+            if (!ArenaMatch.CanFire || (match != null && decision != match.DecisionId)) yield break;
+            if (this == null || !IsSpawned || PaintArena.Instance == null || !IsValidTarget(PaintArena.Instance, target)) yield break;
             _hits.Value++;
             if (target._state != null) target._state.ServerDamage(damage, this);
         }
@@ -810,7 +820,7 @@ namespace JobExperienceWorld.Paint
                 ServerPaintSurface(point + normal * 0.05f, normal, PaintWeapons.BombRadius, flightTime, color, credit);
             }
 
-            BurstRpc(point, normal, flightTime, (byte)color);
+            BurstRpc(TurfManager.Generation, point, normal, flightTime, (byte)color);
             foreach (var target in All)
             {
                 if (!IsValidTarget(arena, target))
@@ -1007,8 +1017,9 @@ namespace JobExperienceWorld.Paint
 
         // 쏜 사람을 뺀 모든 기기: 공을 날린다 (쏜 사람은 이미 자기 기기에서 날렸다)
         [Rpc(SendTo.NotOwner)]
-        private void ShotRpc(Vector3 origin, Vector3 direction, ushort shotId, float charge, bool special)
+        private void ShotRpc(uint generation, Vector3 origin, Vector3 direction, ushort shotId, float charge, bool special)
         {
+            if (generation != TurfManager.Generation) return;
             if (NetworkVisuals.Renders(this) && PaintArena.Instance != null)
             {
                 _lastShotVisual = Time.time;
@@ -1021,8 +1032,9 @@ namespace JobExperienceWorld.Paint
 
         // 모든 기기: 폭탄이 터지는 모습 (공이 도착하는 시간에)
         [Rpc(SendTo.Everyone)]
-        private void BeamRpc(Vector3 origin, Vector3 end, Vector3 normal, float charge, bool hitWorld, bool special)
+        private void BeamRpc(uint generation, Vector3 origin, Vector3 end, Vector3 normal, float charge, bool hitWorld, bool special)
         {
+            if (generation != TurfManager.Generation) return;
             if (!NetworkVisuals.Renders(this) || PaintArena.Instance == null) return;
             PaintArena.Instance.ShowRailBeam(origin, end, ColorIndex, charge, special);
             var delay = Vector3.Distance(origin, end) / PaintWeapons.Get(PaintWeaponType.Railgun).Speed;
@@ -1033,8 +1045,9 @@ namespace JobExperienceWorld.Paint
         }
 
         [Rpc(SendTo.Everyone)]
-        private void BurstRpc(Vector3 point, Vector3 normal, float delay, byte color)
+        private void BurstRpc(uint generation, Vector3 point, Vector3 normal, float delay, byte color)
         {
+            if (generation != TurfManager.Generation) return;
             if (NetworkVisuals.Renders(this) && PaintArena.Instance != null)
             {
                 PaintArena.Instance.ShowBurst(point, normal, color, PaintWeapons.BombRadius, delay);
@@ -1043,8 +1056,9 @@ namespace JobExperienceWorld.Paint
 
         // 모든 기기: 맞은 플레이어 몸에 물감을 묻힌다 (공이 도착하는 시간에 맞춰)
         [Rpc(SendTo.Everyone)]
-        private void HitRpc(ulong targetObjectId, byte part, Vector3 localPoint, Vector3 localNormal, float flightTime, ushort shotId, byte pellet, byte damage, bool downed, byte color)
+        private void HitRpc(uint generation, ulong targetObjectId, byte part, Vector3 localPoint, Vector3 localNormal, float flightTime, ushort shotId, byte pellet, byte damage, bool downed, byte color)
         {
+            if (generation != TurfManager.Generation) return;
             var arena = PaintArena.Instance;
             if (!NetworkVisuals.Renders(this) || arena == null || !NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(targetObjectId, out var targetObject))
             {
@@ -1081,7 +1095,9 @@ namespace JobExperienceWorld.Paint
         // 맞힘 소리·진동(쏜 사람), 화면 물감·아픔 소리·진동(맞은 사람)은 공이 도착할 때
         private IEnumerator HitFeedbackLater(PlayerPaintGun target, byte color, bool head, float delay)
         {
+            var generation = TurfManager.Generation;
             if (delay > 0f) yield return new WaitForSeconds(delay);
+            if (generation != TurfManager.Generation) yield break;
             var arena = PaintArena.Instance;
             if (arena == null || target == null) yield break;
 

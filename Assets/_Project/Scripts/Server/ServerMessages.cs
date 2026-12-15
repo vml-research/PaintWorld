@@ -56,10 +56,11 @@ namespace JobExperienceWorld.Server
         private static void SendMove(string message, ulong clientId, string label, byte value = 0)
         {
             var manager = NetworkManager.Singleton;
-            if (manager == null || !manager.IsServer)
-            {
-                return;
-            }
+            if (manager == null || !manager.IsServer || !manager.ConnectedClients.TryGetValue(clientId, out var client) ||
+                client.PlayerObject == null || !client.PlayerObject.IsSpawned ||
+                !client.PlayerObject.TryGetComponent<NetworkPlayer>(out var player) || !player.IsSpawned ||
+                !client.PlayerObject.TryGetComponent<JobExperienceWorld.Paint.PaintPlayerState>(out var paint) ||
+                !paint.IsSpawned || paint.IsDown) return;
 
             using (var writer = new FastBufferWriter(1, Allocator.Temp))
             {
@@ -101,50 +102,22 @@ namespace JobExperienceWorld.Server
                 AnnouncementDisplay.Show(text, AnnouncementSeconds);
             });
 
-            messaging.RegisterNamedMessageHandler(ToPlaza, (sender, _) =>
-            {
-                if (sender == NetworkManager.ServerClientId && NetworkPlayer.Local != null)
-                {
-                    NetworkPlayer.Local.MoveRigToSpawnPoint();
-                    AnnouncementDisplay.Show("운영자가 광장으로 옮겨 줬어요", 3f);
-                }
-            });
-
-            messaging.RegisterNamedMessageHandler(ToArena, (sender, _) =>
-            {
-                var local = NetworkPlayer.Local;
-                if (sender != NetworkManager.ServerClientId || local == null)
-                {
-                    return;
-                }
-
-                if (local.TryGetComponent<JobExperienceWorld.Paint.PaintPlayerState>(out var paint) && paint.IsDown)
-                {
-                    return; // 다운 중엔 관전석 → 부활 흐름을 깨지 않는다
-                }
-
-                local.MoveRigToZone(ZoneKind.Arena);
-                AnnouncementDisplay.Show("운영자가 경기장으로 옮겨 줬어요", 3f);
-            });
-
+            messaging.RegisterNamedMessageHandler(ToPlaza, (sender, _) => ReceiveMove(sender, ZoneKind.Plaza));
+            messaging.RegisterNamedMessageHandler(ToArena, (sender, _) => ReceiveMove(sender, ZoneKind.Arena));
             messaging.RegisterNamedMessageHandler(ToZone, (sender, reader) =>
             {
-                var local = NetworkPlayer.Local;
-                if (sender != NetworkManager.ServerClientId || local == null)
-                {
-                    return;
-                }
-
+                if (sender != NetworkManager.ServerClientId || !reader.TryBeginRead(1)) return;
                 reader.ReadByteSafe(out var value);
-                var kind = (ZoneKind)value;
-                if (local.TryGetComponent<JobExperienceWorld.Paint.PaintPlayerState>(out var paint) && paint.IsDown)
-                {
-                    return; // 다운 중엔 관전석 → 부활 흐름을 깨지 않는다
-                }
-
-                local.MoveRigToZone(kind);
-                AnnouncementDisplay.Show($"운영자가 {WorldZones.Label(kind)}(으)로 옮겨 줬어요", 3f);
+                ReceiveMove(sender, (ZoneKind)value);
             });
+        }
+
+        private static void ReceiveMove(ulong sender, ZoneKind kind)
+        {
+            var local = NetworkPlayer.Local;
+            if (sender != NetworkManager.ServerClientId || local == null) return;
+            local.MoveRigToZone(kind, () => AnnouncementDisplay.Show(
+                $"운영자가 {WorldZones.Label(kind)}(으)로 옮겨 줬어요", 3f));
         }
 
         public static void UnregisterClientHandlers(NetworkManager manager)

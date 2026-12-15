@@ -522,6 +522,16 @@ namespace JobExperienceWorld.Paint
         /// <summary>벽·바닥 물감 자국을 모두 지운다 (물감 초기화·라운드 시작).</summary>
         public void ClearWorldSplats()
         {
+            foreach (var projectile in _projectiles)
+            {
+                projectile.Ball.SetActive(false);
+                _ballPool.Push(projectile.Ball);
+            }
+            _projectiles.Clear();
+            if (TryGetComponent<PaintFootsteps>(out var footsteps)) footsteps.ClearPaint();
+            _lastStreamEnd.Clear();
+            System.Array.Fill(_overlayStarts, -10f);
+            if (_overlayRenderer != null) _overlayRenderer.enabled = false;
             foreach (var splat in _worldSplats)
             {
                 if (splat != null) Destroy(splat);
@@ -612,10 +622,12 @@ namespace JobExperienceWorld.Paint
 
         private IEnumerator AddAvatarSplatLater(Transform avatarRoot, Transform part, Vector3 localPoint, Vector3 localNormal, int colorIndex, float delay)
         {
+            var generation = TurfManager.Generation;
             if (delay > 0f)
             {
                 yield return new WaitForSeconds(delay);
             }
+            if (generation != TurfManager.Generation) yield break;
 
             if (avatarRoot == null || part == null || _avatarOverlayMaterial == null || _avatarStampMaterial == null)
             {
@@ -697,7 +709,9 @@ namespace JobExperienceWorld.Paint
 
         private IEnumerator FizzleLater(Vector3 point, int color, float delay)
         {
+            var generation = TurfManager.Generation;
             if (delay > 0f) yield return new WaitForSeconds(delay);
+            if (generation != TurfManager.Generation) yield break;
             PaintSfx.Instance?.Play(PaintSfx.Clip.Splat, point, 0.15f);
             for (var i = 0; i < 6; i++)
                 EmitDroplets(point, Random.onUnitSphere * 1.5f, 0f, 1, color, 0.025f, 0.35f);
@@ -725,10 +739,12 @@ namespace JobExperienceWorld.Paint
 
         private IEnumerator BurstLater(Vector3 point, Vector3 normal, int colorIndex, float radius, float delay)
         {
+            var generation = TurfManager.Generation;
             if (delay > 0f)
             {
                 yield return new WaitForSeconds(delay);
             }
+            if (generation != TurfManager.Generation) yield break;
 
             PaintSfx.Instance?.Play(PaintSfx.Clip.Splat, point, 0.4f);
             var blob = _ballPool.Count > 0 ? _ballPool.Pop() : CreateBall();

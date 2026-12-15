@@ -3,6 +3,8 @@ using JobExperienceWorld.Paint;
 using JobExperienceWorld.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
 
@@ -38,7 +40,34 @@ namespace JobExperienceWorld.Player
         public static bool IsOpen { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => IsOpen = false;
+        private static void ResetStatics()
+        {
+            IsOpen = false;
+            _transitionFrame = -1;
+            Held.Clear();
+        }
+
+        private static int _transitionFrame = -1;
+        private static readonly HashSet<ButtonControl> Held = new();
+
+        // 메뉴 Update보다 먼저 실행되는 입력도 Esc를 소비한다.
+        public static bool BlocksInput => IsOpen || _transitionFrame == Time.frameCount ||
+            (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame);
+
+        public static bool Pressed(ButtonControl button) =>
+            !BlocksInput && button.isPressed && !Held.Contains(button);
+
+        private static void RememberHeldButtons()
+        {
+            Held.Clear();
+            if (Keyboard.current != null)
+                foreach (var key in Keyboard.current.allKeys)
+                    if (key.isPressed) Held.Add(key);
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            if (mouse.leftButton.isPressed) Held.Add(mouse.leftButton);
+            if (mouse.rightButton.isPressed) Held.Add(mouse.rightButton);
+        }
 
         private VisualElement _menu, _crosshair;
         private Label _hint;
@@ -101,13 +130,14 @@ namespace JobExperienceWorld.Player
 
         private void OnDisable()
         {
-            IsOpen = false;
+            ResetStatics();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
 
         private void Update()
         {
+            if (Held.Count > 0) Held.RemoveWhere(button => !button.isPressed || button.wasReleasedThisFrame);
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -182,6 +212,12 @@ namespace JobExperienceWorld.Player
 
         private void SetOpen(bool open)
         {
+            if (IsOpen != open)
+            {
+                _transitionFrame = Time.frameCount;
+                _pendingLock = false;
+                if (!open) RememberHeldButtons();
+            }
             IsOpen = open;
             _menu.EnableInClassList("desktop__menu--hidden", !open);
             if (open) Lock(false);

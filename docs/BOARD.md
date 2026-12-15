@@ -23,6 +23,9 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [038 다운 중 관제 이동과 페이드 복구](specs/038-operator-move-recovery.md) | Codex | 2026-12-15 |
+| [036 Esc 메뉴 입력 차단과 번호 전환 제한](specs/036-desktop-menu-input.md) | Codex | 2026-12-15 |
+| [034 라운드 결과 확정과 물감 기록 복원](specs/034-round-result-history.md) | Codex | 2026-12-15 |
 | 024 장애물 레이스 방(`RaceShift` z +600, 막대·망치·문·꺼지는 발판, `RaceTimer`·`RaceRecords` 기록판·관제 상위 3·초기화) + 구역 일반화(`ZoneKind`, `JE.ToZone`, 관제 구역별 이동), 025 미로 자리(x −22·z 10, `MazeShift`) — 미커밋 | Claude | 2026-12-14 |
 | 022 학생 PC 게임(`/download/GameClient_{n}.zip` + `게임_시작.bat` `-characterId n`, `DesktopMenu` 마우스 잠금·Esc 메뉴·힌트) — 미커밋, 학교망 접속은 사용자 | Claude | 2026-12-14 |
 | 021 사진 QR(`/photos/{n}`·zip·`/photos/cards` A4 카드, `segno`, 관제 [사진 카드], 광장 안내 문구) — 미커밋, 휴대폰 왕복은 리허설 | Claude | 2026-12-14 |
@@ -30,11 +33,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | 023 물감 라운드(`ArenaMatch`: 카운트다운 5초 → 3분 → 결과 15초, 점수판·HUD·관전 타이머, 관제 자유/라운드·지금 끝내기, 초기화 때 벽·몸 자국도 지움) — 미커밋 | Claude | 2026-12-14 |
 | AGENTS.md·CLAUDE.md git 추적 해제(로컬 유지, `.gitignore`), 사람용 `README.md` 추가 | Claude | 2026-12-07 |
 | 020 광장 거울 5개 · 기기별 반사 전환 · 관제 대상 선택 | Codex | 2026-12-02 |
-| 색칠 앱 장식 서랍 부위별 묶음 + UX/UI 검토 11개 모두 수정(마우스 안내·미리보기 기즈모·비활성 대비·포인트 부족·글자 18px·서랍 높이/부위 칩·빼기 강조·머리글·모드 버튼·붓 크기·장식 아이콘 다시 굽기) — 미커밋 | Claude | 2026-11-29 |
-| 026 장식 포인트 예산제(가격 16종·스캔 50·기본 100, 색칠 앱 회색·`포인트 n / 예산`, 서버 `/api/points`·`OverBudget`) + 경기장 적립(100칸 +5, 다운 +10, `PointsReporter`), 관제 [포인트 초기화] — 미커밋 | Claude | 2026-11-29 |
-| 019 기본 장식 11개 추가(총 16개, 아이콘 포함), 색칠 앱 빌드 갱신 | Claude | 2026-11-25 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-15 Codex — 034·036·038 PaintWorld 우선 작업
+- 한 일: 라운드 발표 고정·4천 건 복원·초기화, Esc 입력 차단·광장 번호 제한, 관제 이동과 페이드 복구. Host·화면 있는 서버·Windows 검증 클라이언트 확인. 세부 결과는 각 지시서 참고.
+- 남은 일: 3D_Paninting 협업 변경 동기화 뒤 033·037. 040에서 실제 캐릭터 전환·Quest·통신 단절 후 자동 재접속 확인.
+- 주의: 게임 RPC가 바뀌어 서버·Quest·PC를 함께 재빌드해야 한다. Builds/Verify034는 자동 입력을 넣은 테스트 전용으로 배포 금지. 3D_Paninting 수정 없음.
 
 ### 2026-12-14 Claude — 024 장애물 레이스 + 구역 일반화
 - 한 일: `Scripts/Race/`(RaceObstacle·RaceTimer·RaceRecords), `ZoneKind`·`KindAt`·`HallOf`, `JE.ToZone`(옛 `JE.ToArena` 유지), 관제 구역별 이동·레이스 기록·초기화, `WorldBuilder.BuildRaceRoom/BuildRaceGate/ApplyRaceRoom`(World.unity에 적용·저장), 디버그 순간이동 9번, `TutorialCheckpoint.Rearm`.
@@ -129,8 +134,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: 서버 목표 IP를 192.168.0.100으로 바꾸고(.10 라즈베리파이·.20 ESP32 예약) Quest APK 재빌드. Quest Devices 설치는 config 칸이 비면 APK config.json을 기기에 push. 이 PC에 .100 보조 IP를 붙이려던 스크립트가 중간 실패해 이더넷이 IP 없이 남음 → DHCP로 되돌려 192.168.0.9·인터넷 복구 확인.
 - 남은 일: 새 서버 PC에서 공유기 .100 예약 후 `docs/server-pc-setup.md` 진행, Quest 설치. 017 검토. 017·IP 변경 미커밋.
 - 주의: 이 PC에는 .100을 붙이지 않음(새 PC와 충돌 방지). 빌드 IP 자동 적용(EditorPrefs)은 꺼진 채라 이 PC 빌드에도 .100이 들어감.
-
-### 2026-11-18 Codex — Codex CLI 설치
-- 한 일: 사용자가 준 명령의 테두리 문자 `│`를 제거해 공식 `https://chatgpt.com/codex/install.ps1`을 비대화식으로 실행. Codex CLI 0.169.0→0.170.0 갱신, 사용자 PATH 기존 등록 및 설치 실행 파일 `--version`의 `codex-cli 0.170.0` 출력 확인.
-- 남은 일: 새 PowerShell 창에서 `codex` 실행. 로그인·실제 대화 실행은 확인하지 않음.
-- 주의: 저장소 변경은 docs/BOARD.md뿐이며 기존 미커밋 변경 유지. Unity·씬·빌드·커밋 조작 없음. 샌드박스 내부 버전 조회 시 홈 디렉터리를 찾지 못해 PATH 별칭 생성 경고가 있었으나 버전 출력·종료 코드는 정상.
