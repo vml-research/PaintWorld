@@ -28,19 +28,7 @@ git clone https://github.com/vml-research/PaintWorld.git
 git clone https://github.com/vml-research/3D_Paninting.git
 ```
 
-작업 브랜치 (2026-12-15 기준, 아직 `main`에 합치지 않음):
-
-| 저장소 | 브랜치 |
-|---|---|
-| PaintWorld | `codex/paintworld-round-input-travel` |
-| 3D_Paninting | `claude/student-pc-launcher` |
-
-```powershell
-git -C D:\Unity\PaintWorld switch codex/paintworld-round-input-travel
-git -C D:\Unity\3D_Paninting switch claude/student-pc-launcher
-```
-
-브랜치가 바뀌었을 수 있으니 `git branch -r`과 [`BOARD.md`](BOARD.md) 인계 기록을 먼저 본다.
+두 저장소 모두 `main`에서 작업한다(2026-12-15에 작업 브랜치를 `main`에 합침). 새 브랜치를 썼다면 [`BOARD.md`](BOARD.md) 인계 기록에 적는다.
 
 ## 2. 설치할 프로그램
 
