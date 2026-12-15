@@ -309,12 +309,12 @@ namespace JobExperienceWorld.Paint
             ServerAddSpecial((double)Mathf.Max(0, cells) * SpecialMax / SpecialCellsToFull);
         }
 
-        /// <summary>장식 포인트 적립: HUD 값을 올리고 캐릭터 서버로 보낼 몫에 더한다. 캐릭터 없이 입장했으면 안 쌓는다.</summary>
-        public bool ServerAddPoints(int amount)
+        /// <summary>장식 포인트 적립: HUD 값을 올리고 캐릭터 서버로 보낼 몫에 더한다. 캐릭터 없이 입장했으면 안 쌓는다. reason = 적립 사유 (레이스는 "race").</summary>
+        public bool ServerAddPoints(int amount, string reason = "arena")
         {
             if (!IsServer || _player == null) return false;
             // 적립을 받은 경우만 HUD에 올린다 (캐릭터 없이 입장·PC 번호 범위 밖은 안 쌓음)
-            if (!JobExperienceWorld.Server.PointsReporter.Add(_player.CharacterId, amount, "arena")) return false;
+            if (!JobExperienceWorld.Server.PointsReporter.Add(_player.CharacterId, amount, reason)) return false;
             _pointsEarned.Value = (ushort)Mathf.Min(ushort.MaxValue, _pointsEarned.Value + amount);
             return true;
         }

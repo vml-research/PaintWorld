@@ -194,10 +194,29 @@ namespace JobExperienceWorld.Network
                 !_cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion)) return;
             CancelOperatorTravel();
             _travelZones = zones;
-            _operatorTravel = StartCoroutine(TravelToHall(locomotion, hall, yaw, moved));
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            // 여러 명을 한꺼번에 옮기면 한 점에 겹치므로 번호대로 0.9 m 간격(옆 7칸 × 뒤 3줄)으로 벌린다.
+            // 로비는 z ±5, 동쪽 끝(x −16)에 광장 포털이 있어 뒤로는 1.8 m까지만 (원래 좌표 x −18.45)
+            var slot = (int)(OwnerClientId % 21);
+            var point = hall + rotation * new Vector3((slot % 7 - 3) * 0.9f, 0f, -(slot / 7) * 0.9f);
+            _operatorTravel = StartCoroutine(TravelToHall(locomotion, new Pose(point, rotation), new Pose(point, rotation), moved));
         }
 
-        private System.Collections.IEnumerator TravelToHall(PlayerLocomotion locomotion, Vector3 hall, float yaw, System.Action moved)
+        /// <summary>
+        /// 페이드 → 정한 자리로 옮기고 부활 지점을 respawn으로 (지시서 052b 버티기 발판·구경 둘레 길). 조건은 MoveRigToZone과 같다.
+        /// </summary>
+        internal void MoveRigTo(Pose target, Pose respawn, System.Action moved)
+        {
+            if (!CanTravel) return;
+            var zones = WorldZones.Instance;
+            if (zones == null || (zones.FadeVisible && !OwnsFade) ||
+                !_cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion)) return;
+            CancelOperatorTravel();
+            _travelZones = zones;
+            _operatorTravel = StartCoroutine(TravelToHall(locomotion, target, respawn, moved));
+        }
+
+        private System.Collections.IEnumerator TravelToHall(PlayerLocomotion locomotion, Pose target, Pose respawn, System.Action moved)
         {
             var zones = _travelZones;
             var fade = zones.FadeTo(1f, TravelFadeSeconds);
@@ -206,13 +225,8 @@ namespace JobExperienceWorld.Network
 
             if (OwnsFade && CanTravel && locomotion != null)
             {
-                var rotation = Quaternion.Euler(0f, yaw, 0f);
-                // 여러 명을 한꺼번에 옮기면 한 점에 겹치므로 번호대로 0.9 m 간격(옆 7칸 × 뒤 3줄)으로 벌린다.
-                // 로비는 z ±5, 동쪽 끝(x −16)에 광장 포털이 있어 뒤로는 1.8 m까지만 (원래 좌표 x −18.45)
-                var slot = (int)(OwnerClientId % 21);
-                var point = hall + rotation * new Vector3((slot % 7 - 3) * 0.9f, 0f, -(slot / 7) * 0.9f);
-                locomotion.TeleportTo(point, rotation);
-                locomotion.SetRespawnPoint(point, rotation);
+                locomotion.TeleportTo(target.position, target.rotation);
+                locomotion.SetRespawnPoint(respawn.position, respawn.rotation);
                 zones.Refresh();
                 moved();
                 yield return null;

@@ -20,7 +20,6 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | 누구나 | F1 · 최종 반영 뒤 배포본·현장 확인 구분 |
 | [044 Quest 일괄 관리와 무선 배포](specs/044-quest-device-management.md) | 누구나 | 042·043과 독립 · 개발 PC ASUS 망에서 배포(행사장 망과 분리) · USB/무선 중복 제거·선택 설치·실행·종료 |
 | [045 내 사진 받기 번호 골라 받기](specs/045-photo-number-select.md) | 누구나 | 041 확장 · 서버 `viewNumber`·`numbers` + 색칠 앱 번호 버튼 줄. 12/18 행사 전, 040 실기 확인에 포함 |
-| [052 레이스 동시 출발 파티 라운드](specs/052-race-party-rounds.md) | 누구나 | 024 "동시 출발 안 함" 결정 변경 · 기획 → 승인 → 구현 |
 | [053 아레나 더 재밌게](specs/053-arena-more-fun.md) | 누구나 | 기존 틀 유지 · 관찰 → 개선안 승인 → 구현 |
 | [054 미로 협동 탐색·귀신 종류](specs/054-maze-coop-horror.md) | 누구나 | 025 "긴장감만" 상한 재결정 · 새 귀신은 승인 대상 |
 | [055 디자인 마무리](specs/055-design-unify.md) | 누구나 | 052~054 뒤 전체 화면 통일 |
@@ -33,6 +32,9 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [052c 레이스 새 장애물·코인·관전](specs/052-race-party-rounds.md) 술통·닭·진흙 길 | Claude | 2026-12-16 |
+| [052b 레이스 파티 3라운드 판](specs/052-race-party-rounds.md) 버티기·결승·왕관 | Claude | 2026-12-16 |
+| [052a 레이스 동시 출발 라운드](specs/052-race-party-rounds.md) 기획 안 A + 1라운드 구현 | Claude | 2026-12-16 |
 | [051 디자인 기반](specs/051-design-foundation.md) 토큰 통일·UiPalette·ui-guide·VR 기준 | Claude | 2026-12-15 |
 | 새 PC 작업 준비 문서 [dev-setup](dev-setup.md)·AGENTS.md 사본 [agent-rules](agent-rules.md)·README | Claude | 2026-12-15 |
 | [050 서버 관제 앱 UI·UX](specs/050-server-console.md) UI Toolkit으로 다시 만들기 | Codex·Claude | 2026-12-15 |
@@ -40,16 +42,28 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [048 설치 마법사·로컬 관리자 화면](specs/048-launcher-setup.md) | Codex | 2026-12-15 |
 | [047 학생 런처 라이브러리와 PC 관리 화면](specs/047-launcher-library.md) | Codex | 2026-12-15 |
 | [046 세 콘텐츠 개선](specs/046-multiplayer-play.md) 레이스 분기·5분 물감 경기·미로 협력 홀 | Codex | 2026-12-15 |
-| [042 학생 PC 런처](specs/042-student-pc-launcher.md)·[043 중앙 관리](specs/043-student-pc-management.md) 구현 (실기 확인 남음) | Claude | 2026-12-15 |
-| [044](specs/044-quest-device-management.md) 배포망·행사망 구분 반영, Wi-Fi QR 제외 | Claude | 2026-12-15 |
-| 042·043 검토 의견 반영 및 [044 Quest 일괄 관리](specs/044-quest-device-management.md) 지시서 작성 | Codex | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-16 Claude — 052c 레이스 새 장애물·코인·관전 모드 (052 완료)
+- 한 일: 술통(골인 앞 가로로 굴러옴)·닭(문 뒤를 오감)·진흙 우회길(속도 ½, `RaceMud`) 추가, 완주·통과·우승 코인(한 판 최대 40), 관전 레이스 모드(선두 ↔ 통과선 바로 밖). Server 역할 + 클라이언트 3개로 장애물 모습·코인 적립·관전 칩·관제 레이스 칸 확인, EditMode 27/27.
+- 남은 일: 실제 사람 플레이로 술통·닭 맞음, 진흙 길 속도, 한 판 길이 확인. VR 기기 확인(멀미·맞음 느낌·발판 흔들림).
+- 주의: 레이스 방을 다시 지어 World.unity 변경이 크다(레이스 방만). 새 머티리얼 `Race_Mud`·`Race_MudDark`·`Race_Chicken*`. `PlayerLocomotion.SurfaceSpeedScale`은 `OnDisable`에서 1로 돌아간다.
+
+### 2026-12-16 Claude — 052b 레이스 파티 3라운드 판
+- 한 일: 한 판 = 레이스 → 버티기 → 결승, 통과자만 다음 라운드, 결승 1등 왕관. 버티기 판 `RaceSurvivalPad`(시드 + 서버 시간으로 발판이 흔들리고 사라짐, 떨어지면 둘레 길)와 `NetworkPlayer.MoveRigTo`를 추가했다. Host + 클라이언트 3개로 한 판 전체와 다음 판까지 확인. EditMode 27/27. 레이스 구덩이 슬라임이 바깥 잔디에 가려 땅처럼 보이던 것도 고쳤다.
+- 남은 일: 052c(술통·닭·진흙 지름길, 코인 적립, 관전 레이스 모드). 실제 사람이 달리는 한 판 길이, 버티기 4명 이상 조기 종료, 관제 화면 글자, VR에서 발판 흔들림이 보이는지 확인.
+- 주의: `RaceParty` 네트워크 변수가 늘어 052a 빌드와도 섞으면 안 된다. 레이스 구역 범위가 북쪽으로 넓어졌다(`WorldBuilder.RaceZoneBounds`). 레이스 방만 다시 지을 때는 `WorldBuilder.ApplyRaceInterior()`.
+
+### 2026-12-16 Claude — 052 레이스 파티 라운드 기획 + 052a
+- 한 일: 데스크톱 클라이언트 2개로 기존 코스를 관찰하고 기획안 A(탈락형 3라운드, 탈락자는 유령으로 계속)를 승인받아 지시서에 기록. 052a로 동시 출발 레이스 1라운드(`RaceParty`·`RacePartyRules`·출발 문·서버 순위·유령 색·VR 맞음 = 잠깐 멈춤·날아가는 아바타·관제 버튼)를 만들고 Host + 클라이언트 3개로 한 판 흐름을 확인했다. EditMode 19/19.
+- 남은 일: 052b 버티기·결승·3라운드 판, 052c 새 장애물·코인·관전 모드. VR 기기에서 멈춤·비네트 느낌, 머리 가까운 아바타 숨김, 사람 플레이 시간(120초·20초 유예) 확인.
+- 주의: 새 씬 NetworkObject `RaceParty`가 생겨 12/18 배포본과 섞지 않는다. 레이스 방만 다시 지을 때는 저장된 World에서 `WorldBuilder.ApplyRaceInterior()`. Windows 빌드 때 `Mobile_RPAsset` 등 설정 파일이 바뀌어 되돌렸다.
 
 ### 2026-12-15 Claude — 051 디자인 기반
 - 한 일: `Tokens.uss` 색 묶음을 런처 색 하나로 합치고 USS 3종을 따라가게 했다. uGUI·OnGUI용 `Scripts/UI/UiPalette.cs`와 같은 값인지 보는 EditMode `UiPaletteTests`(2/2 통과), `docs/design/ui-guide.md`(결정: VR 판 = 혼합, 글꼴 = 웹만 Pretendard), 개인 스킬 `game-ui/references/vr.md`를 만들었다. 관제·관전·데스크톱 메뉴 전후 캡처 비교 완료([기록](specs/051-design-foundation.md)).
 - 남은 일: VR 판 실제 모양·웹 글꼴은 055에서. 관전 강조색 `#70ccff`는 040·055에서 프로젝터 실물로 확인한다.
-- 주의: 색을 바꿀 때는 `Tokens.uss`와 `UiPalette.cs`를 함께 고친다(한쪽만 고치면 테스트 실패). `Library/Captures051/`에 캡처가 있다(git 무시).
+- 주의: 색을 바꿀 때는 `Tokens.uss`와 `UiPalette.cs`를 함께 고친다(한쪽만 고치면 테스트 실패). `Library/Captures051/`에 캡처가 있다(git 무시). Play 뒤 바뀐 `Pretendard-*-SDF.asset`을 에디터가 켜진 채 `git checkout`하면 UI Toolkit 글자 그리기가 깨진다(`MeshGenerator.DrawText` NullReferenceException, 에디터 재시작으로 복구). 글꼴은 에디터를 닫고 되돌린다.
 
 ### 2026-12-15 Claude — 디자인·콘텐츠 개편 지시서 051~055
 - 한 일: 사용자 순서대로 지시서를 썼다. 051 디자인 기반 → 052 레이스 파티 라운드 → 053 아레나 → 054 미로 협동·귀신 → 055 디자인 마무리. 052~054는 기획 → 사용자 승인 → 구현 → 검증 순서다.
@@ -130,19 +144,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: 라운드 발표 고정·4천 건 복원·초기화, Esc 입력 차단·광장 번호 제한, 관제 이동과 페이드 복구. Host·화면 있는 서버·Windows 검증 클라이언트 확인. 세부 결과는 각 지시서 참고.
 - 남은 일: 3D_Paninting 협업 변경 동기화 뒤 033·037. 040에서 실제 캐릭터 전환·Quest·통신 단절 후 자동 재접속 확인.
 - 주의: 게임 RPC가 바뀌어 서버·Quest·PC를 함께 재빌드해야 한다. Builds/Verify034는 자동 입력을 넣은 테스트 전용으로 배포 금지. 3D_Paninting 수정 없음.
-
-### 2026-12-15 Claude — 색칠 앱 자동 업데이트
-- 한 일: 학생 PC zip에 `색칠앱_시작.bat`·`update.ps1`·`version.txt` 추가, 서버 `/api/paintapp`에 `version`, `/download/PaintApp_base.zip` 추가(3D_Paninting Server). 테스트 2개, 서버 136건 통과, 이 PC에서 가짜 빌드로 갱신·변경 없음·서버 꺼짐 확인.
-- 남은 일: 학교 학생 PC 실기 확인(실행 정책·백신·SmartScreen), 기존 PC는 새 zip을 한 번 다시 받아야 함. 게임 클라이언트(`GameClient`)는 적용 안 함.
-- 주의: 학생은 exe 대신 bat로 켜야 갱신됨. 새 빌드에서 사라진 파일은 지우지 않음. 20대 동시 갱신이면 서버 업링크로 빌드 전체(수백 MB)×20.
-
-### 2026-12-14 Codex — 041 색칠 앱 내 사진 받기
-- 한 일: 자리 승인·현재 조 QR·사진 수 표시와 닫기·초기화 처리. 서버 134건 통과, 색칠 앱 Unity Play 확인.
-- 남은 일: 040에서 서버·색칠 앱 함께 갱신, 학교망 20대 승인 및 휴대폰 두 종류로 화면 QR 확인.
-- 주의: [사진 카드]에서 행사 발급 후 PC 대조·일괄 승인. 촬영 중지 전에 화면 QR을 연다. 인쇄 선택.
-
-### 2026-12-14 Codex — 031 조별·자리별 사진 QR
-- 한 일: 관제 PC 카드 발급·인쇄·조 전환·종료, 조·번호별 사진 열람, 손 카메라 조 확인과 지연분 분리. 서버 전체 132건, Chrome A4 조별 5쪽, Play 7번 재전송 검증.
-- 남은 일: 다음은 033. 040에서 서버와 기기 앱 동시 배포, 실물 카드와 아이폰·안드로이드 수령 확인.
-- 주의: 3D_Paninting/Server/photo_sessions.py 신규 파일 포함. data/와 카드·발급 정보는 배포 제외. 조 교대 전 전송 확인 후 기기 세션 종료. 수령 종료는 양쪽 조 모두 만료.
-

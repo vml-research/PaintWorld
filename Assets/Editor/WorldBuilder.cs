@@ -832,6 +832,17 @@ public static class WorldBuilder
     private const float RaceMinX = -16f, RaceMaxX = 92f, RaceHalfZ = 5f, RaceYardX = 76f, RaceYardHalfZ = 10f;
     private const float RacePitMinX = 58f, RacePitMaxX = 70f, RaceGoalX = 74f;
     private static readonly Vector3 RaceCenter = new Vector3((RaceMinX + RaceMaxX) / 2f, 0f, 0f);
+    // 버티기 발판 판 (지시서 052b): 코스 북쪽. 발판 6×6 × 2 m(반 폭 6) → 슬라임 구덩이 2.5 m(점프로 못 건넘) → 구경 둘레 길 2 m → 난간
+    private const int SurviveColumns = 6;
+    private const float SurviveTile = 2f, SurvivePitEdge = 8.5f, SurviveLedgeEdge = 10.5f;
+    private static readonly Vector3 SurviveCenter = new Vector3(20f, 0f, 17f);
+    // 진흙 우회길 (지시서 052c): 꺼지는 발판(x 58~70) 북쪽 난간 밖 z 5~8.2. 들어가는 곳 x 56.6~57.9(체크포인트 3 뒤), 나오는 곳 x 70.3~71.6(구덩이 끝 뒤)
+    private const float RaceMudInX = 56.6f, RaceMudOutX = 71.6f, RaceMudGap = 1.3f, RaceMudOuterZ = 8.2f;
+    // 술통 줄 (골인 아치 앞, 체크포인트 4(x 71~73) 옆) · 닭 길 (문 x 52와 체크포인트 3 사이)
+    private const float RaceBarrelX = 73.15f, RaceBarrelRadius = 0.3f;
+    // 레이스 구역 범위: 방 둘레 + 버티기 판 + 여유 (떨어지는 중에도 레이스 구역으로 본다)
+    private static Bounds RaceZoneBounds => new Bounds(RaceCenter + WorldLayout.RaceShift + new Vector3(0f, 10f, 8f),
+        new Vector3(RaceMaxX - RaceMinX + 30f, 60f, RaceYardHalfZ * 2f + 46f));
 
     private static Transform BuildRaceRoom()
     {
@@ -851,7 +862,14 @@ public static class WorldBuilder
         // 낮은 난간 (나무 울타리로 바뀜): 코스 양옆, 출발 홀 서쪽 끝, 골인 마당 둘레
         foreach (var z in new[] { -RaceHalfZ, RaceHalfZ })
         {
-            Block(room, $"Rail_{(z > 0 ? "N" : "S")}", new Vector3((RaceMinX + RaceYardX) / 2f, 0.5f, z), new Vector3(RaceYardX - RaceMinX, 1f, 0.2f), rail);
+            if (z < 0f) Block(room, "Rail_S", new Vector3((RaceMinX + RaceYardX) / 2f, 0.5f, z), new Vector3(RaceYardX - RaceMinX, 1f, 0.2f), rail);
+            else
+            {
+                // 북쪽 난간은 진흙 길 들어가는 곳·나오는 곳만 비운다 (지시서 052c)
+                var cuts = new[] { RaceMinX, RaceMudInX, RaceMudInX + RaceMudGap, RaceMudOutX - RaceMudGap, RaceMudOutX, RaceYardX };
+                for (var i = 0; i < cuts.Length; i += 2)
+                    Block(room, $"Rail_N{i / 2}", new Vector3((cuts[i] + cuts[i + 1]) / 2f, 0.5f, z), new Vector3(cuts[i + 1] - cuts[i], 1f, 0.2f), rail);
+            }
             Block(room, $"Rail_Yard_{(z > 0 ? "N" : "S")}", new Vector3((RaceYardX + RaceMaxX) / 2f, 0.5f, z * 2f), new Vector3(RaceMaxX - RaceYardX, 1f, 0.2f), rail);
             Block(room, $"Rail_YardIn_{(z > 0 ? "N" : "S")}", new Vector3(RaceYardX, 0.5f, z * 1.5f), new Vector3(0.2f, 1f, RaceHalfZ), rail);
         }
@@ -862,7 +880,7 @@ public static class WorldBuilder
         // 출발 홀: 광장 포털 + 안내 + 기록판 + 출발 아치
         Portal(room, "Portal_ToPlaza", new Vector3(-13f, 0f, 0f), 90f, -1f, WorldLayout.RaceGatePoint, WorldLayout.RaceGateYaw, "광장으로 나가기");
         Sign(room, "Sign_RaceRules", new Vector3(-5f, 2.2f, -RaceHalfZ + 0.3f), Vector3.forward, 3.4f, 2f, "장애물 레이스",
-            "출발선부터 골인까지 기록 도전!\n화살표를 따라 좌우로 갈라졌다가 가운데로\n막대는 점프! 망치는 지나간 뒤 출발해요\n발판이 흔들리면 옆 칸으로 옮겨요", 170, 105);
+            "레이스 → 버티기 → 결승, 1등은 왕관!\n막대·닭은 점프! 망치·술통은 지나간 뒤에\n발판이 흔들리면 옆 칸으로\n옆 진흙 길은 안 떨어지지만 느려요", 170, 105);
         var boards = new[]
         {
             Sign(room, "Board_Hall", new Vector3(-5f, 2.4f, RaceHalfZ - 0.3f), Vector3.back, 3.2f, 2.8f, "레이스 기록", "-", 170, 115),
@@ -942,7 +960,8 @@ public static class WorldBuilder
         var pitCenter = new Vector3((RacePitMinX + RacePitMaxX) / 2f, 0f, 0f);
         var pitSize = new Vector3(RacePitMaxX - RacePitMinX, 0f, RaceHalfZ * 2f);
         Block(room, "Pit_Floor", pitCenter + new Vector3(0f, -1.05f, 0f), new Vector3(pitSize.x, 0.1f, pitSize.z), floor);
-        Decor(room, "Pit_Slime", pitCenter + new Vector3(0f, -0.9f, 0f), new Vector3(pitSize.x, 0.05f, pitSize.z), Mat("Race_Slime", new Color(0.4f, 0.85f, 0.3f)));
+        // 슬라임 판은 바깥 잔디(OuterGrass, 윗면 y −0.05) 바로 위에 둔다: 깊이 두면 잔디에 가려 구멍이 땅처럼 보인다 (지시서 052b)
+        Decor(room, "Pit_Slime", pitCenter + new Vector3(0f, -0.04f, 0f), new Vector3(pitSize.x, 0.01f, pitSize.z), Mat("Race_Slime", new Color(0.4f, 0.85f, 0.3f)));
         foreach (var z in new[] { -1f, 1f })
         {
             Block(room, $"Pit_Side{(z > 0 ? "N" : "S")}", pitCenter + new Vector3(0f, -0.05f, z * (RaceHalfZ + 2.5f)), new Vector3(pitSize.x, 0.1f, 5f), floor);
@@ -952,6 +971,8 @@ public static class WorldBuilder
         fall.transform.SetParent(room, false);
         fall.transform.localPosition = pitCenter + new Vector3(0f, -0.8f, 0f);
         fall.AddComponent<FallZone>().Size = new Vector3(pitSize.x, 1.1f, pitSize.z); // 윗면 y −0.25 (발판 위에 선 발 높이 0보다 아래)
+
+        BuildRaceExtras(room, rail);
 
         // 구간마다 체크포인트 (코스 방향을 보게)
         var forward = Quaternion.Euler(0f, 90f, 0f);
@@ -995,6 +1016,25 @@ public static class WorldBuilder
         for (var i = 0; i < boards.Length; i++) boardList.GetArrayElementAtIndex(i).objectReferenceValue = boards[i];
         records.ApplyModifiedPropertiesWithoutUndo();
 
+        // 파티 라운드 (지시서 052a): 출발 문(카운트다운 동안만 켜짐, 점프로 못 넘는 1.2 m) + 서버 라운드 진행 (씬 NetworkObject, 방 원점)
+        var gate = Block(room, "PartyGate", new Vector3(1.3f, 0.6f, 0f), new Vector3(0.3f, 1.2f, RaceHalfZ * 2f), Mat("Race_Door", new Color(1f, 0.85f, 0.25f)));
+        GameObjectUtility.SetStaticEditorFlags(gate, 0);
+        gate.SetActive(false);
+        var partyGo = new GameObject("RaceParty");
+        partyGo.transform.SetParent(room, false);
+        partyGo.AddComponent<Unity.Netcode.NetworkObject>();
+        var party = new SerializedObject(partyGo.AddComponent<RaceParty>());
+        party.FindProperty("_gate").objectReferenceValue = gate;
+        var checks = party.FindProperty("_checkXs");
+        var checkXs = new[] { 10f, 28f, 48f, 56f }; // 도는 막대 1 · 체크포인트 1·2·3 (순서대로 지나야 완주)
+        checks.arraySize = checkXs.Length;
+        for (var i = 0; i < checkXs.Length; i++) checks.GetArrayElementAtIndex(i).floatValue = checkXs[i];
+        party.FindProperty("_goalX").floatValue = RaceGoalX + 0.5f;
+        party.FindProperty("_roomMin").vector2Value = new Vector2(RaceMinX, -RaceYardHalfZ);
+        party.FindProperty("_roomMax").vector2Value = new Vector2(RaceMaxX, SurviveCenter.z + SurviveLedgeEdge + 0.5f);
+        party.FindProperty("_pad").objectReferenceValue = BuildSurvivePad(room, floor, rail);
+        party.ApplyModifiedPropertiesWithoutUndo();
+
         // 먼 산·구름 (충돌 없음)
         var random = new System.Random(1024);
         for (var i = 0; i < 6; i++)
@@ -1022,6 +1062,152 @@ public static class WorldBuilder
         ReplaceRailsWithFences(room);
         room.position = WorldLayout.RaceShift;
         return room;
+    }
+
+    // 지시서 052c 새 장애물: 진흙 우회길(빠르지만 위험한 발판 vs 안전하지만 느린 길), 골인 앞 가로로 굴러오는 술통, 문 뒤를 오가는 닭.
+    // 모두 땅 높이 0~0.6 m (앉은 VR에서 숙일 필요 없음). 술통·닭은 RaceObstacle(서버 시간 + 위상)이라 모든 기기가 같다.
+    private static void BuildRaceExtras(Transform room, Material rail)
+    {
+        // 진흙 길: 바닥(윗면 y 0.01) + 진흙 웅덩이 무늬 + 바깥 난간 + 양 끝 막이 + 속도 ½ 구역
+        var mud = Mat("Race_Mud", new Color(0.42f, 0.28f, 0.16f));
+        var mudDark = Mat("Race_MudDark", new Color(0.3f, 0.19f, 0.1f));
+        var midX = (RaceMudInX + RaceMudOutX) / 2f;
+        var midZ = (RaceHalfZ + RaceMudOuterZ) / 2f;
+        var lengthX = RaceMudOutX - RaceMudInX;
+        var widthZ = RaceMudOuterZ - RaceHalfZ;
+        Block(room, "Mud_Floor", new Vector3(midX, -0.04f, midZ), new Vector3(lengthX, 0.1f, widthZ), mud);
+        var random = new System.Random(52);
+        for (var i = 0; i < 9; i++)
+        {
+            var size = Range(random, 0.5f, 1.1f);
+            var puddle = Decor(room, "Mud_Puddle", new Vector3(RaceMudInX + 1f + i * (lengthX - 2f) / 8f, 0.015f, midZ + Range(random, -0.8f, 0.8f)),
+                new Vector3(size, 0.01f, size * Range(random, 0.6f, 1f)), mudDark);
+            puddle.transform.rotation = Quaternion.Euler(0f, Range(random, 0f, 90f), 0f);
+        }
+
+        Block(room, "Rail_Mud_N", new Vector3(midX, 0.5f, RaceMudOuterZ), new Vector3(lengthX + 0.2f, 1f, 0.2f), rail);
+        Block(room, "Rail_Mud_W", new Vector3(RaceMudInX, 0.5f, midZ), new Vector3(0.2f, 1f, widthZ), rail);
+        Block(room, "Rail_Mud_E", new Vector3(RaceMudOutX, 0.5f, midZ), new Vector3(0.2f, 1f, widthZ), rail);
+        var zone = new GameObject("Mud_Zone");
+        zone.transform.SetParent(room, false);
+        zone.transform.localPosition = new Vector3(midX, 0.5f, midZ);
+        zone.AddComponent<RaceMud>().Configure(new Vector3(lengthX, 2f, widthZ), 0.5f);
+        Sign(room, "Sign_Mud", new Vector3(RaceMudInX + RaceMudGap / 2f, 2.1f, RaceHalfZ + 0.1f), Vector3.left, 2.4f, 1f, "진흙 길", "안 떨어지지만 느려요", 150, 90);
+
+        // 술통: 북쪽 더미에서 나와 남쪽으로 3.5초에 굴러감, 2.2초마다 하나 (점프 0.7 m로 넘는 지름 0.6 m)
+        var barrelPath = $"{RpgRoot}/Props/Containers/rpgpp_lt_barrel_01";
+        for (var i = 0; i < 2; i++)
+        {
+            var pivot = new GameObject($"Barrel{i}").transform;
+            pivot.SetParent(room, false);
+            pivot.localPosition = new Vector3(RaceBarrelX, RaceBarrelRadius, 0f);
+            var visual = Prop(pivot, barrelPath, Vector3.zero, 0f, 0.7f, false);
+            if (visual != null)
+            {
+                // 세운 통(축 y, 바닥 피벗, 가운데 y 0.57 × 0.7)을 눕혀 축을 x로, 가운데를 피벗에
+                visual.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                visual.transform.localPosition = new Vector3(0.4f, 0f, 0f);
+            }
+            var body = pivot.gameObject.AddComponent<CapsuleCollider>();
+            body.direction = 0;
+            body.radius = RaceBarrelRadius;
+            body.height = 0.82f;
+            pivot.gameObject.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Roll, Vector3.back, 4.4f, i * 2.2f, RaceHalfZ + 0.6f, RaceBarrelRadius, 3.5f, true);
+        }
+
+        foreach (var z in new[] { RaceHalfZ + 1.3f, -RaceHalfZ - 1.3f })
+        {
+            Prop(room, barrelPath, new Vector3(RaceBarrelX - 0.5f, 0f, z), 20f, 0.8f, false);
+            Prop(room, barrelPath, new Vector3(RaceBarrelX + 0.5f, 0f, z + 0.3f), 70f, 0.8f, false);
+        }
+
+        // 닭 3마리: 문(x 52) 뒤에서 코스를 가로질러 오간다 (몸 높이 0.5 m, 점프로 넘거나 피함)
+        var white = Mat("Race_ChickenWhite", new Color(0.97f, 0.95f, 0.9f));
+        var red = Mat("Race_ChickenRed", new Color(0.9f, 0.15f, 0.12f));
+        var orange = Mat("Race_ChickenBeak", new Color(1f, 0.6f, 0.1f));
+        var black = Mat("Race_ChickenEye", new Color(0.08f, 0.08f, 0.08f));
+        var chickens = new[] { (x: 53.3f, period: 10f, phase: 0f, amount: 4.2f), (x: 54.5f, period: 12f, phase: 4f, amount: 4.2f), (x: 53.9f, period: 8f, phase: 2f, amount: 3.2f) };
+        for (var i = 0; i < chickens.Length; i++)
+        {
+            var c = chickens[i];
+            var pivot = new GameObject($"Chicken{i}").transform;
+            pivot.SetParent(room, false);
+            pivot.localPosition = new Vector3(c.x, 0f, 0f);
+            Shape(pivot, PrimitiveType.Sphere, new Vector3(0f, 0.26f, 0f), new Vector3(0.32f, 0.3f, 0.42f), white);
+            Shape(pivot, PrimitiveType.Sphere, new Vector3(0f, 0.34f, -0.2f), new Vector3(0.14f, 0.2f, 0.12f), white);
+            Shape(pivot, PrimitiveType.Sphere, new Vector3(0f, 0.45f, 0.15f), new Vector3(0.18f, 0.18f, 0.18f), white);
+            Shape(pivot, PrimitiveType.Cube, new Vector3(0f, 0.56f, 0.15f), new Vector3(0.04f, 0.07f, 0.11f), red);
+            Shape(pivot, PrimitiveType.Cube, new Vector3(0f, 0.43f, 0.26f), new Vector3(0.05f, 0.04f, 0.08f), orange);
+            Shape(pivot, PrimitiveType.Cube, new Vector3(0f, 0.38f, 0.22f), new Vector3(0.03f, 0.05f, 0.03f), red);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Shape(pivot, PrimitiveType.Sphere, new Vector3(side * 0.075f, 0.47f, 0.21f), Vector3.one * 0.03f, black);
+                Shape(pivot, PrimitiveType.Cube, new Vector3(side * 0.07f, 0.06f, 0f), new Vector3(0.03f, 0.12f, 0.03f), orange);
+            }
+            var body = pivot.gameObject.AddComponent<BoxCollider>();
+            body.center = new Vector3(0f, 0.3f, 0f);
+            body.size = new Vector3(0.34f, 0.5f, 0.5f);
+            pivot.gameObject.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Patrol, Vector3.forward, c.period, c.phase, c.amount, 0f, 0f, true);
+        }
+    }
+
+    // 충돌 없는 기본 도형 (부모 기준 위치·크기)
+    private static void Shape(Transform parent, PrimitiveType type, Vector3 localPosition, Vector3 scale, Material material)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localPosition;
+        go.transform.localScale = scale;
+        var renderer = go.GetComponent<Renderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    // 버티기 발판 판 (지시서 052b): 발판(바둑판 두 색, 움직이므로 Static 끔) + 슬라임 구덩이 + 구경 둘레 길 + 난간 + 안내판
+    private static RaceSurvivalPad BuildSurvivePad(Transform room, Material floor, Material rail)
+    {
+        var root = new GameObject("SurvivePad").transform;
+        root.SetParent(room, false);
+        root.localPosition = SurviveCenter;
+        var colors = new[] { Mat("Race_SurviveTileA", new Color(1f, 0.75f, 0.3f)), Mat("Race_SurviveTileB", new Color(1f, 0.92f, 0.55f)) };
+        var tiles = new Transform[SurviveColumns * SurviveColumns];
+        for (var row = 0; row < SurviveColumns; row++)
+        {
+            for (var column = 0; column < SurviveColumns; column++)
+            {
+                var local = new Vector3((column - (SurviveColumns - 1) / 2f) * SurviveTile, -0.15f, (row - (SurviveColumns - 1) / 2f) * SurviveTile);
+                var go = Block(root, $"Tile{row}_{column}", SurviveCenter + local, new Vector3(SurviveTile - 0.08f, 0.3f, SurviveTile - 0.08f), colors[(row + column) % 2]);
+                GameObjectUtility.SetStaticEditorFlags(go, 0);
+                tiles[row * SurviveColumns + column] = go.transform;
+            }
+        }
+
+        var pitSize = SurvivePitEdge * 2f;
+        Block(root, "Pit_Floor", SurviveCenter + new Vector3(0f, -1.05f, 0f), new Vector3(pitSize, 0.1f, pitSize), floor);
+        Decor(root, "Pit_Slime", SurviveCenter + new Vector3(0f, -0.04f, 0f), new Vector3(pitSize, 0.01f, pitSize), Mat("Race_Slime", new Color(0.4f, 0.85f, 0.3f))); // 잔디 위 (코스 구덩이와 같은 이유)
+        var fall = new GameObject("Pit_FallZone");
+        fall.transform.SetParent(root, false);
+        fall.transform.localPosition = new Vector3(0f, -0.8f, 0f);
+        fall.AddComponent<FallZone>().Size = new Vector3(pitSize, 1.1f, pitSize); // 윗면 y −0.25: 떨어지면 둘레 길(부활 지점)로
+
+        // 구경 둘레 길 (윗면 y 0) + 바깥 난간
+        var ledge = SurviveLedgeEdge - SurvivePitEdge;
+        var mid = (SurvivePitEdge + SurviveLedgeEdge) / 2f;
+        foreach (var sign in new[] { -1f, 1f })
+        {
+            Block(root, $"Ledge_{(sign > 0 ? "N" : "S")}", SurviveCenter + new Vector3(0f, -0.05f, sign * mid), new Vector3(SurviveLedgeEdge * 2f, 0.1f, ledge), floor);
+            Block(root, $"Ledge_{(sign > 0 ? "E" : "W")}", SurviveCenter + new Vector3(sign * mid, -0.05f, 0f), new Vector3(ledge, 0.1f, pitSize), floor);
+            Block(root, $"Rail_{(sign > 0 ? "N" : "S")}", SurviveCenter + new Vector3(0f, 0.5f, sign * SurviveLedgeEdge), new Vector3(SurviveLedgeEdge * 2f, 1f, 0.2f), rail);
+            Block(root, $"Rail_{(sign > 0 ? "E" : "W")}", SurviveCenter + new Vector3(sign * SurviveLedgeEdge, 0.5f, 0f), new Vector3(0.2f, 1f, SurviveLedgeEdge * 2f), rail);
+        }
+
+        Sign(root, "Sign_Survive", SurviveCenter + new Vector3(0f, 2.6f, SurviveLedgeEdge - 0.3f), Vector3.back, 4.4f, 1.6f, "버티기",
+            "흔들리는 발판은 곧 떨어져요! 옆 칸으로\n떨어지면 둘레에서 구경해요", 170, 95);
+
+        var pad = root.gameObject.AddComponent<RaceSurvivalPad>();
+        pad.Configure(tiles, SurviveColumns, SurviveTile, mid);
+        return pad;
     }
 
     private static void RaceChicane(Transform room, float x, bool split, Material pink, Material cyan, Material white)
@@ -1467,8 +1653,7 @@ public static class WorldBuilder
         // 방 둘레 + 관전석 높이 + 여유 (떨어지는 중에도 방으로 본다)
         var roomBounds = new Bounds(RoomCenter + WorldLayout.ArenaShift + new Vector3(0f, 10f, 0f), new Vector3(RoomMaxX - RoomMinX + 20f, 60f, RoomHalfZ * 2f + 20f));
         SetZone(list.GetArrayElementAtIndex(1), "물감총 경기장", roomBounds, new[] { arenaRoom }, true, ZoneKind.Arena);
-        var raceBounds = new Bounds(RaceCenter + WorldLayout.RaceShift + new Vector3(0f, 10f, 0f), new Vector3(RaceMaxX - RaceMinX + 30f, 60f, RaceYardHalfZ * 2f + 30f));
-        SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", raceBounds, new[] { raceRoom }, false, ZoneKind.Race);
+        SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", RaceZoneBounds, new[] { raceRoom }, false, ZoneKind.Race);
         if (mazeRoom != null)
         {
             SetZone(list.GetArrayElementAtIndex(3), "공포 미로", MazeZoneBounds, new[] { mazeRoom }, false, ZoneKind.Maze);
@@ -3374,6 +3559,30 @@ public static class WorldBuilder
         Debug.Log("[WorldBuilder] 장애물 레이스 방 적용 (레이스 방, 광장 입구, 구역 3개)");
     }
 
+    // 레이스 방 내부만 교체한다 (지시서 052a). 광장 입구·자연물·미로·다른 구역 설정은 그대로 둔다.
+    public static void ApplyRaceInterior()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        var race = FindRoot("RaceRoom");
+        var zones = Object.FindAnyObjectByType<WorldZones>();
+        if (Application.isPlaying || scene.isDirty || scene.path != "Assets/_Project/Scenes/World.unity" ||
+            race == null || zones == null || zones.Zones.Count < 3 || zones.Zones[2].Kind != ZoneKind.Race)
+            throw new System.InvalidOperationException("저장된 World 씬의 레이스 구역이 필요합니다.");
+
+        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        var newRace = BuildRaceRoom();
+        newRace.SetSiblingIndex(race.transform.GetSiblingIndex());
+        var serialized = new SerializedObject(zones);
+        var list = serialized.FindProperty("_zones");
+        SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", RaceZoneBounds, new[] { newRace }, false, ZoneKind.Race);
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Object.DestroyImmediate(race);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("World 씬 저장 실패");
+        EditorUtility.RequestScriptReload();
+    }
+
     // 두 방의 내부만 교체한다. 광장 포털·자연물·메뉴·다른 구역 설정은 그대로 둔다.
     public static void ApplyActivityInteriors()
     {
@@ -3392,7 +3601,7 @@ public static class WorldBuilder
         var newMaze = BuildMazeRoom();
         var serialized = new SerializedObject(zones);
         var list = serialized.FindProperty("_zones");
-        SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", zones.Zones[2].Area, new[] { newRace }, false, ZoneKind.Race);
+        SetZone(list.GetArrayElementAtIndex(2), "장애물 레이스", RaceZoneBounds, new[] { newRace }, false, ZoneKind.Race);
         SetZone(list.GetArrayElementAtIndex(3), "공포 미로", MazeZoneBounds, new[] { newMaze }, false, ZoneKind.Maze);
         serialized.ApplyModifiedPropertiesWithoutUndo();
         Object.DestroyImmediate(race);

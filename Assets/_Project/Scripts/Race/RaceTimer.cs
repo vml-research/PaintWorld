@@ -102,7 +102,16 @@ namespace JobExperienceWorld.Race
             Debug.Log($"[RaceTimer] 완주 {seconds:0.00}초");
         }
 
+        // 위 줄: 파티 라운드 상태 (지시서 052a, 레이스 방 안일 때), 아래 줄: 내 시간
         private string Status()
+        {
+            var party = RaceParty.Instance != null ? RaceParty.Instance.LocalStatus() : null;
+            var timer = TimerStatus();
+            if (party == null) return timer;
+            return timer == null ? party : party + "\n" + timer;
+        }
+
+        private string TimerStatus()
         {
             if (_state == State.Running) return $"레이스 {RaceRecords.Format(Time.time - _startTime)}";
             if (Time.time < _resultUntil) return _result;
@@ -146,7 +155,7 @@ namespace JobExperienceWorld.Race
             _wrist = go.AddComponent<Canvas>();
             _wrist.renderMode = RenderMode.WorldSpace;
             var rect = (RectTransform)go.transform;
-            rect.sizeDelta = new Vector2(800f, 200f);
+            rect.sizeDelta = new Vector2(900f, 320f); // 두 줄 (파티 상태 + 시간)
             rect.localScale = Vector3.one * 0.0002f;
             var background = new GameObject("Background").AddComponent<Image>();
             background.transform.SetParent(rect, false);
@@ -155,7 +164,7 @@ namespace JobExperienceWorld.Race
             _wristText = new GameObject("Text").AddComponent<Text>();
             _wristText.transform.SetParent(rect, false);
             _wristText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _wristText.fontSize = 90;
+            _wristText.fontSize = 80;
             _wristText.alignment = TextAnchor.MiddleCenter;
             _wristText.color = Color.white;
             Stretch(_wristText.rectTransform);
@@ -174,7 +183,8 @@ namespace JobExperienceWorld.Race
             var status = player != null && player.IsDesktopMode ? Status() : null;
             if (status != null)
             {
-                GUI.Box(new Rect(Screen.width / 2f - 110f, 10f, 220f, 28f), status);
+                var lines = status.Split('\n').Length;
+                GUI.Box(new Rect(Screen.width / 2f - 150f, 10f, 300f, 8f + 20f * lines), status);
             }
         }
     }
