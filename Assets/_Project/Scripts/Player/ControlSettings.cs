@@ -5,13 +5,15 @@ namespace JobExperienceWorld.Player
     /// <summary>
     /// 이 기기의 조작 설정 (설정 창 SettingsMenu에서 바꾼다).
     /// 왼손잡이: 양손 역할을 바꾼다 — 주로 쓰는 손(기본 오른손) = 물감총·UI 레이·시점 맞추기 버튼,
-    /// 다른 손 = 걷기 스틱·점프 트리거·HUD. 멀미 방지 비네트 세기(약·중·강, 기본 중).
+    /// 다른 손 = 걷기 스틱·점프 트리거·HUD. 멀미 방지 비네트 세기(약·중·강, 기본 중). 미로 무서움 줄이기(지시서 054, 기본 꺼짐).
     /// 앱을 켤 때마다 오른손잡이·비네트 중으로 시작한다 (행사에서 헤드셋을 여러 학생이 돌려 쓰므로 저장하지 않음).
     /// </summary>
     public static class ControlSettings
     {
         private static bool _leftHanded;
         private static int _vignetteLevel = DefaultVignetteLevel;
+        private static bool _gentleMaze;
+        private static readonly int GentleId = Shader.PropertyToID("_MazeGentle");
 
         // 멀미 방지 비네트 세기: 약 · 중 · 강 (설정 창에서 학생마다 고른다)
         private static readonly float[] VignetteLevels = { 0.35f, 0.6f, 0.85f };
@@ -26,6 +28,8 @@ namespace JobExperienceWorld.Player
         {
             _leftHanded = false;
             _vignetteLevel = DefaultVignetteLevel;
+            _gentleMaze = false;
+            Shader.SetGlobalFloat(GentleId, 0f);
             Changed = null;
         }
 
@@ -40,6 +44,21 @@ namespace JobExperienceWorld.Player
                 }
 
                 _leftHanded = value;
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// 미로 무서움 줄이기 (지시서 054): 귀신이 흐릿하게(셰이더 전역 _MazeGentle 디더), 심장 소리 없음, 귀신 소리 작게.
+        /// </summary>
+        public static bool GentleMaze
+        {
+            get => _gentleMaze;
+            set
+            {
+                if (_gentleMaze == value) return;
+                _gentleMaze = value;
+                Shader.SetGlobalFloat(GentleId, value ? 1f : 0f);
                 Changed?.Invoke();
             }
         }

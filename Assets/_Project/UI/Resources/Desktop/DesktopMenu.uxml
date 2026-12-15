@@ -13,6 +13,7 @@
                 <ui:Label text="메뉴" class="desktop__title" />
                 <ui:VisualElement name="controls" class="desktop__controls" />
                 <ui:VisualElement class="desktop__buttons">
+                    <ui:Button name="gentle" text="무서움 줄이기: 꺼짐" class="desktop__button desktop__button--quiet" />
                     <ui:Button name="quit" text="종료" class="desktop__button desktop__button--quiet" />
                     <ui:Button name="plaza" text="광장으로 돌아가기" class="desktop__button" />
                     <ui:Button name="resume" text="계속하기" class="desktop__button desktop__button--primary" />

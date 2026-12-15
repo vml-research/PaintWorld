@@ -5,9 +5,10 @@ using UnityEngine;
 namespace JobExperienceWorld.Maze
 {
     /// <summary>
-    /// 공포 미로 칸 구조 (지시서 025). 고정 시드라 빌더(벽 메쉬)와 런타임(귀신 길찾기)이 같은 미로를 만든다.
+    /// 공포 미로 칸 구조 (지시서 025, 054a: 시드마다 다른 지도). 같은 시드면 모든 기기가 같은 벽·방·병 자리를 만든다.
     /// 칸 번호 = x + z × Size. 방 좌표(원점 = 미로 남서 모서리)로 짓고 WorldLayout.MazeShift만큼 옮긴다.
-    /// 입구 = 칸 (0, 0)의 남쪽, 출구 = 칸 (Size−1, Size−1)의 북쪽.
+    /// 입구 = 칸 (0, 0)의 남쪽, 출구 = 칸 (Size−1, Size−1)의 북쪽 (고정, 안쪽만 바뀐다).
+    /// 방: 휴게실 2개(3×3, 귀신이 안 들어감, 잡히면 돌아옴), 사무실 7개(2×2, 물감 병이 놓임). 나머지는 복도.
     /// </summary>
     public sealed class MazeGrid
     {
@@ -16,31 +17,42 @@ namespace JobExperienceWorld.Maze
         public const float WallHeight = 3.4f;
         public const float WallThickness = 0.3f;
         public const float Extent = Size * Cell;
-        public const int LanternHall = 2 + 5 * Size, BellHall = 5 + 11 * Size;
-        public static bool IsRefuge(int cell) => cell == LanternHall || cell == BellHall;
-        public static bool InHall(int cell, int center) =>
-            Mathf.Abs(X(cell) - X(center)) <= 1 && Mathf.Abs(Z(cell) - Z(center)) <= 1;
         public const int Entrance = 0;
         public const int Exit = Size * Size - 1;
-        private const int Seed = 2025;
+        public const int OfficeCount = 7, MinOffices = 6;
+        public const int JarSpotCount = 8; // 병 최대 6 + 여유 2
         private const double LoopChance = 0.35; // 막다른 길을 뚫어 고리를 만드는 비율 (귀신을 돌아서 피할 수 있게)
 
-        private static MazeGrid _shared;
+        /// <summary>지금 쓰는 지도. MazeMap이 시드를 받아 바꾼다 (null이면 시드 0 지도).</summary>
+        public static MazeGrid Current
+        {
+            get => _current ??= new MazeGrid(0);
+            set => _current = value;
+        }
+
+        private static MazeGrid _current;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => _shared = null;
+        private static void ResetStatics() => _current = null;
 
-        /// <summary>한 번 생성한 격자를 벽 배치와 길찾기가 공유한다.</summary>
-        public static MazeGrid Shared => _shared ??= new MazeGrid();
+        public readonly int Seed;
+        /// <summary>휴게실 중심 칸 2개 (남쪽, 북쪽)</summary>
+        public readonly int[] Refuges = new int[2];
+        /// <summary>사무실 남서 칸 (2×2)</summary>
+        public readonly List<int> Offices = new List<int>(OfficeCount);
+        /// <summary>물감 병 자리 (칸, 겹치지 않음, 입구에서 먼 곳)</summary>
+        public readonly List<int> JarSpots = new List<int>(JarSpotCount);
 
         // _east[c]: 칸 c와 동쪽 칸 사이가 뚫림, _north[c]: 북쪽 칸 사이가 뚫림
         private readonly bool[] _east = new bool[Size * Size];
         private readonly bool[] _north = new bool[Size * Size];
+        private readonly int[] _room = new int[Size * Size]; // 0 복도, 1 사무실, 2 휴게실
         private readonly Queue<int> _queue = new Queue<int>();
 
-        private MazeGrid()
+        public MazeGrid(int seed)
         {
-            var random = new System.Random(Seed);
+            Seed = seed;
+            var random = new System.Random(seed);
             var visited = new bool[Size * Size];
             var stack = new Stack<int>();
             var options = new List<int>(4);
@@ -75,30 +87,132 @@ namespace JobExperienceWorld.Maze
                     if (!IsOpen(c, n)) options.Add(n);
                 }
 
-                // 막다른 길 = 막힌 쪽 3개 (가장자리는 바깥이 없으니 Around에 안 들어감 → 열린 길 1개면 막다른 길)
                 if (OpenCount(c) == 1 && options.Count > 0 && random.NextDouble() < LoopChance)
                 {
                     SetOpen(c, options[random.Next(options.Count)]);
                 }
             }
-            OpenHall(LanternHall);
-            OpenHall(BellHall);
+
+            // 휴게실: 남쪽 하나(z 3~5), 북쪽 하나(z 8~10). 가장자리에서 한 칸 띄운다.
+            Refuges[0] = Index(2 + random.Next(Size - 4), 3 + random.Next(3));
+            Refuges[1] = Index(2 + random.Next(Size - 4), 8 + random.Next(3));
+            foreach (var refuge in Refuges) OpenBlock(refuge - 1 - Size, 3, 2);
+
+            // 사무실: 2×2, 휴게실·다른 사무실과 한 칸 띄우고 입구·출구 칸은 피한다.
+            var candidates = new List<int>();
+            for (var c = 0; c < Size * Size; c++) candidates.Add(c);
+            for (var i = candidates.Count - 1; i > 0; i--)
+            {
+                var j = random.Next(i + 1);
+                (candidates[i], candidates[j]) = (candidates[j], candidates[i]);
+            }
+
+            foreach (var candidate in candidates)
+            {
+                if (Offices.Count >= OfficeCount) break;
+                int x = X(candidate), z = Z(candidate);
+                if (!BlockFree(x, z, 2)) continue;
+                var origin = Index(x, z);
+                Offices.Add(origin);
+                OpenBlock(origin, 2, 1);
+            }
+
+            // 병 자리: 사무실마다 한 칸(입구에서 가장 먼 칸) → 모자라면 입구에서 먼 막다른 길
+            var distance = new int[Size * Size];
+            Distances(Entrance, distance);
+            foreach (var office in Offices)
+            {
+                var best = office;
+                foreach (var c in BlockCells(office, 2))
+                {
+                    if (distance[c] > distance[best]) best = c;
+                }
+
+                JarSpots.Add(best);
+            }
+
+            var deadEnds = new List<int>();
+            for (var c = 0; c < Size * Size; c++)
+            {
+                if (_room[c] == 0 && c != Exit && OpenCount(c) == 1 && distance[c] >= 6) deadEnds.Add(c);
+            }
+
+            while (JarSpots.Count < JarSpotCount && deadEnds.Count > 0)
+            {
+                var i = random.Next(deadEnds.Count);
+                JarSpots.Add(deadEnds[i]);
+                deadEnds.RemoveAt(i);
+            }
+
+            // 그래도 모자라면 입구에서 먼 복도 칸
+            for (var c = Size * Size - 2; JarSpots.Count < JarSpotCount && c > 0; c--)
+            {
+                if (_room[c] == 0 && distance[c] >= 6 && !JarSpots.Contains(c)) JarSpots.Add(c);
+            }
+
+            // 사무실 순서도 섞어 병 색이 판마다 다른 곳에 놓이게
+            for (var i = JarSpots.Count - 1; i > 0; i--)
+            {
+                var j = random.Next(i + 1);
+                (JarSpots[i], JarSpots[j]) = (JarSpots[j], JarSpots[i]);
+            }
         }
 
-        private void OpenHall(int center)
+        // x, z를 남서로 하는 n×n 칸이 격자 안이고, 둘레 1칸까지 다른 방이 없고, 입구·출구에 닿지 않는다
+        private bool BlockFree(int x, int z, int n)
         {
-            for (var dz = -1; dz <= 1; dz++)
-            for (var dx = -1; dx <= 1; dx++)
+            if (x < 0 || z < 0 || x + n > Size || z + n > Size || x + z < 4) return false; // 입구 가까이에는 사무실(병 자리) 없음
+            for (var dz = -1; dz <= n; dz++)
+            for (var dx = -1; dx <= n; dx++)
             {
-                var c = center + dx + dz * Size;
-                if (dx < 1) SetOpen(c, c + 1);
-                if (dz < 1) SetOpen(c, c + Size);
+                int cx = x + dx, cz = z + dz;
+                if (cx < 0 || cz < 0 || cx >= Size || cz >= Size) continue;
+                var c = Index(cx, cz);
+                if (_room[c] != 0) return false;
+                if (dx >= 0 && dx < n && dz >= 0 && dz < n && (c == Entrance || c == Exit || c == Entrance + 1 || c == Entrance + Size || c == Exit - 1 || c == Exit - Size)) return false;
             }
+
+            return true;
+        }
+
+        private void OpenBlock(int origin, int n, int kind)
+        {
+            foreach (var c in BlockCells(origin, n))
+            {
+                _room[c] = kind;
+                int x = X(c) - X(origin), z = Z(c) - Z(origin);
+                if (x < n - 1) SetOpen(c, c + 1);
+                if (z < n - 1) SetOpen(c, c + Size);
+            }
+        }
+
+        private static IEnumerable<int> BlockCells(int origin, int n)
+        {
+            for (var dz = 0; dz < n; dz++)
+            for (var dx = 0; dx < n; dx++)
+                yield return origin + dx + dz * Size;
         }
 
         public static int X(int cell) => cell % Size;
         public static int Z(int cell) => cell / Size;
         public static int Index(int x, int z) => x + z * Size;
+
+        /// <summary>칸이 휴게실(3×3) 안이면 그 휴게실 번호 0·1, 아니면 −1</summary>
+        public int RefugeOf(int cell)
+        {
+            for (var i = 0; i < Refuges.Length; i++)
+            {
+                if (Mathf.Abs(X(cell) - X(Refuges[i])) <= 1 && Mathf.Abs(Z(cell) - Z(Refuges[i])) <= 1) return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>휴게실 중심 칸 (안전한 칸: 귀신이 안 들어감, 밟으면 저장)</summary>
+        public bool IsRefugeCenter(int cell) => cell == Refuges[0] || cell == Refuges[1];
+
+        public bool IsOffice(int cell) => _room[cell] == 1;
+        public bool IsRefuge(int cell) => _room[cell] == 2;
 
         /// <summary>칸 중심 (방 좌표, 바닥)</summary>
         public static Vector3 LocalCenter(int cell) => new Vector3((X(cell) + 0.5f) * Cell, 0f, (Z(cell) + 0.5f) * Cell);
@@ -121,6 +235,13 @@ namespace JobExperienceWorld.Maze
         {
             var local = world - WorldLayout.MazeShift;
             return local.z > Extent + 0.3f && local.z < Extent + 12f && local.x > Extent - 14f && local.x < Extent + 6f && local.y > -2f && local.y < 4f;
+        }
+
+        /// <summary>입구 홀 안 (미로 남쪽, 방 좌표 x −6~9, z −10~0)</summary>
+        public static bool InEntranceHall(Vector3 world)
+        {
+            var local = world - WorldLayout.MazeShift;
+            return local.z < 0f && local.z > -10.5f && local.x > -6.5f && local.x < 9.5f && local.y > -2f && local.y < 4f;
         }
 
         public bool IsOpen(int a, int b)
@@ -151,6 +272,13 @@ namespace JobExperienceWorld.Maze
             }
         }
 
+        public int OpenCount(int c)
+        {
+            var count = 0;
+            foreach (var _ in Neighbors(c)) count++;
+            return count;
+        }
+
         /// <summary>from에서 각 칸까지 걸음 수 (못 가면 int.MaxValue). blocked 칸은 지나가지 않는다 (from은 예외).</summary>
         public void Distances(int from, int[] result, System.Func<int, bool> blocked = null)
         {
@@ -170,12 +298,27 @@ namespace JobExperienceWorld.Maze
             }
         }
 
+        /// <summary>벽 배치 해시 (같은 시드 → 같은 값, EditMode 테스트용)</summary>
+        public int WallHash()
+        {
+            unchecked
+            {
+                var hash = 17;
+                for (var c = 0; c < Size * Size; c++)
+                {
+                    hash = hash * 31 + (_east[c] ? 1 : 0) + (_north[c] ? 2 : 0) + _room[c] * 4;
+                }
+
+                foreach (var spot in JarSpots) hash = hash * 31 + spot;
+                return hash;
+            }
+        }
+
         /// <summary>
         /// 벽 상자들 (방 좌표: 중심, 크기). 한 줄로 이어진 벽은 상자 하나로 합친다. 입구·출구 틈은 비운다.
         /// </summary>
         public IEnumerable<(Vector3 center, Vector3 size)> WallBoxes()
         {
-            // 가로벽: z 선 0..Size, 칸 x마다 벽인지
             for (var line = 0; line <= Size; line++)
             {
                 var start = -1;
@@ -191,7 +334,6 @@ namespace JobExperienceWorld.Maze
                 }
             }
 
-            // 세로벽: x 선 0..Size, 칸 z마다 벽인지
             for (var line = 0; line <= Size; line++)
             {
                 var start = -1;
@@ -209,14 +351,14 @@ namespace JobExperienceWorld.Maze
         }
 
         // z = line 선 위, 칸 x 구간의 벽 (line 0 = 남쪽 바깥, Size = 북쪽 바깥)
-        private bool HorizontalWall(int x, int line)
+        public bool HorizontalWall(int x, int line)
         {
             if (line == 0) return x != X(Entrance);
             if (line == Size) return x != X(Exit);
             return !_north[Index(x, line - 1)];
         }
 
-        private bool VerticalWall(int line, int z)
+        public bool VerticalWall(int line, int z)
         {
             if (line == 0 || line == Size) return true;
             return !_east[Index(line - 1, z)];
@@ -239,13 +381,6 @@ namespace JobExperienceWorld.Maze
             else if (b == a - 1) _east[b] = true;
             else if (b == a + Size) _north[a] = true;
             else if (b == a - Size) _north[b] = true;
-        }
-
-        private int OpenCount(int c)
-        {
-            var count = 0;
-            foreach (var _ in Neighbors(c)) count++;
-            return count;
         }
     }
 }

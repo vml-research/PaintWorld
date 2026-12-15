@@ -80,6 +80,9 @@ namespace JobExperienceWorld.Server
                 Debug.Log($"[ServerConsole] 미로 귀신 {(director.Slow ? "느리게" : "보통")}");
                 _nextRows = 0;
             };
+            Btn("maze-new").clicked += () => Confirm("미로 지도를 새로 만들까요?",
+                "지금 판이 끝나고 병이 사라집니다. 미로 안에 있는 사람은 벽 안에 갇힐 수 있으니 미로가 빌 때만 누르세요.", "새 지도",
+                () => MazeRun.Instance?.ServerNewMap());
             Btn("coins").clicked += () => Confirm("모든 PC의 적립 코인을 지울까요?",
                 "오전·오후 조를 교체할 때만 초기화하세요. 기본 코인은 유지됩니다.", "코인 초기화", ResetCoins);
         }
@@ -134,7 +137,10 @@ namespace JobExperienceWorld.Server
                 return;
             }
             var ghosts = MazeGhost.All.Count(g => g.Active);
-            Text("ghost-state").text = $"미로 안 {director.PlayersInMaze}명    ·    귀신 {ghosts}마리    ·    {(director.Enabled ? "켜짐" : "꺼짐")}    ·    {(director.Slow ? "느리게" : "보통")}";
+            var run = MazeRun.Instance;
+            var runText = run == null || !run.IsSpawned ? "" : !run.Running ? $"    ·    대기 (지도 {run.Seed})"
+                : run.DoorOpen ? "    ·    문 열림" : $"    ·    병 {run.Poured}/{run.Needed}";
+            Text("ghost-state").text = $"미로 안 {director.PlayersInMaze}명    ·    귀신 {ghosts}마리    ·    {(director.Enabled ? "켜짐" : "꺼짐")}    ·    {(director.Slow ? "느리게" : "보통")}{runText}";
             Btn("ghosts").text = director.Enabled ? "귀신 끄기" : "귀신 켜기";
             Btn("slow").text = director.Slow ? "보통 속도로" : "느리게";
         }

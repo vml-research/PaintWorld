@@ -103,6 +103,7 @@
                         <ui:VisualElement class="line space">
                             <ui:Button name="ghosts" class="action"/>
                             <ui:Button name="slow" class="action"/>
+                            <ui:Button name="maze-new" text="새 지도" class="action"/>
                         </ui:VisualElement>
                         <ui:Label name="maze" class="wrap section"/>
                     </ui:VisualElement>

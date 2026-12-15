@@ -30,6 +30,8 @@ namespace JobExperienceWorld.Player
         private OVRCameraRig _rig;
         private GameObject[] _leftRays = System.Array.Empty<GameObject>();
         private GameObject[] _rightRays = System.Array.Empty<GameObject>();
+        private Button _gentleButton;
+        private Text _gentleLabel;
 
         private void Awake()
         {
@@ -40,7 +42,11 @@ namespace JobExperienceWorld.Player
             {
                 if (JobExperienceWorld.Network.NetworkPlayer.TryReturnToPlaza()) Close();
             });
-            if (_vignetteButton != null) _vignetteButton.onClick.AddListener(ControlSettings.NextVignetteLevel);
+            if (_vignetteButton != null)
+            {
+                _vignetteButton.onClick.AddListener(ControlSettings.NextVignetteLevel);
+                AddGentleButton();
+            }
             if (_debugPanel != null) _debugPanel.SetActive(false);
             if (_debugButton != null) _debugButton.onClick.AddListener(() =>
             {
@@ -73,6 +79,32 @@ namespace JobExperienceWorld.Player
 
             Apply();
             if (_debugButton != null) _debugButton.gameObject.SetActive(DebugFlags.Enabled);
+        }
+
+        // 미로 "무서움 줄이기" (지시서 054): 씬을 다시 짓지 않도록 멀미 방지 버튼을 복제해 윗줄을 세 칸으로 나눈다.
+        private void AddGentleButton()
+        {
+            var left = (RectTransform)_leftHandedButton.transform;
+            var vignette = (RectTransform)_vignetteButton.transform;
+            var copy = Instantiate(_vignetteButton.gameObject, vignette.parent, false);
+            copy.name = "GentleMazeButton";
+            var rect = (RectTransform)copy.transform;
+            left.anchorMin = new Vector2(0.05f, left.anchorMin.y);
+            left.anchorMax = new Vector2(0.34f, left.anchorMax.y);
+            vignette.anchorMin = new Vector2(0.355f, vignette.anchorMin.y);
+            vignette.anchorMax = new Vector2(0.645f, vignette.anchorMax.y);
+            rect.anchorMin = new Vector2(0.66f, vignette.anchorMin.y);
+            rect.anchorMax = new Vector2(0.95f, vignette.anchorMax.y);
+            foreach (var text in new[] { _leftHandedLabel, _vignetteLabel })
+            {
+                if (text != null) text.fontSize = Mathf.Min(text.fontSize, 26);
+            }
+
+            _gentleButton = copy.GetComponent<Button>();
+            _gentleButton.onClick = new Button.ButtonClickedEvent();
+            _gentleButton.onClick.AddListener(() => ControlSettings.GentleMaze = !ControlSettings.GentleMaze);
+            _gentleLabel = copy.GetComponentInChildren<Text>();
+            _gentleLabel.fontSize = Mathf.Min(_gentleLabel.fontSize, 26);
         }
 
         // 컨트롤러 레이·손 레이 (Interaction SDK 리그 안)
@@ -118,6 +150,8 @@ namespace JobExperienceWorld.Player
 
             _leftHandedLabel.text = left ? "왼손잡이: 켜짐" : "왼손잡이: 꺼짐";
             if (_vignetteLabel != null) _vignetteLabel.text = $"멀미 방지: {ControlSettings.VignetteName}";
+            if (_gentleLabel != null) _gentleLabel.text = ControlSettings.GentleMaze ? "무서움 줄이기: 켜짐" : "무서움 줄이기: 꺼짐";
+            if (_gentleButton != null) _gentleButton.image.color = ControlSettings.GentleMaze ? new Color(0.95f, 0.6f, 0.2f) : new Color(0.25f, 0.45f, 0.8f);
             _leftHandedButton.image.color = left ? new Color(0.95f, 0.6f, 0.2f) : new Color(0.25f, 0.45f, 0.8f);
             _description.text = left
                 ? "왼손: 물감총 · 레이 · Y 시점 맞추기\n오른손: 걷기 스틱 · 트리거 점프"

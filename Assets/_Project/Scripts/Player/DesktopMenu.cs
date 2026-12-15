@@ -33,6 +33,7 @@ namespace JobExperienceWorld.Player
             ("클릭", "물감총 쏘기 (경기장)"),
             ("1~6 · C · G", "무기 · 색 · 필살기 (경기장)"),
             ("R · X", "다운됐을 때 부활 · 나가기"),
+            ("F", "손도장 찍기 (미로)"),
             ("Esc", "메뉴 열기·닫기"),
         };
 
@@ -71,6 +72,7 @@ namespace JobExperienceWorld.Player
 
         private VisualElement _menu, _crosshair;
         private Label _hint;
+        private Button _gentle;
         private VisualElement _banner;
         private Label _headline, _detail;
         private PaintPlayerState _paint;
@@ -128,14 +130,25 @@ namespace JobExperienceWorld.Player
                 controls.Add(row);
             }
 
+            // 미로 무서움 줄이기 (지시서 054)
+            _gentle = root.Q<Button>("gentle");
+            _gentle.clicked += () => ControlSettings.GentleMaze = !ControlSettings.GentleMaze;
+            UpdateGentle();
+            ControlSettings.Changed += UpdateGentle;
             root.Q<Button>("resume").clicked += Close;
             _plaza.clicked += GoToPlaza;
             root.Q<Button>("quit").clicked += Quit;
             SetOpen(false);
         }
 
+        private void UpdateGentle()
+        {
+            if (_gentle != null) _gentle.text = ControlSettings.GentleMaze ? "무서움 줄이기: 켜짐" : "무서움 줄이기: 꺼짐";
+        }
+
         private void OnDisable()
         {
+            ControlSettings.Changed -= UpdateGentle;
             ResetStatics();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -220,7 +233,7 @@ namespace JobExperienceWorld.Player
             }
             else if (WorldZones.Instance != null && WorldZones.Instance.CurrentKind == ZoneKind.Maze)
             {
-                hint = "홀 중앙에서 저장 · 둘이 모이면 길 안내 · 무서우면 Esc → 광장으로";
+                hint = "병 찾아 출구 문에 붓기 · F 손도장 · 휴게실은 안전 · 무서우면 Esc";
             }
             else
             {

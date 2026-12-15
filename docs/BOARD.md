@@ -20,7 +20,6 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | 누구나 | F1 · 최종 반영 뒤 배포본·현장 확인 구분 |
 | [044 Quest 일괄 관리와 무선 배포](specs/044-quest-device-management.md) | 누구나 | 042·043과 독립 · 개발 PC ASUS 망에서 배포(행사장 망과 분리) · USB/무선 중복 제거·선택 설치·실행·종료 |
 | [045 내 사진 받기 번호 골라 받기](specs/045-photo-number-select.md) | 누구나 | 041 확장 · 서버 `viewNumber`·`numbers` + 색칠 앱 번호 버튼 줄. 12/18 행사 전, 040 실기 확인에 포함 |
-| [054 미로 협동 탐색·귀신 종류](specs/054-maze-coop-horror.md) | 누구나 | 025 "긴장감만" 상한 재결정 · 새 귀신은 승인 대상 |
 | [055 디자인 마무리](specs/055-design-unify.md) | 누구나 | 052~054 뒤 전체 화면 통일 |
 
 ## 검토 대기 (`구현 완료`)
@@ -31,6 +30,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [054 미로 협동·귀신](specs/054-maze-coop-horror.md) 판마다 새 지도·물감 병 협동·귀신 3종·무서움 줄이기 | Claude | 2026-12-16 |
 | [053a 아레나 순위·물감 폭풍·칭호](specs/053-arena-more-fun.md) 관찰·기획 + 구현 | Claude | 2026-12-16 |
 | [052c 레이스 새 장애물·코인·관전](specs/052-race-party-rounds.md) 술통·닭·진흙 길 | Claude | 2026-12-16 |
 | [052b 레이스 파티 3라운드 판](specs/052-race-party-rounds.md) 버티기·결승·왕관 | Claude | 2026-12-16 |
@@ -40,9 +40,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [050 서버 관제 앱 UI·UX](specs/050-server-console.md) UI Toolkit으로 다시 만들기 | Codex·Claude | 2026-12-15 |
 | [049 런처 다운로드 페이지](specs/049-launcher-download.md) | Codex | 2026-12-15 |
 | [048 설치 마법사·로컬 관리자 화면](specs/048-launcher-setup.md) | Codex | 2026-12-15 |
-| [047 학생 런처 라이브러리와 PC 관리 화면](specs/047-launcher-library.md) | Codex | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-16 Claude — 054 공포 미로 협동 탐색·귀신 3종
+- 한 일: 관찰·기획 후 사용자 결정(무서움 중간·판마다 새 지도·그림자/경비/마네킹·행사 전 전체)대로 구현. `MazeGrid(seed)` + `MazeMap`(실행 중 사무소 지도) + `MazeRun`(시드·물감 병·문·팀 기록·코인·손도장) + `MazeBeams`, 귀신 종류별 `MazeDirector`·`MazeGhost`·셰이더 `MazeGhost`·소리, 잡힘 회색 연출, "무서움 줄이기"(VR 설정 창·데스크톱 Esc), 관제 [새 지도]. EditMode 64/64, 에디터 Host + 데스크톱 클라이언트 2개로 지도 동기화·병 줍기/붓기·문·탈출 기록·귀신 3종 잡기·마네킹 굳기·경비 발견 확인.
+- 남은 일: Quest 실기 프레임(미로 안 20명, 지도 생성 순간 끊김)·VR 손도장 트리거·설정 창 버튼 3칸 배치·사람 리허설에서 무서움 정도 확인. 경비 "놓침"은 코드만(직접 관찰 못 함).
+- 주의: 새 씬 NetworkObject(`MazeRun`, 귀신 3) → 054 이전 빌드와 섞지 않는다. 서버·Quest·Windows 클라이언트 모두 다시 빌드. `Art/Meshes/Maze_Walls.asset`은 안 쓰지만 지우지 않음. 미로 방만 다시 짓기 `WorldBuilder.ApplyMazeInterior()`.
 
 ### 2026-12-16 Claude — 053a 아레나 순위·물감 폭풍·칭호
 - 한 일: 클라이언트 4개 + 봇으로 5분 경기를 관찰(내 순위를 모름, 마지막 2분 뒤집힘 없음, 필살기 잦음, 슈터 독주, 코인 빠름)해 개선안 4개를 냈다. 승인된 안 1~3을 넣었다: HUD 순위 줄 "2위 · 1위와 −4.3", 남은 60초 물감 폭풍(칠하기 ×1.5·잉크 회복 ×2), 결과 칭호 칠하기왕·다운왕·막판왕(+10 코인). 순수 규칙 `ArenaRules` + EditMode 47/47. 같은 봇 조건 재실행에서 마지막 1분 1위 바뀜 0 → 3번.
