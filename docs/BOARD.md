@@ -14,7 +14,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 
 | 지시서 | 담당 | 메모 |
 |---|---|---|
-| [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | 누구나 | F1 · 최종 반영 뒤 배포본·현장 확인 구분 |
+| [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | Claude | 묶음 제작 완료(12-16 17:42 zip·APK) · 남은 것: A PC 반영, Quest 설치, 현장·리허설 |
 | [044 Quest 일괄 관리와 무선 배포](specs/044-quest-device-management.md) | 누구나 | 042·043과 독립 · 개발 PC ASUS 망에서 배포(행사장 망과 분리) · USB/무선 중복 제거·선택 설치·실행·종료 |
 
 ## 검토 대기 (`구현 완료`)
@@ -37,6 +37,11 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [054 미로 협동·귀신](specs/054-maze-coop-horror.md) 판마다 새 지도·물감 병 협동·귀신 3종·무서움 줄이기 | Claude | 2026-12-16 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-16 Claude — 040 최종 빌드 묶음
+- 한 일: 커밋(PaintWorld `6d84846`, 3D_Paninting `e1d8d11`) 뒤 게임 서버·Windows 클라이언트·색칠 앱·Quest APK(릴리스 키 확인)를 같은 커밋에서 빌드하고 `Builds/Dist/PaintWorldServer_update_20261216-1742.zip`을 만들었다(`-NoSend`). 풀어서 구성 검사, 임시 서버에서 PC 7 zip 받기, 푼 게임 서버 + 7번 게임 접속·장식 표시까지 확인.
+- 남은 일: zip을 A PC로 보내 적용(`push_server_update.ps1` 또는 USB, 처음 한 번은 손으로 덮어쓰기)·`uv sync`·런처 `publish`, Quest 모두 설치(`Quest Devices`, config 칸 비움), 학생 PC 20대 게임 다시 받기(또는 런처), 리허설(event-1218 §5).
+- 주의: PaintWorld `Pretendard-*-SDF.asset` 변경은 에디터를 닫고 되돌린다(커밋 금지). 3D_Paninting `ProjectSettings.asset` `preloadedAssets`는 결정 대기. Meta DevAgent가 빌드에 개발 PC 주소·토큰을 넣으니 행사 중 Meta AI Agent Bridge 서버를 켜지 않는다. 예전 APK·zip은 이름을 바꿔 보관.
 
 ### 2026-12-16 Claude — 033 저장 실패 일관성 · 037 장식 누락 안내 · 045 사진 번호 골라 받기
 - 한 일: 033 서버 저장(코인·캐릭터·스캔)을 "복사본 → 파일 교체 성공 → 메모리 교체"로 바꾸고 Windows 일시 잠김만 20·50 ms 재시도, `/api/points`는 스레드풀로(pytest `test_storage.py` 8개). 037 색칠 앱이 성공 응답의 저장 장식 수·경고 코드를 읽어 빠진 장식을 이유별로 안내(자동 닫기 안 함, `TextureUploaderTests` 11개). 045 `/api/photos/station`에 `viewNumber`·`seat`·`numbers`, 색칠 앱 [내 사진 받기]에 번호 버튼 줄(`PhotoDialogTests` 3개). pytest 182/182, 3D_Paninting EditMode 112/112, 임시 서버로 Play에서 번호 전환·닫고 열기·누락 안내 배치 확인.
@@ -132,8 +137,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: 3D_Paninting/Launcher 설치 2단계, 관리자 설정 4개 메뉴, 인증창을 047 디자인으로 통일했다. [검증 결과](specs/048-launcher-setup.md)와 운영 문서 갱신. Release 빌드·xUnit 47개·WinForms 17개 통과.
 - 남은 일: 040에서 운영 키로 빌드한 뒤 학교 PC 배율·설치·자동 시작·바로가기·데이터 이동·복구를 확인한다.
 - 주의: 연결 확인 중 주소를 바꾸면 다시 확인해야 한다. 관리자 설정의 자동 시작은 즉시 반영되며 관리 모드 다운로드는 서버 PC에서 한다. 운영 배포 없음.
-
-### 2026-12-15 Codex — 047 런처 라이브러리·학생 PC 관리
-- 한 일: 3D_Paninting 런처에 앱 목록·내장 배너·단계별 시작 버튼을 넣고, 관리 화면을 PC 현황·기기 등록·배포 관리·설정으로 나눴다. 선택 범위·취소 표시를 수정하고 [검증 결과](specs/047-launcher-library.md)를 기록했다. xUnit 47개·서버 22개 통과.
-- 남은 일: 040에서 운영 공개키로 빌드·승인한 뒤 학교 PC 배율·실제 앱 실행·동시 업데이트를 확인한다.
-- 주의: 목록의 체크 상자만 필터를 따른다. 전체 업데이트와 실패 전체 재시도는 필터와 무관하다. 운영 배포·키 생성은 하지 않았다.

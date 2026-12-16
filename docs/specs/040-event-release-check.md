@@ -1,7 +1,7 @@
 # 040 — 행사 최종 빌드·배포 묶음 검증과 리허설
 
-상태: 대기
-담당: 누구나
+상태: 진행 중
+담당: Claude
 검토: 생략
 
 ## 목표
@@ -41,3 +41,11 @@
 - 임시 카드 Chrome A4 출력은 오전·오후 각각 5쪽. Unity에서 오전 7번 지연분과 오후 7번이 각 카드의 원본·ZIP에 한 장씩 저장됨.
 - [ ] 학생 PC 화면 QR 스캔 결과(종이 카드 사용 시 인쇄본도 확인) — 미측정. 조·번호 가독성과 두 QR을 확인한다.
 - [ ] 아이폰·안드로이드 수령 결과 — 미측정. 원본·ZIP, 다른 조·번호 분리, 재시작 후 재사용과 수령 종료 후 거부를 기록한다.
+
+## 진행 기록 (2026-12-16 Claude) — 묶음 제작 완료, 현장 확인 남음
+- 동결: 두 저장소 커밋(PaintWorld `6d84846`, 3D_Paninting `e1d8d11`), 빌드 IP 자동 적용 꺼짐, 씬 Title(0)·World(1), StreamingAssets config `192.168.50.100`·debug 없음. PaintWorld EditMode 38/38·콘솔 Error 0, 3D_Paninting EditMode 112/112, 서버 pytest 182/182.
+- 빌드: 게임 서버 17:30, Windows 클라이언트 17:34, 색칠 앱 17:37, Quest APK 17:41(릴리스 키 인증서 일치, APK config 확인). 런처는 16:30 빌드(057 이후 런처 코드 변경 없음)를 그대로 넣음.
+- 업데이트 zip `PaintWorldServer_update_20261216-1742.zip`: 새 폴더에 풀어 포함·제외 검사 통과. 푼 서버(8091, 빈 data)에서 `PaintApp_7.zip`·`GameClient_7.zip` 받기·풀기, 샘플 캐릭터 업로드 후 푼 게임 서버(헤드리스) + 7번 게임으로 타이틀(목록 7~10) → 시작 → 접속·월드 입장·거울에 7번 장식 표시, 서버·클라이언트 예외 0.
+- zip의 `+`: PaintWorld는 Play·빌드 때 바뀐 `Pretendard-*-SDF.asset`(커밋 금지, 에디터를 닫고 되돌림)과 현황판, 3D_Paninting은 빌드가 넣은 `ProjectSettings.asset` `preloadedAssets`(Input System, event-1218 §2 결정 대기). 코드 변경 아님.
+- 주의: Meta XR SDK Immersive Debugger(DevAgent)가 모든 빌드에 개발 PC 주소 `192.168.50.31`과 Meta 원격 에이전트 토큰을 넣는다(`DevAgentBuildProcessor`, SDK 기본 동작, 이전 빌드도 같음). 개발 PC의 그 서버(포트 48735)는 꺼져 있고 자동 시작도 꺼짐 → 행사 중 Meta "AI Agent Bridge"를 켜지 않는다.
+- 남은 것(미확인, 배포 완료 아님): A PC 반영·`uv sync`·런처 publish, Quest 설치, 학생 PC 다운로드·학교망 UDP, 관제 이동·라운드, 사진 QR 휴대폰 수령(037·045 실기 포함), Quest 여러 대 72fps.
