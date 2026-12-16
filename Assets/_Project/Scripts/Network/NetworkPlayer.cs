@@ -202,20 +202,6 @@ namespace JobExperienceWorld.Network
             _operatorTravel = StartCoroutine(TravelToHall(locomotion, new Pose(point, rotation), new Pose(point, rotation), moved));
         }
 
-        /// <summary>
-        /// 페이드 → 정한 자리로 옮기고 부활 지점을 respawn으로 (지시서 052b 버티기 발판·구경 둘레 길). 조건은 MoveRigToZone과 같다.
-        /// </summary>
-        internal void MoveRigTo(Pose target, Pose respawn, System.Action moved)
-        {
-            if (!CanTravel) return;
-            var zones = WorldZones.Instance;
-            if (zones == null || (zones.FadeVisible && !OwnsFade) ||
-                !_cameraRig.TryGetComponent<PlayerLocomotion>(out var locomotion)) return;
-            CancelOperatorTravel();
-            _travelZones = zones;
-            _operatorTravel = StartCoroutine(TravelToHall(locomotion, target, respawn, moved));
-        }
-
         private System.Collections.IEnumerator TravelToHall(PlayerLocomotion locomotion, Pose target, Pose respawn, System.Action moved)
         {
             var zones = _travelZones;

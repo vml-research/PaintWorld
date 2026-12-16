@@ -18,6 +18,21 @@
     text-shadow: 0 2px 4px var(--color-text-shadow);
 }
 
+.desktop__goal {
+    position: absolute;
+    left: 16px;
+    top: 72px;
+    max-width: 95%;
+    white-space: normal;
+    font-size: var(--desktop-font-body);
+    color: var(--color-text);
+    background-color: var(--color-overlay-strong);
+    border-left-width: 4px;
+    border-left-color: var(--color-accent);
+    border-radius: 8px;
+    padding: 8px 16px;
+}
+
 .desktop__crosshair {
     position: absolute;
     left: 50%;

@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,7 +24,7 @@ namespace JobExperienceWorld.Paint
 
         public static PaintNameTag Create(PaintPlayerState state)
         {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = UiFeedback.Regular;
             var root = new GameObject($"NameTag_{state.OwnerClientId}", typeof(RectTransform));
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
@@ -39,13 +40,13 @@ namespace JobExperienceWorld.Paint
             tag._name = UiText(rect, font, 70, new Vector2(0f, 0.38f), Vector2.one);
             tag._name.fontStyle = FontStyle.Bold;
             var outline = tag._name.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            outline.effectColor = UiPalette.TextShadow;
             outline.effectDistance = new Vector2(3f, -3f);
 
             // HP 바: 어두운 배경 + 왼쪽부터 채우는 막대
-            var back = UiImage(rect, new Color(0f, 0f, 0f, 0.6f));
+            var back = UiImage(rect, UiPalette.Well);
             Anchor(back.rectTransform, new Vector2(0.15f, 0.05f), new Vector2(0.85f, 0.3f));
-            tag._hpImage = UiImage(back.rectTransform, new Color(0.3f, 0.9f, 0.4f));
+            tag._hpImage = UiImage(back.rectTransform, UiPalette.Positive);
             tag._hpFill = tag._hpImage.rectTransform;
             Anchor(tag._hpFill, Vector2.zero, Vector2.one);
             return tag;
@@ -93,7 +94,7 @@ namespace JobExperienceWorld.Paint
 
             var hp = Mathf.Clamp01(_state.Hp / (float)PaintPlayerState.MaxHp);
             _hpFill.anchorMax = new Vector2(hp, 1f);
-            _hpImage.color = Color.Lerp(new Color(1f, 0.3f, 0.25f), new Color(0.3f, 0.9f, 0.4f), hp);
+            _hpImage.color = Color.Lerp(UiPalette.Danger, UiPalette.Positive, hp);
         }
 
         private static Text UiText(RectTransform parent, Font font, int size, Vector2 min, Vector2 max)

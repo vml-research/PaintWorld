@@ -12,10 +12,10 @@ using UnityEngine.UI;
 namespace JobExperienceWorld.Race
 {
     /// <summary>
-    /// 장애물 레이스 최고 기록 (지시서 024, 레이스 방의 씬 NetworkObject). 서버 권한:
+    /// 미로 팀 최고 기록 (지시서 056, 미로 방의 씬 NetworkObject). 서버 권한:
     /// 완주한 기기가 SubmitRpc(초)를 보내면 서버가 사람(캐릭터 번호, 없으면 접속 번호)마다 최고 기록만 남기고 상위 10개를 NetworkList로 보낸다.
-    /// 기록판(출발 홀·골인 옆)은 목록이 바뀔 때만 다시 쓴다. 관제 앱이 Top·ServerReset을 쓴다.
-    /// 지시서 039: 종목(_kind)마다 하나씩 등록하고 For(kind)로 찾는다 (레이스·미로 기록이 섞이지 않게).
+    /// 기록판(입구 홀·출구 방)은 목록이 바뀔 때만 다시 쓴다. 관제 앱이 Top·ServerReset을 쓴다.
+    /// 지시서 039: 종목(_kind)마다 하나씩 등록하고 For(kind)로 찾는다.
     /// </summary>
     public class RaceRecords : NetworkBehaviour
     {
@@ -36,8 +36,8 @@ namespace JobExperienceWorld.Race
             public bool Equals(Record other) => Name.Equals(other.Name) && Seconds.Equals(other.Seconds);
         }
 
-        [Tooltip("이 기록판의 종목. 예전 씬(값 없음)은 레이스")]
-        [SerializeField] private ZoneKind _kind = ZoneKind.Race;
+        [Tooltip("이 기록판의 종목")]
+        [SerializeField] private ZoneKind _kind = ZoneKind.Maze;
         [SerializeField] private Text[] _boards = Array.Empty<Text>();
 
         private NetworkList<Record> _top;

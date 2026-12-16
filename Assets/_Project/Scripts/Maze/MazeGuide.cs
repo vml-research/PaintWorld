@@ -10,7 +10,7 @@ namespace JobExperienceWorld.Maze
     public class MazeGuide : NetworkBehaviour
     {
         private readonly NetworkVariable<byte> _lit = new();
-        private Signal _lantern, _bell;
+        private readonly Signal[] _signals = new Signal[MazeGrid.RefugeCount];
 
         private struct Signal
         {
@@ -31,7 +31,7 @@ namespace JobExperienceWorld.Maze
 
         public override void OnNetworkSpawn()
         {
-            _lantern = _bell = default;
+            System.Array.Clear(_signals, 0, _signals.Length);
             if (IsServer) _lit.Value = 0;
             _lit.OnValueChanged += Show;
             MazeMap.Rebuilt += OnRebuilt;
@@ -47,22 +47,25 @@ namespace JobExperienceWorld.Maze
 
         private void OnRebuilt()
         {
-            _lantern = _bell = default;
+            System.Array.Clear(_signals, 0, _signals.Length);
+            if (IsServer && IsSpawned) _lit.Value = 0;
             Show(0, IsSpawned ? _lit.Value : (byte)0);
         }
 
-        public void ServerUpdate(int lantern, int bell, double now)
+        public void ServerUpdate(int[] counts, double now)
         {
             if (!IsSpawned || !IsServer) return;
-            _lit.Value = (byte)((_lantern.Update(lantern, now) ? 1 : 0) |
-                                (_bell.Update(bell, now) ? 2 : 0));
+            byte mask = 0;
+            for (var i = 0; i < _signals.Length; i++)
+                if (_signals[i].Update(counts[i], now)) mask |= (byte)(1 << i);
+            _lit.Value = mask;
         }
 
         private void Show(byte previous, byte current)
         {
             var map = MazeMap.Instance;
             if (map == null) return;
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < _signals.Length; i++)
             {
                 var trail = map.Trail(i);
                 if (trail != null) trail.SetActive((current & (1 << i)) != 0);

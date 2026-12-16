@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using JobExperienceWorld.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,7 @@ namespace JobExperienceWorld.Server
     {
         private const float Distance = 1.2f, DownAngle = 10f, YawFollow = 0.25f;
         private const float CanvasScale = 0.0001f, CanvasWidth = 9000f, CanvasHeight = 2400f;
-        private const int VrFont = 360, DesktopFont = 26;
+        private const int VrFont = 360, DesktopFont = 28;
 
         private static AnnouncementDisplay _instance;
 
@@ -65,6 +66,8 @@ namespace JobExperienceWorld.Server
             return true;
         }
 
+        public static float DesktopBottom => Visible ? _instance._bottom : 0f;
+        private float _bottom;
         private static bool Visible => _instance != null && Time.unscaledTime < _instance._hideAt;
 
         private static bool Desktop => PlayerLocomotion.Local != null ? PlayerLocomotion.Local.IsDesktopMode : !UnityEngine.XR.XRSettings.isDeviceActive;
@@ -82,16 +85,16 @@ namespace JobExperienceWorld.Server
 
             var back = new GameObject("Back", typeof(RectTransform)).AddComponent<Image>();
             back.transform.SetParent(rect, false);
-            back.color = new Color(0f, 0f, 0f, 0.75f);
+            back.color = UiPalette.Bg;
             back.raycastTarget = false;
             Stretch(back.rectTransform);
 
             _text = new GameObject("Text", typeof(RectTransform)).AddComponent<Text>();
             _text.transform.SetParent(rect, false);
-            _text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _text.font = UiFeedback.Regular;
             _text.fontSize = VrFont;
             _text.fontStyle = FontStyle.Bold;
-            _text.color = new Color(1f, 0.9f, 0.2f);
+            _text.color = UiPalette.Warning;
             _text.alignment = TextAnchor.MiddleCenter;
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
             _text.raycastTarget = false;
@@ -142,16 +145,17 @@ namespace JobExperienceWorld.Server
             {
                 _style = new GUIStyle(GUI.skin.label)
                 {
-                    alignment = TextAnchor.MiddleCenter, fontSize = DesktopFont, fontStyle = FontStyle.Bold, wordWrap = true,
+                    font = UiFeedback.Bold, alignment = TextAnchor.MiddleCenter, fontSize = DesktopFont, wordWrap = true,
                 };
-                _style.normal.textColor = new Color(1f, 0.9f, 0.2f);
+                _style.normal.textColor = UiPalette.Warning;
             }
 
             var width = Mathf.Min(900f, Screen.width - 40f);
             var height = _style.CalcHeight(new GUIContent(_message), width - 40f) + 24f;
             var rect = new Rect((Screen.width - width) * 0.5f, 60f, width, height);
+            _bottom = rect.yMax;
             var oldColor = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.8f);
+            GUI.color = UiPalette.OverlayStrong;
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = oldColor;
             GUI.Label(new Rect(rect.x + 20f, rect.y, rect.width - 40f, rect.height), _message, _style);

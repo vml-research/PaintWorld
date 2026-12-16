@@ -33,6 +33,23 @@ namespace JobExperienceWorld.UI
         public static readonly Color32 Disabled = new Color32(0x7d, 0x8f, 0xa6, 0xff);
         public static readonly Color32 Live = new Color32(0xff, 0x4d, 0x5e, 0xff);
 
+        // 월드 판 공용 나무 틀과 양피지
+        public static readonly Color32 Paper = new Color32(0xf8, 0xe8, 0xc1, 0xff);
+        public static readonly Color32 PaperShade = new Color32(0xe7, 0xc6, 0x8c, 0xff);
+        public static readonly Color32 Wood = new Color32(0x65, 0x3b, 0x24, 0xff);
+        public static readonly Color32 WoodLight = new Color32(0xad, 0x6c, 0x38, 0xff);
+        public static readonly Color32 Ink = new Color32(0x38, 0x24, 0x18, 0xff);
+        public static readonly Color32 InkMuted = new Color32(0x63, 0x42, 0x2c, 0xff);
+        public static readonly Color32 InkDanger = new Color32(0x95, 0x2f, 0x20, 0xff);
+
+        public static Color Alpha(Color color, float alpha)
+        {
+            color.a = alpha;
+            return color;
+        }
+
+        public static string Hex(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);
+
         // 반투명: 게임 화면 위 판, 확인창 뒤 어둡게, 막대 바탕, 글자 그림자
         public static readonly Color32 Overlay = new Color32(0x11, 0x1b, 0x2b, 184);      // 0.72
         public static readonly Color32 OverlayStrong = new Color32(0x11, 0x1b, 0x2b, 219); // 0.86

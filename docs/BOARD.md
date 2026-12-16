@@ -20,7 +20,6 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | 누구나 | F1 · 최종 반영 뒤 배포본·현장 확인 구분 |
 | [044 Quest 일괄 관리와 무선 배포](specs/044-quest-device-management.md) | 누구나 | 042·043과 독립 · 개발 PC ASUS 망에서 배포(행사장 망과 분리) · USB/무선 중복 제거·선택 설치·실행·종료 |
 | [045 내 사진 받기 번호 골라 받기](specs/045-photo-number-select.md) | 누구나 | 041 확장 · 서버 `viewNumber`·`numbers` + 색칠 앱 번호 버튼 줄. 12/18 행사 전, 040 실기 확인에 포함 |
-| [055 디자인 마무리](specs/055-design-unify.md) | 누구나 | 052~054 뒤 전체 화면 통일 |
 
 ## 검토 대기 (`구현 완료`)
 | 지시서 | 구현 | 메모 |
@@ -30,18 +29,38 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [056 미로 키우기·함정·목표 표시·레이스 삭제](specs/056-maze-traps-merge.md) · [055 전체 화면 통일](specs/055-design-unify.md) · [검증 기록](design/055-056-results.md) | Codex (정리 Claude) | 2026-12-16 |
+| [057 런처 승인 줄이기·원격 주소 변경](specs/057-launcher-simplify-remote-server.md) | Claude | 2026-12-16 |
+| 배포 검토·[절차 문서](release.md) | Claude | 2026-12-16 |
+| [055·056 설계 검토](design/055-056-review.md) · 300시드 비교와 [목표 표시 시안](design/055-056-preview.html) | Codex | 2026-12-16 |
 | [054 미로 협동·귀신](specs/054-maze-coop-horror.md) 판마다 새 지도·물감 병 협동·귀신 3종·무서움 줄이기 | Claude | 2026-12-16 |
 | [053a 아레나 순위·물감 폭풍·칭호](specs/053-arena-more-fun.md) 관찰·기획 + 구현 | Claude | 2026-12-16 |
 | [052c 레이스 새 장애물·코인·관전](specs/052-race-party-rounds.md) 술통·닭·진흙 길 | Claude | 2026-12-16 |
 | [052b 레이스 파티 3라운드 판](specs/052-race-party-rounds.md) 버티기·결승·왕관 | Claude | 2026-12-16 |
 | [052a 레이스 동시 출발 라운드](specs/052-race-party-rounds.md) 기획 안 A + 1라운드 구현 | Claude | 2026-12-16 |
 | [051 디자인 기반](specs/051-design-foundation.md) 토큰 통일·UiPalette·ui-guide·VR 기준 | Claude | 2026-12-15 |
-| 새 PC 작업 준비 문서 [dev-setup](dev-setup.md)·AGENTS.md 사본 [agent-rules](agent-rules.md)·README | Claude | 2026-12-15 |
-| [050 서버 관제 앱 UI·UX](specs/050-server-console.md) UI Toolkit으로 다시 만들기 | Codex·Claude | 2026-12-15 |
-| [049 런처 다운로드 페이지](specs/049-launcher-download.md) | Codex | 2026-12-15 |
-| [048 설치 마법사·로컬 관리자 화면](specs/048-launcher-setup.md) | Codex | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-16 Claude — 055·056 마무리 (Codex 구현, 사용량 소진으로 멈춤)
+- 한 일: Codex 구현분을 재확인했다(콘솔 Error 0, EditMode 38/38, 레이스 grep·씬 0건). 검증 기록 [`055-056-results.md`](design/055-056-results.md)를 쓰고(Codex 마지막 확인: 함정 동기화 61구간 일치·형광등 PC 밀림 약 1.4 m·출구 줄무늬 5~8), 두 지시서를 완료로 바꿨다. `server-pc-setup.md`의 레이스 문구를 지웠다.
+- 남은 일: 한 판 시간(혼자·3명)은 040 리허설. 데스크톱 목표 줄 상태 전환·함정 되돌림 방향(양방향, 병 유지)·VR 형광등 Stun은 확인 기록이 없다. 서버·Quest·Windows 최종 빌드(`docs/release.md`).
+- 주의: 변경 111개가 커밋되지 않았다(지시서는 056a~d 따로 커밋을 요구했지만 이미 섞여 있음). 레이스 NetworkObject가 없어졌으니 056 이전 빌드와 섞지 않는다. 055 전후 캡처는 없다.
+
+### 2026-12-16 Claude — 057 런처 승인 줄이기·원격 주소 변경
+- 한 일: 사용자 결정대로 해시 손 대조·설치 확인 코드·기기 등록 승인을 없앴다(배포 서명은 유지). 서버는 새 런처를 바로 승인(같은 번호가 접속 중이면 "번호 중복 대기", 꺼진 예전 설치는 교체), 관리 화면 [선택 서버 주소 바꾸기] → 보고 응답 `moveServer` → 런처가 새 서버의 서명·승인 번호를 확인한 뒤 전환, 실패는 `moveResult`로 보고. `launcher_release.py publish`(준비 + 승인). 서버 pytest 173개, 런처 dotnet test 48개 통과.
+- 남은 일: 실제 서버 2대 사이 주소 변경·설치 마법사 화면은 실행해 보지 않았다. `build.ps1`이 공개키가 없으면 이 PC에서 배포 키를 만든다(스크래치로 확인) → 실제 첫 빌드 뒤 `%USERPROFILE%\.paintworld`를 A PC로 복사·USB 백업·공개키 커밋.
+- 주의: 원격 주소 변경은 관리 모드에서만 동작하고, 새 서버에 같은 배포 키·이력(`restore`)과 관리 모드가 있어야 한다. Codex 055가 같은 `Server/static`을 동시에 고치는 중(내 변경은 download.html/js·launcher-management.html/js/css의 해당 부분만).
+
+### 2026-12-16 Claude — 배포 검토·절차 정리
+- 한 일: 빌드 스크립트·deploy.ps1·서버 배포 코드·기존 산출물을 대조해 [`docs/release.md`](release.md)(대상 표, 검토 결과 7건, 동결 → 빌드 → zip → A PC → Quest → 학생 PC 순서, zip 명령은 robocopy 목록 모드로 확인)를 썼다. `event-1218.md` §4에 링크.
+- 남은 일: 최종 빌드는 055·056 완료 뒤. 런처(042)를 이번 행사에 쓸지 결정 — 쓰면 배포 키 `keygen`부터(`Launcher/trust/` 비어 있음). 040 검증은 그대로 대기.
+- 주의: 지금 산출물(APK·서버 11-20, 클라이언트 12-14)과 `Builds/Dist/PaintWorldServer_update.zip`(11-20)은 054 이전이라 쓰면 안 된다. 학생 PC 게임은 자동 갱신이 없어 다시 받아야 한다.
+
+### 2026-12-16 Codex — 055·056 설계 검토
+- 한 일: [검토안](design/055-056-review.md)과 [목표 표시 시안](design/055-056-preview.html)을 작성했다. 코드 대조와 300시드 격자 실험으로 휴게실 겹침·병 운반 거리·함정 뒤 병 후보를 비교했다.
+- 남은 일: 055·056 모두 구현 대기. 목표 표시와 미로 확장부터 검증하고, 함정 검증 뒤 레이스 입구를 닫는 안을 제안했다.
+- 주의: 격자 계산은 플레이 시간 측정이 아니다. 시안 7상태 로직만 확인했고 브라우저 표시·Unity·Quest 실기는 미확인이다.
 
 ### 2026-12-16 Claude — 054 공포 미로 협동 탐색·귀신 3종
 - 한 일: 관찰·기획 후 사용자 결정(무서움 중간·판마다 새 지도·그림자/경비/마네킹·행사 전 전체)대로 구현. `MazeGrid(seed)` + `MazeMap`(실행 중 사무소 지도) + `MazeRun`(시드·물감 병·문·팀 기록·코인·손도장) + `MazeBeams`, 귀신 종류별 `MazeDirector`·`MazeGhost`·셰이더 `MazeGhost`·소리, 잡힘 회색 연출, "무서움 줄이기"(VR 설정 창·데스크톱 Esc), 관제 [새 지도]. EditMode 64/64, 에디터 Host + 데스크톱 클라이언트 2개로 지도 동기화·병 줍기/붓기·문·탈출 기록·귀신 3종 잡기·마네킹 굳기·경비 발견 확인.
@@ -122,33 +141,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: 042·043에 최초 설치 검증, 관리 전환·서버 이전, 등록·취소 재전송, 게임 주소 처리를 반영했다. 044에 Quest 등록·배터리·Wi-Fi QR·무선 재연결·선택 배포·실행·종료와 검증 절차를 작성했다.
 - 남은 일: 세 지시서 모두 구현 대기다. 043은 042 이후, 044는 독립 진행할 수 있다.
 - 주의: QR은 Wi-Fi 연결용이다. 044 에디터 설치의 자동 삭제 방지는 구현 전이다. 기존 배포 스크립트는 서명 불일치·버전 하락 시 앱을 삭제할 수 있다.
-
-### 2026-12-15 Codex — 042·043 수정안 검토와 Quest 배포 조사
-- 한 일: [검토 기록](reviews/042-043-deployment.md)에 관리 모드 전환·승인 복구·첫 설치 확인과 Quest 배포 절차를 정리했다. 모의 무선 ADB 2대에 설치·설정 전송 명령을 확인했다.
-- 남은 일: 042·043은 구현 대기다. 040에서 새 APK로 Quest Wi-Fi QR·무선 설치·재부팅 후 실행을 실기 확인한다.
-- 주의: 개발 PC의 Server/data/share/PaintWorldServer.zip에 사진·캐릭터·로그 항목이 있다. 해당 경로는 인증 없이 제공되므로 A PC 공유 폴더를 확인한다. USB와 무선 동시 연결 시 같은 Quest가 중복 표시된다.
-
-### 2026-12-15 Claude — 3D_Paninting 장식 29개·체형·코인 반영
-- 한 일: 3D_Paninting main pull(로컬 미커밋 031/041·자동 업데이트 변경은 stash 후 복원, PaintUI.cs 충돌은 코인 표시·내 사진 받기 둘 다 유지). VR CharacterAppearance가 body.build로 Slim·Chubby 적용, HUD·관제 "포인트" → "코인".
-- 남은 일: Quest에서 장식 29개 위치·날개 시야·체형 1/5 확인, 전체 재빌드·배포(Quest·서버·학생 게임·색칠 앱), A PC 서버 코드·item_ids.json 교체.
-- 주의: 3D_Paninting stash@{0}에 pull 전 로컬 변경 사본이 남아 있다(확인 뒤 drop). 서버 테스트 test_downloads_survive_concurrent_reuploads가 가끔 PermissionError(단독 재실행 통과).
-
-### 2026-12-15 Codex — 학생 PC 런처 개선 지시서 작성
-- 한 일: 042에 배포 승인·검증·복구를 반영하고, 043에 20대 중앙 관리와 행사 운영 절차를 작성했다.
-- 남은 일: 042 → 043 순서로 구현·시험한다. 두 지시서 모두 대기 중이다.
-- 주의: 기본 동시 다운로드는 4대다. 학교망에서 조정하고 설치 일치·실행 확인·게임 접속을 구분한다.
-
-### 2026-12-15 Codex — 042 학생 PC 런처 설계 검토
-- 한 일: 지시서와 배포·설정 코드를 대조하고 임시 캐시에서 현 빌드의 공용 ZIP 생성과 버전·실행 파일·백업 제외를 확인했다. 색칠 39.34 MiB, 게임 94.15 MiB.
-- 남은 일: 20대 준비 현황과 일괄 사전 다운로드, 배포본 검증·복구, 행사 버전 고정안을 제안했다. 지시서와 코드는 그대로이며 042 구현은 대기 중이다.
-- 주의: 이 PC에서 게임 ZIP 최초 생성에 9.88초가 걸렸다. 배포 전 ZIP을 미리 만들고 학교망에서 동시 다운로드와 게임 접속을 따로 확인할 것.
-
-### 2026-12-15 Codex — PaintWorld 브랜치 푸시
-- 한 일: origin/codex/paintworld-round-input-travel 푸시 후 원격과 로컬 23c40be 일치 확인.
-- 남은 일: 기존 미커밋 변경은 작업 폴더에 보존.
-- 주의: 기존 e488d26 포함. 원격 main은 9e4e371 유지.
-
-### 2026-12-15 Codex — 034·036·038 PaintWorld 우선 작업
-- 한 일: 라운드 발표 고정·4천 건 복원·초기화, Esc 입력 차단·광장 번호 제한, 관제 이동과 페이드 복구. Host·화면 있는 서버·Windows 검증 클라이언트 확인. 세부 결과는 각 지시서 참고.
-- 남은 일: 3D_Paninting 협업 변경 동기화 뒤 033·037. 040에서 실제 캐릭터 전환·Quest·통신 단절 후 자동 재접속 확인.
-- 주의: 게임 RPC가 바뀌어 서버·Quest·PC를 함께 재빌드해야 한다. Builds/Verify034는 자동 입력을 넣은 테스트 전용으로 배포 금지. 3D_Paninting 수정 없음.

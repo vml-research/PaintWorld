@@ -11,6 +11,8 @@ namespace JobExperienceWorld.World
         [Tooltip("이 오브젝트 기준 감지 상자 크기 (중심)")]
         [SerializeField] private Vector3 _size = new Vector3(10f, 2f, 10f);
 
+        public System.Action OnFall { get; set; }
+
         public Vector3 Size
         {
             get => _size;
@@ -28,7 +30,8 @@ namespace JobExperienceWorld.World
             var local = transform.InverseTransformPoint(player.transform.position);
             if (Mathf.Abs(local.x) <= _size.x / 2f && Mathf.Abs(local.y) <= _size.y / 2f && Mathf.Abs(local.z) <= _size.z / 2f)
             {
-                player.Respawn();
+                if (OnFall != null) OnFall();
+                else player.Respawn();
             }
         }
 

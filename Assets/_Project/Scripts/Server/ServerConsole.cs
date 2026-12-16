@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -359,7 +360,7 @@ namespace JobExperienceWorld.Server
                 }
 
                 var prefix = line.Type == LogType.Warning ? "[경고] " : line.Type == LogType.Log ? "" : "[오류] ";
-                var color = line.Type == LogType.Warning ? "#ffcf82" : line.Type == LogType.Log ? "#f4f9ff" : "#ffab98";
+                var color = UiPalette.Hex(line.Type == LogType.Warning ? UiPalette.Warning : line.Type == LogType.Log ? UiPalette.Text : UiPalette.Danger);
                 builder.Insert(0, $"<color={color}>{prefix}{text}</color>\n");
             }
 

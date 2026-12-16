@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>색을 잃은 사무소 · 목표 표시 시안</title>
+<style>
+@font-face{font-family:PW;src:url(../../Assets/_Project/UI/Fonts/Pretendard-Regular.otf)}
+@font-face{font-family:PW;src:url(../../Assets/_Project/UI/Fonts/Pretendard-SemiBold.otf);font-weight:600}
+:root{color-scheme:dark;--bg:#111b2b;--ink:#f4f9ff;--soft:#afc1d8;--sky:#70ccff;--gold:#ffcf82;--green:#79e5a5;--line:#324760;--well:#0a111d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--well);color:var(--ink);font:17px/1.5 PW,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(1240px,94%);margin:4vh auto}
+header,nav,.title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small{color:var(--sky);font-weight:600;letter-spacing:.1em}
+h1,h2,p{margin:0} h1{font-size:clamp(25px,3vw,40px);letter-spacing:-.04em} h2{font-size:19px}
+a{color:var(--soft);text-underline-offset:5px}
+nav{margin:24px 0;justify-content:flex-start;gap:8px}
+button{font:inherit;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:inherit;padding:9px 17px}
+button:hover{background:#263d58}button[aria-pressed=true]{background:var(--sky);color:var(--well);font-weight:600}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.views{display:grid;grid-template-columns:1.65fr 1fr;gap:20px}
+.title{margin-bottom:10px} .title span,footer{color:var(--soft);font-size:15px}
+.screen{border-radius:12px;overflow:hidden;position:relative;background:var(--bg);border:1px solid var(--line);container-type:inline-size}
+.pc{aspect-ratio:16/9}.vr{height:100%;min-height:255px;background:radial-gradient(ellipse at bottom,#263d58,var(--bg) 78%)}
+article{display:flex;flex-direction:column}
+svg.scene{width:100%;height:100%;display:block}
+.goal{font-weight:600;line-height:1.35;white-space:nowrap;color:var(--ink);background:rgba(17,27,43,.94);border:1px solid #405673;border-left:.23em solid var(--signal,var(--sky));border-radius:.4em;padding:.5em .72em}
+.goal span{display:block;color:var(--signal,var(--sky));font-size:.84em;font-variant-numeric:tabular-nums}
+.goal.changed{border-left-color:var(--gold)}
+.pc .goal{position:absolute;top:6.67%;left:1%;font-size:max(11px,1.67cqw)}
+.hint{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--well);padding:.35em 1em;border-radius:4px;font-size:max(10px,1.25cqw)}
+.vr{display:grid;place-items:center}
+.vr .goal{font-size:6cqw;display:flex;flex-direction:column;justify-content:center;width:72%;aspect-ratio:180/64;text-align:center;background:var(--bg);padding:.2em}
+.vr .goal span{font-size:.92em}
+.measure{position:absolute;width:72%;top:calc(50% + 16cqw);border-inline:1px solid var(--soft);background:linear-gradient(var(--soft),var(--soft)) center/100% 1px no-repeat;text-align:center;font-size:14px;color:var(--soft)}
+.measure b{padding:0 10px;background:var(--bg);font-weight:400}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:22px 0;padding:22px 0;border-block:1px solid var(--line)}
+aside b{color:var(--sky);display:block;margin-bottom:6px}
+footer{margin-bottom:24px}
+@media(max-width:850px){.views,aside{grid-template-columns:1fr}button{padding:7px 12px}.vr{min-height:max(245px,52vw)}}
+</style>
+<main>
+<header><div><small>PAINTWORLD　/　055 + 056</small><h1>색을 잃은 사무소</h1></div><a href="055-056-review.md">설계 검토 문서 ↗</a></header>
+<nav aria-label="플레이 상황 선택"></nav>
+<div class="views" aria-live="polite">
+<article><div class="title"><h2>PC · 왼쪽 위</h2><span>목표와 조작 안내 분리</span></div>
+<div class="screen pc">
+<svg class="scene" viewBox="0 0 800 450" aria-label="어두운 미로 복도와 출구 문을 단순화한 배치도" role="img">
+<defs>
+<linearGradient id="wall"><stop stop-color="#141521"/><stop offset=".5" stop-color="#555364"/><stop offset="1" stop-color="#141521"/></linearGradient>
+<linearGradient id="floor" x2="0" y2="1"><stop stop-color="#43424e"/><stop offset="1" stop-color="#121321"/></linearGradient>
+<radialGradient id="beam"><stop stop-color="#ffe7ab" stop-opacity=".2"/><stop offset="1" stop-color="#ffe7ab" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="800" height="450" fill="url(#wall)"/>
+<path d="M0 0H800L470 153H330Z" fill="#21202c"/>
+<path d="M0 450H800L470 290H330Z" fill="url(#floor)"/>
+<path d="M0 405L330 280H470L800 405V450L470 290H330L0 450Z" fill="#13151f"/>
+<path d="M58 27V418M160 74V365M237 110V332M291 135V305M330 153V290M470 153V290M509 135V305M563 110V332M640 74V365M742 27V418M0 226H330M470 226H800M155 450L358 290M645 450L442 290M83 409H717M192 357H608M260 324H540M303 303H497" stroke="#0a111d" opacity=".45" fill="none" stroke-width="2"/>
+<path d="M295 28H505L452 76H348ZM365 106H435L421 127H379ZM382 137H418L414 144H386Z" fill="#d1d5c8"/>
+<path d="M63 112L150 141V344L63 380Z" fill="#262739" stroke="#111321" stroke-width="8"/>
+<path d="M743 109L654 141V344L743 381Z" fill="#262739" stroke="#111321" stroke-width="8"/>
+<rect x="354" y="184" width="92" height="106" fill="#191c27" stroke="#252938" stroke-width="6"/>
+<g id="stripes"></g>
+<rect width="800" height="450" fill="url(#beam)"/>
+<circle cx="400" cy="225" r="2" fill="white"/>
+</svg>
+<div class="goal"><span></span><strong></strong></div>
+<div class="hint">F 손도장　·　Esc 설정 및 광장으로</div>
+</div></article>
+<article><div class="title"><h2>VR · 반대 손 위</h2><span>손목 판 확대도</span></div>
+<div class="screen vr"><div class="goal"><span></span><strong></strong></div><div class="measure"><b>180 × 64 mm</b></div></div>
+</article>
+</div>
+<aside><p><b>표시 기준</b><span id="rule"></span></p><p><b>플레이 확인</b><span id="check"></span></p></aside>
+<footer>설계 시안 · 버튼을 눌러 상황별 문구를 비교하세요. 배경은 위치를 설명하는 도식입니다. 실제 플레이 화면과 Quest에서 보이는 글자 크기는 별도 확인이 필요합니다.</footer>
+</main>
+<script>
+const states=[
+ ['입구','미로 입구','병을 찾아요',0,'판이 시작되기 전에는 필요한 병 수가 정해지지 않았습니다.','첫 안내판에서 병을 지나가면 자동으로 줍는다는 사실을 알 수 있나요?'],
+ ['탐색','물감 병 3/8','병을 찾아요',3,'팀이 부은 수만 세고 들고 있는 병은 제외합니다.','늦게 들어온 참가자도 현재 목표와 진행도를 바로 볼 수 있나요?'],
+ ['운반','병 보유 · 3/8','북동쪽 출구로',3,'내가 병을 들면 목적지를 알려 줍니다. 출구 칸에서 자동으로 붓습니다.','왼손잡이로 바꿨을 때 오른손의 병과 목표 판이 겹치지 않나요?'],
+ ['함정 복귀','병 보유 · 3/8','북동쪽 출구로',3,'함정 진입 쪽으로 돌아가도 병과 목표는 유지합니다.','뒤에서 들어온 사람도 진입한 쪽으로 돌아가나요?'],
+ ['잡힌 뒤','물감 병 3/8','병을 찾아요',3,'서버가 병을 내려놓은 것을 반영합니다. 잡힌 이유는 잠깐 뜨는 안내로 전합니다.','함정에서 돌아왔을 때와 달리 병을 다시 찾아야 함을 알 수 있나요?'],
+ ['문 열림','문 열림 · 8/8','출구로 나가요',8,'다른 사람이 마지막 병을 부으면 내 손에 여분이 있어도 문 열림이 우선입니다.','출구 문이 사라지면 문 앞 안내도 함께 사라지나요?'],
+ ['탈출','팀 6:12.4','탈출 성공!',8,'서버가 내 탈출을 확인한 뒤 팀 기록을 보여 줍니다. 시간은 문이 열린 시점까지입니다.','광장에 돌아가면 이전 판의 기록과 강조가 모두 사라지나요?']
+];
+let previous='', highlightTimer;
+function select(i){
+ const [,state,action,count,rule,check]=states[i];
+ const cards=document.querySelectorAll('.goal');
+ if(previous && previous!==state+action){
+   clearTimeout(highlightTimer);
+   cards.forEach(card=>card.classList.add('changed'));
+   highlightTimer=setTimeout(()=>cards.forEach(card=>card.classList.remove('changed')),600);
+ }
+ previous=state+action;
+ document.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ for(const card of cards){
+   card.querySelector('span').textContent=state;
+   card.querySelector('strong').textContent=action;
+   card.style.setProperty('--signal',count===8?'var(--green)':'var(--sky)');
+ }
+ document.getElementById('rule').textContent=rule;
+ document.getElementById('check').textContent=check;
+ const group=document.getElementById('stripes');
+ group.replaceChildren();
+ if(i>0 && count<8)for(let n=0;n<8;n++){
+   const bar=document.createElementNS('http://www.w3.org/2000/svg','rect');
+   const color=['#ff8a7a','#70ccff','#ffcf82'][n] || '#484954';
+   for(const [key,val] of Object.entries({x:361+n*10,y:195,width:8,height:83,fill:color}))bar.setAttribute(key,val);
+   group.append(bar);
+ }
+}
+states.forEach(([name],i)=>{
+ const b=document.createElement('button');
+ b.textContent=name;b.onclick=()=>select(i);document.querySelector('nav').append(b);
+});
+select(2);
+</script>
+</html>

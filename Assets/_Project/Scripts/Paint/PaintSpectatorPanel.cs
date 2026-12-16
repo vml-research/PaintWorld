@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using JobExperienceWorld.Network;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,7 +25,7 @@ namespace JobExperienceWorld.Paint
                 var area = (byte)i;
                 _areaButtons[i].onClick.AddListener(() => Choose(area));
                 var outline = _areaButtons[i].gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(1f, 0.85f, 0.2f);
+                outline.effectColor = UiPalette.Warning;
                 outline.effectDistance = new Vector2(10f, -10f);
                 _outlines[i] = outline;
             }
@@ -71,7 +72,7 @@ namespace JobExperienceWorld.Paint
             {
                 _areaButtons[i].interactable = state != null;
                 _outlines[i].enabled = i == _area;
-                _areaButtons[i].image.color = i == _area ? new Color(0.95f, 0.6f, 0.2f) : new Color(0.25f, 0.45f, 0.8f);
+                _areaButtons[i].image.color = i == _area ? UiPalette.Selected : UiPalette.Raised;
             }
 
             _statusText.text = !down ? "관전석 — 아래 경기를 구경해요"

@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Linq;
 using JobExperienceWorld.Character;
 using JobExperienceWorld.Network;
@@ -206,7 +207,7 @@ public static class CharacterSetupBuilder
             Object.DestroyImmediate(existing.gameObject);
         }
 
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var font = UiFeedback.Regular;
         var sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
         var canvasGo = new GameObject("CharacterSelectPanel", typeof(RectTransform));
@@ -220,31 +221,33 @@ public static class CharacterSetupBuilder
         canvasRect.localScale = Vector3.one * 0.001f; // 1.2m x 0.8m
         canvasRect.SetPositionAndRotation(new Vector3(0f, 1.5f, 1.8f), Quaternion.identity);
 
-        var background = CreateImage("Background", canvasRect, sprite, new Color(0.1f, 0.12f, 0.16f, 0.92f));
+        var background = CreateImage("Background", canvasRect, sprite, UiPalette.Paper);
         Stretch(background.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-        var title = CreateText("Title", canvasRect, font, "캐릭터 선택", 56, TextAnchor.MiddleLeft);
+        WorldPanelStyle.Paper(background);
+        var title = CreateText("Title", canvasRect, UiFeedback.Bold, "캐릭터 선택", 56, TextAnchor.MiddleLeft);
         Stretch(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(40f, -110f), new Vector2(-300f, -20f));
 
         var status = CreateText("Status", canvasRect, font, "", 34, TextAnchor.MiddleLeft);
-        status.color = new Color(0.8f, 0.85f, 0.9f);
+        title.color = UiPalette.Ink;
+        status.color = UiPalette.InkMuted;
         Stretch(status.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(40f, -170f), new Vector2(-40f, -110f));
 
         var refresh = CreateButton("RefreshButton", canvasRect, font, sprite, "새로고침");
         Stretch((RectTransform)refresh.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-280f, -100f), new Vector2(-40f, -30f));
 
         // 가운데 큰 카드 (지금 내 캐릭터, 누를 수 없음)
-        var current = CreateImage("Current", canvasRect, sprite, new Color(0.95f, 0.75f, 0.25f));
+        var current = CreateImage("Current", canvasRect, sprite, UiPalette.Accent);
         Stretch(current.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-260f, 40f), new Vector2(260f, 590f));
         current.raycastTarget = false;
-        var currentInner = CreateImage("Inner", current.rectTransform, sprite, new Color(0.16f, 0.2f, 0.3f));
+        var currentInner = CreateImage("Inner", current.rectTransform, sprite, UiPalette.Surface);
         Stretch(currentInner.rectTransform, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
         currentInner.raycastTarget = false;
         var currentText = CreateText("Label", currentInner.rectTransform, font, "?", 120, TextAnchor.MiddleCenter);
         currentText.fontStyle = FontStyle.Bold;
         Stretch(currentText.rectTransform, Vector2.zero, Vector2.one, new Vector2(20f, 90f), new Vector2(-20f, -20f));
         var hint = CreateText("Hint", currentInner.rectTransform, font, "", 30, TextAnchor.MiddleCenter);
-        hint.color = new Color(0.8f, 0.85f, 0.9f);
+        hint.color = UiPalette.TextMuted;
         Stretch(hint.rectTransform, Vector2.zero, new Vector2(1f, 0f), new Vector2(20f, 20f), new Vector2(-20f, 80f));
 
         // 양옆 작은 카드 (누르면 그 캐릭터로)
@@ -254,10 +257,10 @@ public static class CharacterSetupBuilder
         Stretch((RectTransform)next.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-300f, 140f), new Vector2(-40f, 490f));
         foreach (var side in new[] { previous, next })
         {
-            ((Image)side.targetGraphic).color = new Color(0.25f, 0.35f, 0.55f);
+            ((Image)side.targetGraphic).color = UiPalette.Raised;
             var label = side.GetComponentInChildren<Text>();
             label.fontSize = 44;
-            label.color = new Color(0.85f, 0.9f, 0.95f);
+            label.color = UiPalette.Text;
         }
 
         var panel = canvasGo.AddComponent<CharacterSelectPanel>();
@@ -384,7 +387,7 @@ public static class CharacterSetupBuilder
         labelRect.localPosition = new Vector3(0f, top + 0.15f, 0f);
         labelRect.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var font = UiFeedback.Regular;
         var label = CreateText("Text", labelRect, font, "", 64, TextAnchor.MiddleCenter);
         Stretch(label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
@@ -589,16 +592,17 @@ public static class CharacterSetupBuilder
         text.text = content;
         text.fontSize = size;
         text.alignment = alignment;
-        text.color = Color.white;
+        text.color = UiPalette.Text;
         text.raycastTarget = false;
         return text;
     }
 
     private static Button CreateButton(string name, RectTransform parent, Font font, Sprite sprite, string label)
     {
-        var image = CreateImage(name, parent, sprite, new Color(0.25f, 0.45f, 0.8f));
+        var image = CreateImage(name, parent, sprite, UiPalette.Raised);
         var button = image.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
+        UiFeedback.Attach(button);
 
         var text = CreateText("Label", image.rectTransform, font, label, 36, TextAnchor.MiddleCenter);
         Stretch(text.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);

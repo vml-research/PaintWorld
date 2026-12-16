@@ -8,19 +8,19 @@ namespace JobExperienceWorld.Maze
     /// 공포 미로 칸 구조 (지시서 025, 054a: 시드마다 다른 지도). 같은 시드면 모든 기기가 같은 벽·방·병 자리를 만든다.
     /// 칸 번호 = x + z × Size. 방 좌표(원점 = 미로 남서 모서리)로 짓고 WorldLayout.MazeShift만큼 옮긴다.
     /// 입구 = 칸 (0, 0)의 남쪽, 출구 = 칸 (Size−1, Size−1)의 북쪽 (고정, 안쪽만 바뀐다).
-    /// 방: 휴게실 2개(3×3, 귀신이 안 들어감, 잡히면 돌아옴), 사무실 7개(2×2, 물감 병이 놓임). 나머지는 복도.
+    /// 방: 휴게실 3개(3×3, 귀신이 안 들어감, 잡히면 돌아옴), 사무실 10개(2×2, 물감 병이 놓임). 나머지는 복도.
     /// </summary>
     public sealed class MazeGrid
     {
-        public const int Size = 13;
+        public const int Size = 17;
         public const float Cell = 4.2f;
         public const float WallHeight = 3.4f;
         public const float WallThickness = 0.3f;
         public const float Extent = Size * Cell;
         public const int Entrance = 0;
         public const int Exit = Size * Size - 1;
-        public const int OfficeCount = 7, MinOffices = 6;
-        public const int JarSpotCount = 8; // 병 최대 6 + 여유 2
+        public const int OfficeCount = 10, MinOffices = 8, RefugeCount = 3;
+        public const int JarSpotCount = MazeRunRules.MaxJars + MazeRunRules.ExtraJars;
         private const double LoopChance = 0.35; // 막다른 길을 뚫어 고리를 만드는 비율 (귀신을 돌아서 피할 수 있게)
 
         /// <summary>지금 쓰는 지도. MazeMap이 시드를 받아 바꾼다 (null이면 시드 0 지도).</summary>
@@ -36,12 +36,30 @@ namespace JobExperienceWorld.Maze
         private static void ResetStatics() => _current = null;
 
         public readonly int Seed;
-        /// <summary>휴게실 중심 칸 2개 (남쪽, 북쪽)</summary>
-        public readonly int[] Refuges = new int[2];
+        /// <summary>휴게실 중심 칸 (남쪽부터)</summary>
+        public readonly int[] Refuges = new int[RefugeCount];
         /// <summary>사무실 남서 칸 (2×2)</summary>
         public readonly List<int> Offices = new List<int>(OfficeCount);
         /// <summary>물감 병 자리 (칸, 겹치지 않음, 입구에서 먼 곳)</summary>
         public readonly List<int> JarSpots = new List<int>(JarSpotCount);
+
+        // Start와 End는 양쪽 대기 칸, 실제로 막히는 곳은 그 사이 한 칸이다.
+        public readonly struct Trap
+        {
+            public readonly int Start, End, Kind, Direction;
+            public int Middle => Start + Direction;
+            public Trap(int middle, int direction, int kind)
+            {
+                Start = middle - direction;
+                End = middle + direction;
+                Direction = direction;
+                Kind = kind;
+            }
+        }
+
+        public readonly List<Trap> Traps = new List<Trap>(6);
+        private readonly bool[] _trap = new bool[Size * Size];
+        public bool IsTrap(int c) => _trap[c];
 
         // _east[c]: 칸 c와 동쪽 칸 사이가 뚫림, _north[c]: 북쪽 칸 사이가 뚫림
         private readonly bool[] _east = new bool[Size * Size];
@@ -93,9 +111,15 @@ namespace JobExperienceWorld.Maze
                 }
             }
 
-            // 휴게실: 남쪽 하나(z 3~5), 북쪽 하나(z 8~10). 가장자리에서 한 칸 띄운다.
-            Refuges[0] = Index(2 + random.Next(Size - 4), 3 + random.Next(3));
-            Refuges[1] = Index(2 + random.Next(Size - 4), 8 + random.Next(3));
+            // 남쪽부터 세 띠에서 고르되 3×3 영역이 겹치면 x를 한 칸씩 옮긴다.
+            for (var i = 0; i < Refuges.Length; i++)
+            {
+                var x = 2 + random.Next(Size - 4);
+                var z = 3 + 4 * i + random.Next(3);
+                while (i > 0 && z - Z(Refuges[i - 1]) < 3 && Mathf.Abs(x - X(Refuges[i - 1])) < 3)
+                    x = x == Size - 3 ? 2 : x + 1;
+                Refuges[i] = Index(x, z);
+            }
             foreach (var refuge in Refuges) OpenBlock(refuge - 1 - Size, 3, 2);
 
             // 사무실: 2×2, 휴게실·다른 사무실과 한 칸 띄우고 입구·출구 칸은 피한다.
@@ -120,8 +144,19 @@ namespace JobExperienceWorld.Maze
             // 병 자리: 사무실마다 한 칸(입구에서 가장 먼 칸) → 모자라면 입구에서 먼 막다른 길
             var distance = new int[Size * Size];
             Distances(Entrance, distance);
+            var clear = PlaceTraps(candidates, distance, random.Next(3));
+            foreach (var c in candidates)
+            {
+                if (JarSpots.Count == MazeRunRules.ExtraJars) break;
+                if (clear[c] == int.MaxValue && _room[c] == 0 && !InSegment(c) && OpenCount(c) == 1 && distance[c] >= 6)
+                    JarSpots.Add(c);
+            }
+            // 앞의 보너스만 예외. 나머지는 모두 안전 경로에서 골라 어떤 배치 수에서도 필요량을 보장한다.
+            var reserved = JarSpots.Count;
             foreach (var office in Offices)
             {
+                if (JarSpots.Count == JarSpotCount) break;
+                if (clear[office] == int.MaxValue) continue;
                 var best = office;
                 foreach (var c in BlockCells(office, 2))
                 {
@@ -134,7 +169,7 @@ namespace JobExperienceWorld.Maze
             var deadEnds = new List<int>();
             for (var c = 0; c < Size * Size; c++)
             {
-                if (_room[c] == 0 && c != Exit && OpenCount(c) == 1 && distance[c] >= 6) deadEnds.Add(c);
+                if (clear[c] != int.MaxValue && _room[c] == 0 && c != Exit && OpenCount(c) == 1 && distance[c] >= 6) deadEnds.Add(c);
             }
 
             while (JarSpots.Count < JarSpotCount && deadEnds.Count > 0)
@@ -147,15 +182,88 @@ namespace JobExperienceWorld.Maze
             // 그래도 모자라면 입구에서 먼 복도 칸
             for (var c = Size * Size - 2; JarSpots.Count < JarSpotCount && c > 0; c--)
             {
-                if (_room[c] == 0 && distance[c] >= 6 && !JarSpots.Contains(c)) JarSpots.Add(c);
+                if (clear[c] != int.MaxValue && _room[c] == 0 && distance[c] >= 6 && !JarSpots.Contains(c)) JarSpots.Add(c);
             }
 
             // 사무실 순서도 섞어 병 색이 판마다 다른 곳에 놓이게
-            for (var i = JarSpots.Count - 1; i > 0; i--)
+            for (var i = JarSpots.Count - 1; i > reserved; i--)
             {
-                var j = random.Next(i + 1);
+                var j = random.Next(reserved, i + 1);
                 (JarSpots[i], JarSpots[j]) = (JarSpots[j], JarSpots[i]);
             }
+        }
+
+        private static int Separation(int a, int b) => Mathf.Abs(X(a) - X(b)) + Mathf.Abs(Z(a) - Z(b));
+
+        private bool InSegment(int c)
+        {
+            foreach (var t in Traps)
+                if (c == t.Start || c == t.Middle || c == t.End) return true;
+            return false;
+        }
+
+        private bool NearSegment(int c)
+        {
+            foreach (var t in Traps)
+                if (Separation(c, t.Start) < 2 || Separation(c, t.Middle) < 2 || Separation(c, t.End) < 2) return true;
+            return false;
+        }
+
+        private int[] PlaceTraps(List<int> shuffled, int[] fromEntrance, int kind)
+        {
+            var fromExit = new int[Size * Size];
+            var path = new int[Size * Size];
+            Distances(Exit, fromExit);
+            bool Allowed(int c) => _room[c] == 0 && fromEntrance[c] > 2 && fromExit[c] > 2;
+            bool GhostBlocked(int c) => IsTrap(c) || IsRefuge(c) || fromEntrance[c] <= 1;
+            var patrolArea = new int[Size * Size];
+            int Reach()
+            {
+                Distances(Exit, patrolArea, GhostBlocked);
+                var count = 0;
+                foreach (var d in patrolArea) if (d != int.MaxValue) count++;
+                return count;
+            }
+            var minimum = Reach() * 0.8f;
+            var priority = new List<int>();
+            var ordinary = new List<int>();
+            var ends = new List<int>();
+            foreach (var c in shuffled)
+                if (_room[c] == 0 && fromEntrance[c] >= 6 && OpenCount(c) == 1) ends.Add(c);
+
+            int Axis(int c) => _east[c] ? 1 : Size;
+            foreach (var c in shuffled)
+            {
+                if (!Allowed(c) || OpenCount(c) != 2) continue;
+                var step = Axis(c);
+                if (c < step || c + step > Exit || !IsOpen(c, c - step) || !IsOpen(c, c + step) || !Allowed(c - step) || !Allowed(c + step)) continue;
+                _trap[c] = true;
+                Distances(Entrance, path, IsTrap);
+                _trap[c] = false;
+                if (path[Exit] == int.MaxValue) continue;
+                var bonus = false;
+                foreach (var end in ends)
+                    if (path[end] == int.MaxValue && end != c - step && end != c + step) { bonus = true; break; }
+                (bonus ? priority : ordinary).Add(c);
+            }
+
+            priority.AddRange(ordinary);
+            foreach (var c in priority)
+            {
+                if (Traps.Count == 6) break;
+                var step = Axis(c);
+                if (NearSegment(c) || NearSegment(c - step) || NearSegment(c + step)) continue;
+                _trap[c] = true;
+                Distances(Entrance, path, IsTrap);
+                if (path[Exit] == int.MaxValue || Reach() < minimum)
+                {
+                    _trap[c] = false;
+                    continue;
+                }
+                Traps.Add(new Trap(c, step, (kind + Traps.Count) % 3));
+            }
+            Distances(Entrance, path, IsTrap);
+            return path;
         }
 
         // x, z를 남서로 하는 n×n 칸이 격자 안이고, 둘레 1칸까지 다른 방이 없고, 입구·출구에 닿지 않는다
@@ -197,7 +305,7 @@ namespace JobExperienceWorld.Maze
         public static int Z(int cell) => cell / Size;
         public static int Index(int x, int z) => x + z * Size;
 
-        /// <summary>칸이 휴게실(3×3) 안이면 그 휴게실 번호 0·1, 아니면 −1</summary>
+        /// <summary>칸이 휴게실(3×3) 안이면 그 휴게실 번호 0~2, 아니면 −1</summary>
         public int RefugeOf(int cell)
         {
             for (var i = 0; i < Refuges.Length; i++)
@@ -209,7 +317,7 @@ namespace JobExperienceWorld.Maze
         }
 
         /// <summary>휴게실 중심 칸 (안전한 칸: 귀신이 안 들어감, 밟으면 저장)</summary>
-        public bool IsRefugeCenter(int cell) => cell == Refuges[0] || cell == Refuges[1];
+        public bool IsRefugeCenter(int cell) => System.Array.IndexOf(Refuges, cell) >= 0;
 
         public bool IsOffice(int cell) => _room[cell] == 1;
         public bool IsRefuge(int cell) => _room[cell] == 2;
@@ -289,12 +397,18 @@ namespace JobExperienceWorld.Maze
             while (_queue.Count > 0)
             {
                 var c = _queue.Dequeue();
-                foreach (var n in Neighbors(c))
-                {
-                    if (result[n] != int.MaxValue || (blocked != null && blocked(n))) continue;
-                    result[n] = result[c] + 1;
-                    _queue.Enqueue(n);
-                }
+                // 반복 BFS에서 칸마다 IEnumerable을 만들지 않는다.
+                if (_east[c]) Visit(c, c + 1);
+                if (X(c) > 0 && _east[c - 1]) Visit(c, c - 1);
+                if (_north[c]) Visit(c, c + Size);
+                if (c >= Size && _north[c - Size]) Visit(c, c - Size);
+            }
+
+            void Visit(int c, int n)
+            {
+                if (result[n] != int.MaxValue || (blocked != null && blocked(n))) return;
+                result[n] = result[c] + 1;
+                _queue.Enqueue(n);
             }
         }
 

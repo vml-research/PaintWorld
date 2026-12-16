@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System;
 using System.Collections;
 using JobExperienceWorld.Character;
@@ -343,7 +344,8 @@ namespace JobExperienceWorld.Network
                 status = _kicked ? "Client | 운영자가 연결을 끊음" : $"Client | 연결 중... {_serverIp}:{_port}";
             }
 
-            GUI.Label(new Rect(10, 10, 600, 24), status);
+            UiOverlay.Panel(new Rect(4, 5, 420, 34));
+            UiOverlay.Label(new Rect(12, 10, 400, 24), status, 16);
         }
 #endif
     }

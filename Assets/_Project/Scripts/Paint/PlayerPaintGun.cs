@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Collections;
 using System.Collections.Generic;
 using JobExperienceWorld.Network;
@@ -1342,14 +1343,15 @@ namespace JobExperienceWorld.Paint
             }
 
             var center = new Vector2(Screen.width / 2f, Screen.height / 2f);
-            GUI.Label(new Rect(center.x - 10, center.y - 12, 20, 24), "+");
+            UiOverlay.Label(new Rect(center.x - 10, center.y - 12, 20, 24), "+");
             if (Weapon == PaintWeaponType.Railgun && _charge > 0f)
             {
-                GUI.Label(new Rect(center.x - 30, center.y + 14, 120, 24), $"충전 {_charge * 100f:0}%");
+                UiOverlay.Label(new Rect(center.x - 30, center.y + 14, 120, 24), $"충전 {_charge * 100f:0}%");
             }
 
-            if (IsCooling) GUI.Label(new Rect(center.x - 30, center.y + 14, 120, 24), "식는 중");
-            GUI.Label(new Rect(10, Screen.height - 54, 800, 24), $"무기: {Spec.Name} (숫자 1~6으로 바꾸기, C: 색) | {Spec.Controls}");
+            if (IsCooling) UiOverlay.Label(new Rect(center.x - 30, center.y + 14, 120, 24), "식는 중");
+            UiOverlay.Panel(new Rect(10, Screen.height - 114, 580, 32));
+            UiOverlay.Label(new Rect(20, Screen.height - 110, 560, 24), $"무기: {Spec.Name} (숫자 1~6으로 바꾸기, C: 색) | {Spec.Controls}");
         }
 #endif
     }

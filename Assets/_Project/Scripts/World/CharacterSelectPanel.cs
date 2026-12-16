@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -305,14 +306,15 @@ namespace JobExperienceWorld.World
                 return;
             }
 
-            GUI.Label(new Rect(10, 40, 90, 24), "캐릭터 ID");
+            UiOverlay.Panel(new Rect(4, 40, 420, 28));
+            UiOverlay.Label(new Rect(10, 40, 90, 24), "캐릭터 ID");
             _debugIdInput = GUI.TextField(new Rect(100, 40, 60, 24), _debugIdInput);
             if (GUI.Button(new Rect(170, 40, 60, 24), "적용") && int.TryParse(_debugIdInput, out var id))
             {
                 Select(id);
             }
 
-            GUI.Label(new Rect(240, 40, 300, 24), $"현재: {NetworkPlayer.Local.CharacterId}");
+            UiOverlay.Label(new Rect(240, 40, 300, 24), $"현재: {NetworkPlayer.Local.CharacterId}");
         }
 #endif
     }

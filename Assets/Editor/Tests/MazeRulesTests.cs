@@ -66,6 +66,8 @@ public class MazeRulesTests
         {
             var grid = new MazeGrid(seed);
             Assert.GreaterOrEqual(grid.Offices.Count, MazeGrid.MinOffices, $"시드 {seed} 사무실 수");
+            Assert.AreEqual(3, grid.Refuges.Length);
+            var cells = new HashSet<int>();
             foreach (var refuge in grid.Refuges)
             {
                 Assert.IsTrue(grid.IsRefugeCenter(refuge));
@@ -74,12 +76,14 @@ public class MazeRulesTests
                 for (var dx = -1; dx <= 1; dx++)
                 {
                     var c = refuge + dx + dz * MazeGrid.Size;
+                    Assert.IsTrue(cells.Add(c));
                     Assert.IsTrue(grid.IsRefuge(c), $"시드 {seed} 휴게실 칸 {c}");
                     if (dx < 1) Assert.IsTrue(grid.IsOpen(c, c + 1));
                     if (dz < 1) Assert.IsTrue(grid.IsOpen(c, c + MazeGrid.Size));
                 }
             }
 
+            Assert.AreEqual(27, cells.Count);
             Assert.AreNotEqual(grid.RefugeOf(grid.Refuges[0]), grid.RefugeOf(grid.Refuges[1]));
             Assert.IsFalse(grid.IsRefuge(MazeGrid.Entrance) || grid.IsOffice(MazeGrid.Entrance), "입구 칸은 복도");
             Assert.IsFalse(grid.IsRefuge(MazeGrid.Exit) || grid.IsOffice(MazeGrid.Exit), "출구 칸은 복도");
@@ -105,18 +109,77 @@ public class MazeRulesTests
         }
     }
 
-    [TestCase(0, 3)]
-    [TestCase(1, 3)]
-    [TestCase(2, 4)]
-    [TestCase(3, 5)]
-    [TestCase(4, 6)]
-    [TestCase(10, 6)]
+    [TestCase(0, 5)]
+    [TestCase(1, 5)]
+    [TestCase(2, 6)]
+    [TestCase(3, 7)]
+    [TestCase(4, 8)]
+    [TestCase(10, 8)]
     public void NeededJars(int players, int expected) => Assert.AreEqual(expected, MazeRunRules.NeededJars(players));
 
     [TestCase(3, 8, 5)]
     [TestCase(6, 8, 8)]
     [TestCase(6, 7, 7)]
     public void PlacedJars(int needed, int spots, int expected) => Assert.AreEqual(expected, MazeRunRules.PlacedJars(needed, spots));
+
+    [Test]
+    public void OptionalTrapsAndGhostPaths()
+    {
+        Assert.AreEqual(17, MazeGrid.Size);
+        var from = new int[MazeGrid.Exit + 1];
+        var to = new int[from.Length];
+        var clear = new int[from.Length];
+        var patrol = new int[4];
+        var safe = new bool[from.Length];
+        var reach = new bool[from.Length];
+        for (var seed = 1; seed <= Seeds; seed++)
+        {
+            var grid = new MazeGrid(seed);
+            var again = new MazeGrid(seed);
+            Assert.AreEqual(grid.WallHash(), again.WallHash());
+            CollectionAssert.AreEqual(grid.Traps, again.Traps);
+            Assert.That(grid.Traps.Count, Is.InRange(5, 6), $"시드 {seed}");
+            grid.Distances(0, from);
+            grid.Distances(MazeGrid.Exit, to);
+            var occupied = new HashSet<int>();
+            var kinds = new int[3];
+            foreach (var trap in grid.Traps)
+            {
+                kinds[trap.Kind]++;
+                Assert.IsTrue(grid.IsOpen(trap.Start, trap.Middle) && grid.IsOpen(trap.Middle, trap.End));
+                Assert.AreEqual(2, grid.OpenCount(trap.Middle));
+                Assert.IsTrue(grid.IsTrap(trap.Middle));
+                var cells = new[] { trap.Start, trap.Middle, trap.End };
+                foreach (var c in cells)
+                {
+                    Assert.IsFalse(grid.IsRefuge(c) || grid.IsOffice(c) || from[c] <= 2 || to[c] <= 2 || occupied.Contains(c));
+                    foreach (var n in MazeGrid.Around(c)) Assert.IsFalse(occupied.Contains(n));
+                }
+                occupied.UnionWith(cells);
+            }
+            foreach (var count in kinds) Assert.That(count, Is.InRange(1, 2));
+            grid.Distances(0, clear, grid.IsTrap);
+            Assert.Less(clear[MazeGrid.Exit], int.MaxValue);
+            var reachable = 0;
+            for (var i = 0; i < 10; i++)
+            {
+                var c = grid.JarSpots[i];
+                if (clear[c] != int.MaxValue) reachable++;
+                else
+                {
+                    Assert.Less(i, 2);
+                    Assert.AreEqual(0, reachable);
+                    Assert.IsFalse(occupied.Contains(c));
+                    Assert.AreEqual(1, grid.OpenCount(c));
+                }
+                if (i >= 6) Assert.GreaterOrEqual(reachable, i + 1 - 2);
+            }
+            MazeDirector.ComputePatrol(grid, safe, reach, patrol, to);
+            grid.Distances(MazeGrid.Exit, clear, c => from[c] <= 1 || grid.IsTrap(c) || grid.IsRefuge(c));
+            foreach (var c in patrol) Assert.Less(clear[c], int.MaxValue);
+            for (var c = 0; c < clear.Length; c++) Assert.AreEqual(clear[c] < int.MaxValue, reach[c]);
+        }
+    }
 
     [Test]
     public void NextSeedNeverZeroOrSame()

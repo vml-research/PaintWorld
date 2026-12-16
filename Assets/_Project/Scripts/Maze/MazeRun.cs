@@ -51,7 +51,8 @@ namespace JobExperienceWorld.Maze
         [SerializeField] private MazeMap _map;
         [Tooltip("출구 칸 북쪽 문 (충돌체 + 판). 다 부으면 꺼진다")]
         [SerializeField] private GameObject _door;
-        [Tooltip("출구 문의 색 띠 6개 (필요한 수만큼 보이고, 부은 만큼 색이 찬다)")]
+        [SerializeField] private UnityEngine.UI.Text _doorSign;
+        [Tooltip("출구 문의 색 띠 8개 (필요한 수만큼 보이고, 부은 만큼 색이 찬다)")]
         [SerializeField] private Renderer[] _doorStripes = Array.Empty<Renderer>();
         [SerializeField] private Material _glow, _glowAdditive;
         [SerializeField] private Mesh _jarMesh;
@@ -81,6 +82,8 @@ namespace JobExperienceWorld.Maze
         private Color[] _stampColor = Array.Empty<Color>();
         private float _nextStamp;
         private bool _triggerWasDown;
+        private bool _goalDirty;
+        private float _localResult = -1f;
 
         /// <summary>판이 시작됐다 (미로 칸에 누가 들어섬)</summary>
         public bool Running => IsSpawned && _startTime.Value >= 0;
@@ -109,6 +112,12 @@ namespace JobExperienceWorld.Maze
         public override void OnNetworkSpawn()
         {
             _seed.OnValueChanged += OnSeedChanged;
+            _jars.OnListChanged += GoalChanged;
+            _needed.OnValueChanged += GoalChanged;
+            _poured.OnValueChanged += GoalChanged;
+            _startTime.OnValueChanged += GoalChanged;
+            _openTime.OnValueChanged += GoalChanged;
+            _goalDirty = true;
             if (IsServer)
             {
                 _salt = Environment.TickCount;
@@ -125,6 +134,42 @@ namespace JobExperienceWorld.Maze
         public override void OnNetworkDespawn()
         {
             _seed.OnValueChanged -= OnSeedChanged;
+            _jars.OnListChanged -= GoalChanged;
+            _needed.OnValueChanged -= GoalChanged;
+            _poured.OnValueChanged -= GoalChanged;
+            _startTime.OnValueChanged -= GoalChanged;
+            _openTime.OnValueChanged -= GoalChanged;
+            _localResult = -1f;
+            ZoneGoal.Clear();
+        }
+
+        private void GoalChanged<T>(T previous, T current) => _goalDirty = true;
+        private void GoalChanged(NetworkListEvent<Jar> change) => _goalDirty = true;
+
+        private void LateUpdate()
+        {
+            if (!IsSpawned || !IsClient) return;
+            var local = PlayerLocomotion.Local;
+            if (local == null || WorldZones.Instance == null || !InMyZone())
+            {
+                _localResult = -1f;
+                ZoneGoal.Clear();
+                return;
+            }
+
+            // 출구 방에 남은 사람의 기록은 다음 지도와 별개다.
+            if (_localResult >= 0f && !MazeGrid.InExitRoom(local.transform.position))
+            {
+                _localResult = -1f;
+                _goalDirty = true;
+            }
+            if (!_goalDirty && ZoneGoal.Text.Length != 0) return;
+            _goalDirty = false;
+            ZoneGoal.Set(_localResult >= 0f ? $"탈출 성공! 팀 {RaceRecords.Format(_localResult)}"
+                : DoorOpen ? "출구 문이 열렸어요! 출구 방으로"
+                : !Running ? "목표: 미로에서 물감 병을 찾아요"
+                : Carrying(NetworkManager.LocalClientId) ? "병을 들었어요 · 북동쪽 출구 문으로"
+                : $"물감 병 {Poured}/{Needed} · 찾아서 출구 문에 부어요");
         }
 
         private void OnSeedChanged(int previous, int current)
@@ -201,7 +246,7 @@ namespace JobExperienceWorld.Maze
 
             if (_startTime.Value < 0)
             {
-                if (inMaze > 0) ServerStart(now);
+                if (inMaze > 0) ServerStart(now, inHallOrMaze);
                 return;
             }
 
@@ -241,10 +286,10 @@ namespace JobExperienceWorld.Maze
             }
         }
 
-        private void ServerStart(double now)
+        private void ServerStart(double now, int participants)
         {
             var grid = MazeGrid.Current;
-            var needed = MazeRunRules.NeededJars(_inRoom.Count);
+            var needed = MazeRunRules.NeededJars(participants);
             var placed = MazeRunRules.PlacedJars(needed, grid.JarSpots.Count);
             _jars.Clear();
             for (var i = 0; i < placed; i++)
@@ -257,7 +302,7 @@ namespace JobExperienceWorld.Maze
             _startTime.Value = now;
             _openTime.Value = -1;
             _escaped.Clear();
-            Debug.Log($"[MazeRun] 판 시작: {_inRoom.Count}명 · 병 {needed}개 필요 (놓은 병 {placed})");
+            Debug.Log($"[MazeRun] 판 시작: {participants}명 · 병 {needed}개 필요 (놓은 병 {placed})");
             StartedRpc(needed);
         }
 
@@ -372,6 +417,8 @@ namespace JobExperienceWorld.Maze
         [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         private void EscapedRpc(float teamSeconds, RpcParams rpcParams)
         {
+            _localResult = teamSeconds;
+            _goalDirty = true;
             MazeExit.OnEscaped(teamSeconds);
         }
 
@@ -524,6 +571,7 @@ namespace JobExperienceWorld.Maze
         private void UpdateDoor()
         {
             var open = DoorOpen;
+            if (_doorSign != null) _doorSign.text = open ? "문이 열렸어요! 출구 방으로" : "물감 병을 부어요";
             if (_door != null && _door.activeSelf == open) _door.SetActive(!open);
             for (var i = 0; i < _doorStripes.Length; i++)
             {
@@ -532,6 +580,9 @@ namespace JobExperienceWorld.Maze
                 var shown = !open && Running && i < _needed.Value;
                 if (stripe.gameObject.activeSelf != shown) stripe.gameObject.SetActive(shown);
                 if (!shown) continue;
+                var pos = stripe.transform.localPosition;
+                pos.x = (i - (Needed - 1) * 0.5f) * 0.46f / (MazeGrid.Cell - MazeGrid.WallThickness);
+                stripe.transform.localPosition = pos;
                 _block.SetColor("_BaseColor", i < _poured.Value ? JarColor(PouredJarIndex(i)) : DoorIdle);
                 stripe.SetPropertyBlock(_block);
             }

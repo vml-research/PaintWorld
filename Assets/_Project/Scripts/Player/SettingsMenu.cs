@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using JobExperienceWorld.DebugTools;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,7 +6,7 @@ using UnityEngine.UI;
 namespace JobExperienceWorld.Player
 {
     /// <summary>
-    /// 설정 창 (씬에 하나). 왼손 컨트롤러의 메뉴 버튼(☰)으로 열고 닫으며, 열 때 눈앞 0.7 m에 나타난다. 멀리 걸어가면 저절로 닫힌다.
+    /// 설정 창 (씬에 하나). 왼손 컨트롤러의 메뉴 버튼(☰)으로 열고 닫으며, 열 때 눈앞 0.95 m에 나타난다. 멀리 걸어가면 저절로 닫힌다.
     ///   - 왼손잡이: 양손 역할 바꾸기 (ControlSettings)
     ///   - 비네트: 멀미 방지 시야 가림 세기 약·중·강
     ///   - 광장으로 돌아가기 (지시서 025, 모든 구역: 미로가 무서우면 바로 나온다)
@@ -13,7 +14,7 @@ namespace JobExperienceWorld.Player
     /// </summary>
     public class SettingsMenu : MonoBehaviour
     {
-        private const float Distance = 0.7f;
+        private const float Distance = 0.95f;
         private const float AutoCloseDistance = 2f;
 
         [SerializeField] private GameObject _panel;
@@ -150,9 +151,9 @@ namespace JobExperienceWorld.Player
 
             _leftHandedLabel.text = left ? "왼손잡이: 켜짐" : "왼손잡이: 꺼짐";
             if (_vignetteLabel != null) _vignetteLabel.text = $"멀미 방지: {ControlSettings.VignetteName}";
-            if (_gentleLabel != null) _gentleLabel.text = ControlSettings.GentleMaze ? "무서움 줄이기: 켜짐" : "무서움 줄이기: 꺼짐";
-            if (_gentleButton != null) _gentleButton.image.color = ControlSettings.GentleMaze ? new Color(0.95f, 0.6f, 0.2f) : new Color(0.25f, 0.45f, 0.8f);
-            _leftHandedButton.image.color = left ? new Color(0.95f, 0.6f, 0.2f) : new Color(0.25f, 0.45f, 0.8f);
+            if (_gentleLabel != null) _gentleLabel.text = ControlSettings.GentleMaze ? "무서움 줄이기\n켜짐" : "무서움 줄이기\n꺼짐";
+            if (_gentleButton != null) _gentleButton.image.color = ControlSettings.GentleMaze ? UiPalette.Selected : UiPalette.Raised;
+            _leftHandedButton.image.color = left ? UiPalette.Selected : UiPalette.Raised;
             _description.text = left
                 ? "왼손: 물감총 · 레이 · Y 시점 맞추기\n오른손: 걷기 스틱 · 트리거 점프"
                 : "오른손: 물감총 · 레이 · B 시점 맞추기\n왼손: 걷기 스틱 · 트리거 점프";

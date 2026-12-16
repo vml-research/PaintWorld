@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using JobExperienceWorld.World;
+using JobExperienceWorld.Race;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,14 +12,15 @@ namespace JobExperienceWorld.Maze
     /// 광원은 만들지 않는다 (Quest: 내 손전등 1개만). 깜빡이는 형광등은 MaterialPropertyBlock 색만 바꾼다.
     /// 입구 홀·출구 방·문·포털은 빌더가 만든 고정 부분이다.
     /// </summary>
+    [DefaultExecutionOrder(-100)] // 플레이어 이동 전 함정 충돌체를 일괄 갱신한다.
     public class MazeMap : MonoBehaviour
     {
-        [SerializeField] private Material _wall, _furniture, _ceiling, _lamp, _refuge, _poster;
+        [SerializeField] private Material _floor, _wall, _furniture, _ceiling, _lamp, _refuge, _poster;
 
         public static MazeMap Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Instance = null;
+        private static void ResetStatics() { Instance = null; Rebuilt = null; }
 
         /// <summary>지도를 새로 지었다 (MazeDirector·MazeGuide가 다시 계산)</summary>
         public static event System.Action Rebuilt;
@@ -26,7 +28,8 @@ namespace JobExperienceWorld.Maze
         public MazeGrid Grid { get; private set; }
 
         private Transform _root;
-        private readonly GameObject[] _trails = new GameObject[2];
+        private RaceObstacle[] _obstacles = System.Array.Empty<RaceObstacle>();
+        private readonly GameObject[] _trails = new GameObject[MazeGrid.RefugeCount];
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private Texture2D _wallTexture, _ceilingTexture;
         private Material _ownedWall, _ownedCeiling;
@@ -84,6 +87,8 @@ namespace JobExperienceWorld.Maze
             ceiling.Add(new Vector3(MazeGrid.Extent / 2f, MazeGrid.WallHeight + 0.05f, MazeGrid.Extent / 2f), new Vector3(MazeGrid.Extent + 0.3f, 0.1f, MazeGrid.Extent + 0.3f), Quaternion.identity, 1.2f);
             Emit("Ceiling", ceiling, _ceiling, false);
 
+            BuildTrapsAndFloor();
+            _obstacles = _root.GetComponentsInChildren<RaceObstacle>();
             BuildLamps();
             BuildOffices();
             BuildRefuges();
@@ -96,7 +101,7 @@ namespace JobExperienceWorld.Maze
                 foreach (var r in _root.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
             }
 
-            Debug.Log($"[MazeMap] 지도 시드 {seed}: 사무실 {Grid.Offices.Count} · 휴게실 {Grid.Refuges[0]}·{Grid.Refuges[1]} · 병 자리 {Grid.JarSpots.Count}");
+            Debug.Log($"[MazeMap] 지도 시드 {seed}: 사무실 {Grid.Offices.Count} · 휴게실 {string.Join("·", Grid.Refuges)} · 병 자리 {Grid.JarSpots.Count}");
             Rebuilt?.Invoke();
         }
 
@@ -108,14 +113,24 @@ namespace JobExperienceWorld.Maze
             }
 
             _meshes.Clear();
-            if (_root != null) Destroy(_root.gameObject);
+            if (_root != null)
+            {
+                _root.gameObject.SetActive(false);
+                Destroy(_root.gameObject);
+            }
             _root = null;
             _flicker = null;
-            _trails[0] = _trails[1] = null;
+            System.Array.Clear(_trails, 0, _trails.Length);
         }
 
         private void Update()
         {
+            if (WorldZones.Instance == null || WorldZones.Instance.CurrentKind != ZoneKind.Maze) return;
+            var time = MovingPlatform.SharedTime();
+            foreach (var obstacle in _obstacles) obstacle.Move(time);
+            Physics.SyncTransforms();
+            foreach (var obstacle in _obstacles) obstacle.CheckHit();
+
             if (_flicker == null || Time.time < _nextFlicker) return;
             // 형광등 몇 개가 가끔 짧게 꺼졌다 켜진다 (광원 없음, 색만)
             _flickerOn = !_flickerOn;
@@ -126,6 +141,93 @@ namespace JobExperienceWorld.Maze
 
         // ───────── 짓기 ─────────
 
+        private void BuildTrapsAndFloor()
+        {
+            const float cell = MazeGrid.Cell;
+            var floor = new BoxMesh();
+            var holes = new HashSet<int>();
+            var random = new System.Random(Grid.Seed ^ 5678);
+            foreach (var trap in Grid.Traps)
+            {
+                var section = new GameObject($"Trap_{trap.Middle}").transform;
+                section.SetParent(_root, false);
+                section.localPosition = MazeGrid.LocalCenter(trap.Middle);
+                section.localRotation = Quaternion.LookRotation(trap.Direction == 1 ? Vector3.right : Vector3.forward);
+                var phase = (float)random.NextDouble() * 6f;
+                void Retry() => MazeExit.ReturnFromTrap(Grid, trap);
+
+                if (trap.Kind == 0)
+                {
+                    holes.Add(trap.Middle);
+                    Part(section, "InkPit", Vector3.down * 1.05f, new Vector3(cell, 0.1f, cell), _floor);
+                    var fall = new GameObject("PitFall").AddComponent<FallZone>();
+                    fall.transform.SetParent(section, false);
+                    fall.transform.localPosition = Vector3.down * 0.9f;
+                    fall.Size = new Vector3(cell, 1.35f, cell);
+                    fall.OnFall = Retry;
+                    // 같은 열의 두 줄은 함께 사라진다. 반대쪽은 3초 차이여서 양방향 모두 직진 가능.
+                    const float half = cell / 2;
+                    for (var row = 0; row < 2; row++)
+                    for (var col = 0; col < 2; col++)
+                    {
+                        var tile = Part(section, "Tile", new Vector3((col - 0.5f) * half, -0.07f, (row - 0.5f) * half),
+                            new Vector3(half - 0.02f, 0.14f, half - 0.02f), _furniture);
+                        tile.gameObject.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Tile, Vector3.up, 6, phase + col * 3, 0, 4, 6, false);
+                    }
+                }
+                else for (var i = 0; i < 2; i++)
+                {
+                    var z = (i - 0.5f) * 2.2f;
+                    if (trap.Kind == 1)
+                    {
+                        var shutter = Part(section, "Shutter", new Vector3(0, 1.65f, z), new Vector3(3.9f, 3.3f, 0.2f), _furniture, true);
+                        Part(shutter, "Edge", Vector3.down * 0.47f, new Vector3(1, 0.03f, 1.1f), _refuge, false, false);
+                        var door = shutter.gameObject.AddComponent<RaceObstacle>();
+                        door.Configure(RaceObstacle.Motion.Door, Vector3.up, 4, phase + 2 * i, 3.4f, 1, 3, true);
+                        door.OnDoorHit = Retry;
+                    }
+                    else
+                    {
+                        var pivot = new GameObject("Swing").transform;
+                        pivot.SetParent(section, false);
+                        pivot.localPosition = new Vector3(0, MazeGrid.WallHeight, z);
+                        Part(pivot, "Cable", Vector3.down * 1.1f, new Vector3(0.04f, 2.2f, 0.04f), _furniture, false, false);
+                        Part(pivot, "Lamp", Vector3.down * 2.2f, new Vector3(2.9f, 0.2f, 0.36f), _lamp, true);
+                        pivot.gameObject.AddComponent<RaceObstacle>().Configure(RaceObstacle.Motion.Swing, Vector3.right, 3, phase + i, 60, 0, 0, true);
+                    }
+                }
+            }
+
+            for (var z = 0; z < MazeGrid.Size; z++)
+            {
+                var start = 0;
+                for (var x = 0; x <= MazeGrid.Size; x++)
+                {
+                    if (x < MazeGrid.Size && !holes.Contains(MazeGrid.Index(x, z))) continue;
+                    if (x > start) floor.Add(new Vector3((start + x) * cell / 2, -0.05f, (z + 0.5f) * cell),
+                        new Vector3((x - start) * cell, 0.1f, cell), Quaternion.identity);
+                    start = x + 1;
+                }
+            }
+            Emit("Floor_Maze", floor, _floor, true);
+        }
+
+        private static Transform Part(Transform parent, string name, Vector3 pos, Vector3 size, Material mat,
+            bool trigger = false, bool collide = true)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = size;
+            go.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            if (collide) go.AddComponent<BoxCollider>().isTrigger = trigger;
+            return go.transform;
+        }
+
         private void BuildLamps()
         {
             var steady = new BoxMesh();
@@ -133,7 +235,7 @@ namespace JobExperienceWorld.Maze
             var random = new System.Random(Grid.Seed + 11);
             for (var c = 0; c < MazeGrid.Size * MazeGrid.Size; c++)
             {
-                if (Grid.IsRefuge(c) || random.NextDouble() < 0.35) continue;
+                if (Grid.IsRefuge(c) || Grid.IsTrap(c) || random.NextDouble() < 0.35) continue;
                 // 긴 쪽 = 길 방향 (동서로 뚫렸으면 x로)
                 var eastWest = Grid.IsOpen(c, c + 1) || (MazeGrid.X(c) > 0 && Grid.IsOpen(c, c - 1));
                 var rotation = Quaternion.Euler(0f, eastWest ? 90f : 0f, 0f);
@@ -187,7 +289,7 @@ namespace JobExperienceWorld.Maze
             var glow = new BoxMesh();
             var furniture = new BoxMesh();
             var half = MazeGrid.Cell * 1.5f;
-            for (var r = 0; r < 2; r++)
+            for (var r = 0; r < Grid.Refuges.Length; r++)
             {
                 var center = MazeGrid.LocalCenter(Grid.Refuges[r]);
                 for (var i = 0; i < 4; i++)
@@ -199,7 +301,7 @@ namespace JobExperienceWorld.Maze
                     glow.Add(corner + Vector3.up * 2.75f, new Vector3(0.28f, 0.5f, 0.28f), rotation);
                     furniture.Add(corner + Vector3.up * 3.15f, new Vector3(0.05f, 0.5f, 0.05f), rotation);
                     // 소파 (가운데 칸 둘레, 길을 막지 않게 칸 가장자리)
-                    if (i % 2 == r)
+                    if (i % 2 == r % 2)
                     {
                         var sofa = center + rotation * new Vector3(0f, 0.22f, MazeGrid.Cell / 2f + 1.2f);
                         furniture.Add(sofa, new Vector3(1.8f, 0.44f, 0.8f), rotation);
@@ -260,7 +362,7 @@ namespace JobExperienceWorld.Maze
             var corridor = new List<int>();
             for (var c = 0; c < MazeGrid.Size * MazeGrid.Size; c++)
             {
-                if (!Grid.IsRefuge(c) && !Grid.IsOffice(c) && c != MazeGrid.Entrance && c != MazeGrid.Exit) corridor.Add(c);
+                if (!Grid.IsTrap(c) && !Grid.IsRefuge(c) && !Grid.IsOffice(c) && c != MazeGrid.Entrance && c != MazeGrid.Exit) corridor.Add(c);
             }
 
             int Pick() => corridor[random.Next(corridor.Count)];

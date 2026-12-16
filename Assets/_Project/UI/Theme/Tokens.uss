@@ -20,6 +20,13 @@
     --color-danger: #ff8a7a;
     --color-disabled: #7d8fa6;
     --color-live: #ff4d5e;
+    --color-paper: #f8e8c1;
+    --color-paper-shade: #e7c68c;
+    --color-wood: #653b24;
+    --color-wood-light: #ad6c38;
+    --color-ink: #382418;
+    --color-ink-muted: #63422c;
+    --color-ink-danger: #952f20;
     /* 게임 화면 위에 겹치는 반투명 판 (관전·데스크톱 메뉴), 확인창 뒤 어둡게 */
     --color-overlay: rgba(17, 27, 43, 0.72);
     --color-overlay-strong: rgba(17, 27, 43, 0.86);

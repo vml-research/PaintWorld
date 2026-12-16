@@ -63,7 +63,7 @@ namespace JobExperienceWorld.Server
                 else Filter(0);
             };
             Btn("move-all").clicked += MoveAll;
-            foreach (SpectatorMode mode in Enum.GetValues(typeof(SpectatorMode)))
+            foreach (SpectatorMode mode in SpectatorDirector.Modes)
             {
                 _modes.Add(AddButton(_root.Q("modes"), SpectatorDirector.ModeName(mode), () =>
                 {
@@ -261,7 +261,7 @@ namespace JobExperienceWorld.Server
             var total = _rows.Count(r => r.CanMove && !r.InArenaRoom);
             Btn("move-all").text = $"모두 경기장으로   {total}명";
             Btn("move-all").SetEnabled(total > 0);
-            for (var i = 0; i < _modes.Count; i++) Select(_modes[i], i == (int)_director.Mode);
+            for (var i = 0; i < _modes.Count; i++) Select(_modes[i], SpectatorDirector.Modes[i] == _director.Mode);
             Btn("next").SetEnabled(_director.Mode != SpectatorMode.Off && _director.CandidateCount > 0);
             var target = _camera.Target;
             Text("target").text = target != null ? $"관전 중    #{target.OwnerClientId}   {target.DisplayName}"

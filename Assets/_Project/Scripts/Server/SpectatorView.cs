@@ -197,9 +197,7 @@ namespace JobExperienceWorld.Server
         private void RefreshChip()
         {
             var mode = _director.Mode;
-            var race = mode == SpectatorMode.Race && JobExperienceWorld.Race.RaceParty.Instance != null
-                ? JobExperienceWorld.Race.RaceParty.Instance.SpectatorStatus() : "";
-            var modeText = mode == SpectatorMode.Off ? "" : race.Length > 0 ? $"레이스 관전 · {race}" : $"{SpectatorDirector.ModeName(mode)} 관전";
+            var modeText = mode == SpectatorMode.Off ? "" : $"{SpectatorDirector.ModeName(mode)} 관전";
             if (modeText != _lastMode)
             {
                 _lastMode = modeText;
@@ -210,7 +208,6 @@ namespace JobExperienceWorld.Server
             var emptyText = mode == SpectatorMode.Off || _director.CandidateCount > 0 ? ""
                 : mode == SpectatorMode.Arena ? "경기장에 아무도 없어요"
                 : mode == SpectatorMode.Plaza ? "광장에 아무도 없어요"
-                : mode == SpectatorMode.Race ? "레이스 방에 아무도 없어요"
                 : "아직 들어온 사람이 없어요";
             if (emptyText != _lastEmpty)
             {

@@ -37,21 +37,6 @@ namespace JobExperienceWorld.Character
             set => _headTarget = value;
         }
 
-        // 날아갔다 돌아오기 (지시서 052a): 레이스 장애물에 맞은 사람이 다른 기기에서 포물선으로 튕겼다가 제자리로 온다.
-        // 보이는 모습만이다 (머리·발 동기화 값과 판정은 그대로).
-        private const float FlingSeconds = 0.8f, FlingDistance = 1.5f, FlingHeight = 1.2f, FlingTurns = 2f;
-        private Vector3 _flingDirection; // 부모 기준
-        private float _flingStart = -10f;
-
-        public void Fling(Vector3 worldDirection)
-        {
-            var parent = transform.parent;
-            var direction = parent != null ? parent.InverseTransformDirection(worldDirection) : worldDirection;
-            direction.y = 0f;
-            _flingDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.zero;
-            _flingStart = Time.time;
-        }
-
         private void Awake()
         {
             var headBone = CharacterContract.FindBone(transform, HeadBoneName);
@@ -93,14 +78,6 @@ namespace JobExperienceWorld.Character
             var bodyForward = _yaw * Vector3.forward;
             var position = new Vector3(headPos.x, feetY, headPos.z) - bodyForward * (_eyeForwardOffset * _scale);
             var rotation = _yaw;
-            var fling = (Time.time - _flingStart) / FlingSeconds;
-            if (fling >= 0f && fling < 1f)
-            {
-                var arc = Mathf.Sin(Mathf.PI * fling); // 0 → 1 → 0: 날아갔다가 돌아온다
-                position += (_flingDirection * FlingDistance + Vector3.up * FlingHeight) * (arc * _scale);
-                rotation = Quaternion.AngleAxis(360f * FlingTurns * Mathf.SmoothStep(0f, 1f, fling), Vector3.up) * _yaw;
-            }
-
             transform.SetLocalPositionAndRotation(position, rotation);
             transform.localScale = Vector3.one * _scale;
         }

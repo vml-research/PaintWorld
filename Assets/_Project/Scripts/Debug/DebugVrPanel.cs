@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Text;
 using JobExperienceWorld.Player;
 using UnityEngine;
@@ -70,7 +71,7 @@ namespace JobExperienceWorld.DebugTools
                 var message = item.ToString().Replace("\r", " ").Replace("\n", " ");
                 if (message.Length > 80) message = message.Substring(0, 80) + "…";
                 message = message.Replace("<", "‹").Replace(">", "›");
-                if (error) _text.Append("<color=#ff6666>");
+                if (error) _text.Append($"<color={UiPalette.Hex(UiPalette.Danger)}>");
                 _text.Append(message);
                 if (error) _text.Append("</color>");
                 _text.Append('\n');
@@ -81,7 +82,7 @@ namespace JobExperienceWorld.DebugTools
         private static void SetButton(Button button, string label, bool on)
         {
             button.GetComponentInChildren<Text>().text = label + (on ? ": 켜짐" : ": 꺼짐");
-            button.image.color = on ? new Color(0.95f, 0.6f, 0.2f) : new Color(0.25f, 0.45f, 0.8f);
+            button.image.color = on ? UiPalette.Selected : UiPalette.Raised;
         }
 
         private void LateUpdate()
@@ -107,7 +108,7 @@ namespace JobExperienceWorld.DebugTools
                 _wrist.rectTransform.anchorMin = Vector2.zero;
                 _wrist.rectTransform.anchorMax = Vector2.one;
                 _wrist.rectTransform.offsetMin = _wrist.rectTransform.offsetMax = Vector2.zero;
-                text.AddComponent<Outline>().effectColor = Color.black;
+                text.AddComponent<Outline>().effectColor = UiPalette.TextShadow;
             }
             if (_wrist == null) return;
             var wrist = _wrist.transform.parent;

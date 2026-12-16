@@ -25,7 +25,6 @@ namespace JobExperienceWorld.DebugTools
             new Destination("전시관", new Vector3(0, 0, -30), 180),
             new Destination("포토존", new Vector3(25, 0, 13.5f), 330),
             new Destination("호수 다리", new Vector3(40, 0.16f, 34), 0),
-            new Destination("레이스 출발", JobExperienceWorld.World.WorldLayout.RaceHallPoint, JobExperienceWorld.World.WorldLayout.RaceHallYaw)
         };
 
         public static bool TryTeleport(int index)

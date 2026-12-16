@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using JobExperienceWorld.Network;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,10 +36,10 @@ namespace JobExperienceWorld.Paint
                 var label = button.GetComponentInChildren<Text>();
                 label.text = PaintPalette.Names[i];
                 label.fontStyle = FontStyle.Bold;
-                label.color = PaintPalette.Colors[i].grayscale > 0.6f ? Color.black : Color.white;
+                label.color = PaintPalette.Colors[i].grayscale > 0.6f ? UiPalette.OnFill : UiPalette.Text;
                 button.onClick.AddListener(() => Choose(color));
                 _outlines[i] = button.gameObject.AddComponent<Outline>();
-                _outlines[i].effectColor = Color.white;
+                _outlines[i].effectColor = UiPalette.Ink;
                 _outlines[i].effectDistance = new Vector2(8f, -8f);
                 _outlines[i].enabled = false;
                 _buttons[i] = button;
@@ -83,7 +84,7 @@ namespace JobExperienceWorld.Paint
 
             _statusText.text = color < 0
                 ? "서버에 연결되면 색을 고를 수 있어요"
-                : $"{name} 님의 물감 색: <color=#{ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[color])}>{PaintPalette.Names[color]}</color>\n버튼을 눌러 바꿀 수 있어요 (친구와 같은 색도 OK)";
+                : $"{name} 님의 물감 색: <color=#{ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[color])}>■</color> {PaintPalette.Names[color]}\n버튼을 눌러 바꿀 수 있어요 (친구와 같은 색도 OK)";
         }
     }
 }

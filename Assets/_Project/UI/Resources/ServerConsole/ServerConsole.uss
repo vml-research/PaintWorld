@@ -51,7 +51,7 @@
 .console .choice.selected, .console .action.selected { color: var(--color-accent); background-color: var(--color-selected); }
 .console Button:hover, .console Button:focus { border-color: var(--color-accent); background-color: var(--color-hover); color: var(--color-text); }
 .console Button:active { background-color: var(--color-selected); }
-.console Button:disabled { background-color: var(--color-surface); color: var(--color-text-muted); border-color: var(--color-border-subtle); opacity: 0.8; transition-duration: 0s; }
+.console Button:disabled { background-color: var(--color-surface); color: var(--color-disabled); border-color: var(--color-border-subtle); opacity: 1; transition-duration: 0s; }
 .console .tab { height: 56px; color: var(--color-text-muted); border-radius: 0; border-bottom-width: 4px; border-color: transparent; }
 .console .tab.selected { color: var(--color-accent); border-color: var(--color-accent); background-color: transparent; }
 .stats, .card {

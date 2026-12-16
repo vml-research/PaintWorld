@@ -84,8 +84,6 @@ namespace JobExperienceWorld.Player
         public bool DebugFly { get; set; }
         public float DebugSpeedMultiplier { get; set; } = 1f;
         public float MoveSpeedScale { get; set; } = 1f;
-        /// <summary>바닥이 정하는 속도 배율 (진흙 1 미만, 지시서 052c RaceMud). 무기가 쓰는 MoveSpeedScale과 따로 곱한다.</summary>
-        public float SurfaceSpeedScale { get; set; } = 1f;
         private Vector3 _pushVelocity;
         private float _pushRemaining;
         private float _desktopRecoilStart = -10f;
@@ -101,7 +99,7 @@ namespace JobExperienceWorld.Player
         public bool IsGrounded => _controller.isGrounded;
         public float Gravity => _gravity;
 
-        // 잠깐 멈춤 (지시서 052a, 레이스 장애물에 맞음): hold초 동안 걷기·점프를 막고 recover초에 걸쳐 원래 속도로.
+        // 잠깐 멈춤 (지시서 052a, 미로 함정에 맞음): hold초 동안 걷기·점프를 막고 recover초에 걸쳐 원래 속도로.
         // 시점은 움직이지 않는다 (VR 멀미). 비네트를 한 번 깜빡여 맞은 것을 알린다.
         private float _stunStart = -10f, _stunHold, _stunRecover;
 
@@ -146,7 +144,6 @@ namespace JobExperienceWorld.Player
         private void OnDisable()
         {
             MoveSpeedScale = 1f;
-            SurfaceSpeedScale = 1f;
             _pushRemaining = 0f;
             if (Local == this)
             {
@@ -179,6 +176,10 @@ namespace JobExperienceWorld.Player
             if (_desktop && !Network.NetworkBootstrap.IsServerLaunch())
             {
                 DesktopMenu.Create(transform);
+            }
+            else if (!_desktop && !Network.NetworkBootstrap.IsServerLaunch())
+            {
+                gameObject.AddComponent<Maze.MazeGoalPanel>();
             }
 
             Debug.Log(_desktop
@@ -215,7 +216,7 @@ namespace JobExperienceWorld.Player
             forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : transform.forward;
             var right = Vector3.Cross(Vector3.up, forward);
             var launched = !DebugFly && _launchHorizontal != Vector3.zero;
-            var horizontal = (forward * move.y + right * move.x) * (_moveSpeed * DebugSpeedMultiplier * MoveSpeedScale * SurfaceSpeedScale * StunScale * (launched ? LaunchAirControl : 1f)) + (DebugFly ? Vector3.zero : _launchHorizontal);
+            var horizontal = (forward * move.y + right * move.x) * (_moveSpeed * DebugSpeedMultiplier * MoveSpeedScale * StunScale * (launched ? LaunchAirControl : 1f)) + (DebugFly ? Vector3.zero : _launchHorizontal);
 
             if (DebugFly)
             {

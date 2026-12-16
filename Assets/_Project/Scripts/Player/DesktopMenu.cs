@@ -71,7 +71,7 @@ namespace JobExperienceWorld.Player
         }
 
         private VisualElement _menu, _crosshair;
-        private Label _hint;
+        private Label _hint, _goal;
         private Button _gentle;
         private VisualElement _banner;
         private Label _headline, _detail;
@@ -109,6 +109,7 @@ namespace JobExperienceWorld.Player
             root.pickingMode = PickingMode.Ignore;
             _menu = root.Q("menu");
             _crosshair = root.Q("crosshair");
+            _goal = root.Q<Label>("goal");
             _hint = root.Q<Label>("hint");
             _banner = root.Q("banner");
             _headline = root.Q<Label>("headline");
@@ -188,6 +189,16 @@ namespace JobExperienceWorld.Player
 
         private void LateUpdate()
         {
+            var goal = IsOpen ? "" : ZoneGoal.Text;
+            _goal.style.display = goal.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            if (goal.Length > 0)
+            {
+                _goal.text = goal;
+                var bottom = Server.AnnouncementDisplay.DesktopBottom;
+                var scale = _goal.panel.visualTree.layout.height / Mathf.Max(Screen.height, 1);
+                _goal.style.top = Mathf.Max(72f, (bottom + 8f) * scale);
+            }
+
             var hud = _paint != null ? _paint.Hud : null;
             var hidden = IsOpen || hud == null || hud.Headline.Length == 0;
             _banner.EnableInClassList("desktop__banner--hidden", hidden);
@@ -226,10 +237,6 @@ namespace JobExperienceWorld.Player
             else if (WorldZones.Instance != null && WorldZones.Instance.CurrentKind == ZoneKind.Arena)
             {
                 hint = "클릭 쏘기 · 1~6 무기 · C 색 · G 필살기 · WASD 걷기 · Esc 메뉴";
-            }
-            else if (WorldZones.Instance != null && WorldZones.Instance.CurrentKind == ZoneKind.Race)
-            {
-                hint = "화살표 따라 좌우로 · Space 점프 · 흔들리는 발판 피하기 · Esc 메뉴";
             }
             else if (WorldZones.Instance != null && WorldZones.Instance.CurrentKind == ZoneKind.Maze)
             {

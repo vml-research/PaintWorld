@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -488,14 +489,14 @@ namespace JobExperienceWorld.Player
             label.transform.SetParent(_model.transform, false);
             label.transform.localPosition = new Vector3(0f, 0.058f, -0.0175f);
             _status = label.AddComponent<TextMesh>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = UiFeedback.Regular;
             _status.font = font;
             label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
             _status.anchor = TextAnchor.LowerCenter;
             _status.alignment = TextAlignment.Center;
             _status.fontSize = 48;
             _status.characterSize = 0.0012f;
-            _status.color = Color.white;
+            _status.color = UiPalette.Text;
 
             _audio = _model.AddComponent<AudioSource>();
             _audio.playOnAwake = false;

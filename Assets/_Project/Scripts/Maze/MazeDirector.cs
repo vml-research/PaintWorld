@@ -55,6 +55,7 @@ namespace JobExperienceWorld.Maze
         private System.Func<int, bool> _blocked;
         private float _nextDecide;
         private MazeGuide _guide;
+        private readonly int[] _counts = new int[MazeGrid.RefugeCount];
 
         private void Awake()
         {
@@ -75,19 +76,25 @@ namespace JobExperienceWorld.Maze
         private void ComputeMap()
         {
             var grid = MazeGrid.Current;
-            grid.Distances(MazeGrid.Entrance, _distances);
-            for (var i = 0; i < _safe.Length; i++) _safe[i] = _distances[i] <= SafeSteps || grid.IsRefuge(i);
+            ComputePatrol(grid, _safe, _reach, _patrol, _distances);
+        }
+
+        public static void ComputePatrol(MazeGrid grid, bool[] safe, bool[] reach, int[] patrol, int[] distances)
+        {
+            grid.Distances(MazeGrid.Entrance, distances);
+            for (var i = 0; i < safe.Length; i++) safe[i] = distances[i] <= SafeSteps || grid.IsRefuge(i) || grid.IsTrap(i);
             // 휴게실이 길을 끊으면 귀신이 못 가는 구역이 생긴다. 순찰 지점·마네킹 등장은 출구(그림자 등장)에서 닿는 칸만 쓴다.
-            grid.Distances(MazeGrid.Exit, _distances, _blocked);
-            for (var i = 0; i < _reach.Length; i++) _reach[i] = !_safe[i] && _distances[i] != int.MaxValue;
-            var anchors = new[] { (3, 3), (9, 3), (9, 9), (3, 9) };
+            grid.Distances(MazeGrid.Exit, distances, c => safe[c]);
+            for (var i = 0; i < reach.Length; i++) reach[i] = !safe[i] && distances[i] != int.MaxValue;
+            const int lo = MazeGrid.Size / 4, hi = MazeGrid.Size - 1 - lo;
+            var anchors = new[] { (lo, lo), (hi, lo), (hi, hi), (lo, hi) };
             for (var p = 0; p < anchors.Length; p++)
             {
                 var best = MazeGrid.Exit;
                 var bestScore = int.MaxValue;
-                for (var c = 0; c < _safe.Length; c++)
+                for (var c = 0; c < safe.Length; c++)
                 {
-                    if (!_reach[c]) continue;
+                    if (!reach[c]) continue;
                     var score = Mathf.Abs(MazeGrid.X(c) - anchors[p].Item1) + Mathf.Abs(MazeGrid.Z(c) - anchors[p].Item2);
                     if (score < bestScore)
                     {
@@ -96,7 +103,7 @@ namespace JobExperienceWorld.Maze
                     }
                 }
 
-                _patrol[p] = best;
+                patrol[p] = best;
             }
         }
 
@@ -160,7 +167,7 @@ namespace JobExperienceWorld.Maze
         private void Decide(NetworkManager network)
         {
             _players.Clear();
-            int first = 0, second = 0;
+            System.Array.Clear(_counts, 0, _counts.Length);
             var grid = MazeGrid.Current;
             foreach (var client in network.ConnectedClientsList)
             {
@@ -174,12 +181,11 @@ namespace JobExperienceWorld.Maze
                 {
                     _players.Add(new Seen { Client = client.ClientId, Feet = feet, Head = player.Head.position, Forward = player.Head.forward, Cell = cell });
                     var refuge = grid.RefugeOf(cell);
-                    if (refuge == 0) first++;
-                    if (refuge == 1) second++;
+                    if (refuge >= 0) _counts[refuge]++;
                 }
             }
 
-            if (_guide != null) _guide.ServerUpdate(first, second, network.ServerTime.Time);
+            if (_guide != null) _guide.ServerUpdate(_counts, network.ServerTime.Time);
             var any = Enabled && _players.Count > 0;
             foreach (var ghost in MazeGhost.All)
             {

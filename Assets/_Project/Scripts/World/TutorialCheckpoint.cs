@@ -58,7 +58,7 @@ namespace JobExperienceWorld.World
             }
         }
 
-        /// <summary>다시 지나가면 또 저장하게 되돌린다 (레이스를 처음부터 다시 달릴 때, 지시서 024).</summary>
+        /// <summary>다시 지나가면 또 저장하게 되돌린다.</summary>
         public void Rearm()
         {
             if (!_done)

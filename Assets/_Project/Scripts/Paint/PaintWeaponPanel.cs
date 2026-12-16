@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using JobExperienceWorld.Network;
 using UnityEngine;
 using UnityEngine.UI;
@@ -39,7 +40,7 @@ namespace JobExperienceWorld.Paint
                 button.onClick.AddListener(() => Choose(weapon));
                 _images[i] = button.image;
                 _outlines[i] = button.gameObject.AddComponent<Outline>();
-                _outlines[i].effectColor = new Color(1f, 0.85f, 0.2f);
+                _outlines[i].effectColor = UiPalette.Warning;
                 _outlines[i].effectDistance = new Vector2(10f, -10f);
                 _outlines[i].enabled = false;
             }
@@ -119,7 +120,7 @@ namespace JobExperienceWorld.Paint
             for (var i = 0; i < _outlines.Length; i++)
             {
                 _outlines[i].enabled = i == weapon;
-                _images[i].color = i == weapon ? new Color(0.95f, 0.6f, 0.2f) : new Color(0.25f, 0.45f, 0.8f);
+                _images[i].color = i == weapon ? UiPalette.Selected : UiPalette.Raised;
             }
 
             _statusText.text = weapon < 0

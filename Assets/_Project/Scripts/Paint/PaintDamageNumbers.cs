@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Collections;
 using UnityEngine;
 
@@ -33,7 +34,7 @@ namespace JobExperienceWorld.Paint
         {
             _rig = FindAnyObjectByType<OVRCameraRig>();
             _camera = Camera.main;
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = UiFeedback.Regular;
             for (var i = 0; i < _pool.Length; i++)
             {
                 var go = new GameObject("DamageNumber");
@@ -115,10 +116,10 @@ namespace JobExperienceWorld.Paint
                 var elapsed = Time.time - number.Start;
                 var age = elapsed / Life;
                 if (age >= 1f) { number.Text.gameObject.SetActive(false); continue; }
-                var color = number.Downed ? Color.red : number.Damage >= 40 ? Color.yellow : Color.white;
+                Color color = number.Downed ? UiPalette.Danger : number.Damage >= 40 ? UiPalette.Warning : UiPalette.Text;
                 color.a = 1f - Mathf.Pow(Mathf.Clamp01((elapsed - Life + FadeTime) / FadeTime), 3f);
                 number.Text.color = color;
-                number.Shadow.color = new Color(0f, 0f, 0f, color.a * ShadowAlpha);
+                number.Shadow.color = UiPalette.Alpha(UiPalette.TextShadow, color.a * ShadowAlpha);
                 var t = number.Text.transform;
                 t.position = number.Position + Vector3.up * (Rise * Ease(age));
                 if (eye == null) continue;

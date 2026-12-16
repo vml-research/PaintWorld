@@ -83,7 +83,7 @@ namespace JobExperienceWorld.World
             return (1f - Mathf.SmoothStep(0f, 1f, t / _travelTime), false, false, 0f);
         }
 
-        /// <summary>서버 시간 (접속 전에는 이 기기 시간). 레이스 장애물도 쓴다.</summary>
+        /// <summary>서버 시간 (접속 전에는 이 기기 시간). 미로 함정도 쓴다.</summary>
         internal static double SharedTime()
         {
             var network = NetworkManager.Singleton;

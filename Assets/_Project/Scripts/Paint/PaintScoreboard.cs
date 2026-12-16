@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -30,7 +31,7 @@ namespace JobExperienceWorld.Paint
             var victimName = victim.NetPlayer != null ? victim.NetPlayer.DisplayName : $"플레이어 {victim.OwnerClientId}";
             var attackerColor = ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[attacker.ColorIndex]);
             var victimColor = ColorUtility.ToHtmlStringRGB(PaintPalette.Colors[victim.ColorIndex]);
-            _feed.Add((Time.time, $"<color=#{attackerColor}>{attackerName}</color> → <color=#{victimColor}>{victimName}</color> ({PaintWeapons.Get(weapon).Name})"));
+            _feed.Add((Time.time, $"<color=#{attackerColor}>■</color> {attackerName} → <color=#{victimColor}>■</color> {victimName} ({PaintWeapons.Get(weapon).Name})"));
             if (_feed.Count > 4)
             {
                 _feed.RemoveAt(0);
@@ -53,7 +54,7 @@ namespace JobExperienceWorld.Paint
             var status = ArenaMatch.StatusText(out var urgent);
             if (status.Length > 0)
             {
-                _builder.Append(urgent ? "<color=#FF4A4A><b>" : "<b>").Append(status).Append(urgent ? "</b></color>\n" : "</b>\n");
+                _builder.Append(urgent ? $"<color={UiPalette.Hex(UiPalette.InkDanger)}><b>" : "<b>").Append(status).Append(urgent ? "</b></color>\n" : "</b>\n");
             }
 
             var match = ArenaMatch.Instance;

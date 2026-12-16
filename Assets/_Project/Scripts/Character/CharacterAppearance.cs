@@ -39,31 +39,6 @@ namespace JobExperienceWorld.Character
             }
         }
 
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static MaterialPropertyBlock _tintBlock;
-
-        /// <summary>
-        /// 몸 색 덧입히기 (지시서 052a 레이스 유령). 공유 셰이더 Wonju/CharacterPaint의 _BaseColor를 MaterialPropertyBlock으로만 바꿔
-        /// 머티리얼·텍스처는 그대로다. 흰색이면 원래대로. 머티리얼을 바꿔 끼워도 블록은 남는다.
-        /// </summary>
-        public void SetTint(Color color)
-        {
-            _tintBlock ??= new MaterialPropertyBlock();
-            foreach (var r in _skinRenderers)
-            {
-                if (r == null) continue;
-                if (color == Color.white)
-                {
-                    r.SetPropertyBlock(null);
-                    continue;
-                }
-
-                _tintBlock.Clear();
-                _tintBlock.SetColor(BaseColorId, color);
-                r.SetPropertyBlock(_tintBlock);
-            }
-        }
-
         public void Apply(LoadedCharacter character)
         {
             ApplyTexture(character.Texture);

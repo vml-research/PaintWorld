@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,8 +21,8 @@ namespace JobExperienceWorld.Title
     public class TitleMenu : MonoBehaviour
     {
         private const float ListRefreshSeconds = 5f;
-        private static readonly Color ButtonColor = new Color(0.18f, 0.2f, 0.28f);
-        private static readonly Color SelectedColor = new Color(0.95f, 0.55f, 0.15f);
+        private static readonly Color ButtonColor = UiPalette.Raised;
+        private static readonly Color SelectedColor = UiPalette.Selected;
 
         [SerializeField] private string _worldScene = "World";
         [SerializeField] private TitleStage _stage;
@@ -157,7 +158,7 @@ namespace JobExperienceWorld.Title
 
             if (list == null)
             {
-                SetStatus(_everLoaded ? "<color=#ffb060>캐릭터 서버 연결이 끊겼어요. 다시 연결 중...</color>" : "캐릭터 서버 연결 중...");
+                SetStatus(_everLoaded ? $"<color={UiPalette.Hex(UiPalette.Warning)}>캐릭터 서버 연결이 끊겼어요. 다시 연결 중...</color>" : "캐릭터 서버 연결 중...");
                 yield break;
             }
 
@@ -171,8 +172,8 @@ namespace JobExperienceWorld.Title
             }
 
             SetStatus(list.Length == 0
-                ? "<color=#80ff90>● 캐릭터 서버 연결됨</color>  아직 올라온 캐릭터가 없어요"
-                : "<color=#80ff90>● 캐릭터 서버 연결됨</color>  내 캐릭터를 눌러 주세요");
+                ? $"<color={UiPalette.Hex(UiPalette.Positive)}>● 캐릭터 서버 연결됨</color>  아직 올라온 캐릭터가 없어요"
+                : $"<color={UiPalette.Hex(UiPalette.Positive)}>● 캐릭터 서버 연결됨</color>  내 캐릭터를 눌러 주세요");
         }
 
         private void RebuildButtons(CharacterSummary[] list)
@@ -340,7 +341,9 @@ namespace JobExperienceWorld.Title
             {
                 if (pair.Value.targetGraphic != null)
                 {
-                    pair.Value.targetGraphic.color = pair.Key == _selected ? SelectedColor : ButtonColor;
+                    var chosen = pair.Key == _selected;
+                    pair.Value.targetGraphic.color = chosen ? SelectedColor : ButtonColor;
+                    pair.Value.GetComponentInChildren<Text>().color = chosen ? UiPalette.Accent : UiPalette.Text;
                 }
             }
         }

@@ -13,12 +13,12 @@ namespace JobExperienceWorld.World
     {
         Plaza = 0,
         Arena = 1,
-        Race = 2,
+        Race = 2, // 지시서 056에서 삭제. 메시지 번호는 비워 둔다.
         Maze = 3, // 지시서 025
     }
 
     /// <summary>
-    /// 구역별 렌더 (광장 / 물감총 경기장 방 / 장애물 레이스 방). 각 기기가 내 위치로 지금 구역을 정하고, 다른 구역은 그리지 않는다.
+    /// 구역별 렌더 (광장 / 물감총 경기장 방 / 공포 미로 방). 각 기기가 내 위치로 지금 구역을 정하고, 다른 구역은 그리지 않는다.
     /// - 끄는 것: Renderer.forceRenderingOff, Terrain.enabled(그리기만, TerrainCollider는 남음), Canvas.enabled(내가 끈 것만 다시 켬).
     /// - 충돌체·GameObject는 건드리지 않는다: 에디터 Host는 서버 판정(바닥·물감 공)도 돌리므로 다른 구역 사람의 판정이 깨지면 안 된다.
     /// - 다른 플레이어도 발이 내 구역 밖이면 그 사람 아래 렌더러·캔버스를 끈다 (장식이 늦게 붙으므로 검사 때마다 다시).
@@ -94,7 +94,6 @@ namespace JobExperienceWorld.World
         public static string Label(ZoneKind kind) => kind switch
         {
             ZoneKind.Arena => "경기장",
-            ZoneKind.Race => "레이스",
             ZoneKind.Maze => "미로",
             _ => "광장",
         };

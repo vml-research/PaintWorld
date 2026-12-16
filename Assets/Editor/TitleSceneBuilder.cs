@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using System.IO;
 using System.Linq;
 using JobExperienceWorld.Character;
@@ -63,7 +64,7 @@ public static class TitleSceneBuilder
         }
 
         var scene = EditorSceneManager.OpenScene(TitleScenePath, OpenSceneMode.Single);
-        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _font = UiFeedback.Regular;
         _uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
         foreach (var root in scene.GetRootGameObjects().Where(g => !KeepRoots.Contains(g.name)).ToArray())
@@ -263,7 +264,7 @@ public static class TitleSceneBuilder
         }
 
         var subtitle = panel.AddText("Subtitle", "내가 칠한 캐릭터로 물감 세상에 들어가요", 90, FontStyle.Bold, Vector2.zero, new Vector2(1f, 0.3f));
-        subtitle.color = new Color(0.85f, 0.88f, 1f);
+        subtitle.color = UiPalette.TextMuted;
     }
 
     // 로고 PNG(sprite-gen으로 만든 투명 로고)를 UI 스프라이트로 가져온다. 없으면 null → 글자 로고.
@@ -343,7 +344,7 @@ public static class TitleSceneBuilder
         layout.constraintCount = 4;
         layout.childAlignment = TextAnchor.UpperCenter;
 
-        var template = MakeButton(grid, "ButtonTemplate", "-", 40, Vector2.zero, Vector2.one, new Color(0.18f, 0.2f, 0.28f));
+        var template = MakeButton(grid, "ButtonTemplate", "-", 40, Vector2.zero, Vector2.one, UiPalette.Raised);
         template.gameObject.SetActive(false);
 
         menu.FindProperty("_listRoot").objectReferenceValue = grid;
@@ -357,14 +358,14 @@ public static class TitleSceneBuilder
     {
         var panel = Panel(parent, "ReadyPanel", new Vector3(1.35f, 1.25f, 2.1f), 1.1f, 1.25f, true);
         panel.AddText("Title", "준비", 72, FontStyle.Bold, new Vector2(0f, 0.87f), Vector2.one);
-        var blue = new Color(0.25f, 0.45f, 0.8f);
+        var blue = UiPalette.Raised;
         var leftHanded = MakeButton(panel.Rect, "LeftHandedButton", "왼손잡이: 꺼짐", 48, new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.85f), blue);
         var vignette = MakeButton(panel.Rect, "VignetteButton", "멀미 방지: 중", 48, new Vector2(0.06f, 0.57f), new Vector2(0.94f, 0.70f), blue);
         var hint = panel.AddText("Hint", "B 버튼: 시점 다시 맞추기\n☰ 버튼: 설정 (들어가서도 바꿀 수 있어요)", 34, FontStyle.Normal,
             new Vector2(0.04f, 0.40f), new Vector2(0.96f, 0.56f));
-        hint.color = new Color(0.8f, 0.84f, 0.95f);
-        var start = MakeButton(panel.Rect, "StartButton", "캐릭터를 먼저 골라요", 64, new Vector2(0.06f, 0.17f), new Vector2(0.94f, 0.38f), new Color(0.95f, 0.5f, 0.15f));
-        var noCharacter = MakeButton(panel.Rect, "NoCharacterButton", "캐릭터 없이 입장", 34, new Vector2(0.2f, 0.03f), new Vector2(0.8f, 0.14f), new Color(0.35f, 0.35f, 0.4f));
+        hint.color = UiPalette.TextMuted;
+        var start = MakeButton(panel.Rect, "StartButton", "캐릭터를 먼저 골라요", 64, new Vector2(0.06f, 0.17f), new Vector2(0.94f, 0.38f), UiPalette.Positive);
+        var noCharacter = MakeButton(panel.Rect, "NoCharacterButton", "캐릭터 없이 입장", 34, new Vector2(0.2f, 0.03f), new Vector2(0.8f, 0.14f), UiPalette.Surface);
 
         menu.FindProperty("_leftHandedButton").objectReferenceValue = leftHanded;
         menu.FindProperty("_leftHandedLabel").objectReferenceValue = leftHanded.GetComponentInChildren<Text>();
@@ -390,12 +391,12 @@ public static class TitleSceneBuilder
             text.rectTransform.anchorMax = max;
             text.rectTransform.offsetMin = new Vector2(20f, 5f);
             text.rectTransform.offsetMax = new Vector2(-20f, -5f);
-            text.font = _font;
+            text.font = style == FontStyle.Bold ? UiFeedback.Bold : _font;
             text.text = content;
             text.fontSize = size;
-            text.fontStyle = style;
+            text.fontStyle = FontStyle.Normal;
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
+            text.color = UiPalette.Text;
             text.raycastTarget = false;
             text.supportRichText = true;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -439,7 +440,7 @@ public static class TitleSceneBuilder
             Stretch(bg.rectTransform);
             bg.sprite = _uiSprite;
             bg.type = Image.Type.Sliced;
-            bg.color = new Color(0.06f, 0.07f, 0.11f, 0.92f);
+            bg.color = UiPalette.Bg;
             bg.raycastTarget = false;
         }
 
@@ -460,7 +461,9 @@ public static class TitleSceneBuilder
         image.color = color;
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
+        UiFeedback.Attach(button);
         var text = new PanelRef(rect).AddText("Label", label, size, FontStyle.Bold, Vector2.zero, Vector2.one);
+        if (name == "StartButton") text.color = UiPalette.OnFill;
         text.rectTransform.offsetMin = new Vector2(10f, 4f);
         text.rectTransform.offsetMax = new Vector2(-10f, -4f);
         return button;

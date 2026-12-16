@@ -81,21 +81,6 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="card">
                         <ui:VisualElement class="line">
-                            <ui:Label text="장애물 레이스" class="title grow"/>
-                            <ui:Label name="party-state" class="blue"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="line space">
-                            <ui:Button name="party-mode" class="action"/>
-                            <ui:Button name="party-start" text="지금 시작" class="action"/>
-                            <ui:Button name="party-end" text="라운드 끝내기" class="action"/>
-                            <ui:VisualElement class="grow"/>
-                            <ui:Button name="reset-race" text="기록 초기화" class="action danger"/>
-                        </ui:VisualElement>
-                        <ui:Label name="party-entries" class="wrap section"/>
-                        <ui:Label name="race" class="wrap space"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="card">
-                        <ui:VisualElement class="line">
                             <ui:Label text="공포 미로" class="title grow"/>
                             <ui:Button name="reset-maze" text="기록 초기화" class="action danger"/>
                         </ui:VisualElement>

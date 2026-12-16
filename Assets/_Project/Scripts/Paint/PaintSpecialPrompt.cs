@@ -1,3 +1,4 @@
+using JobExperienceWorld.UI;
 using UnityEngine;
 using UnityEngine.UI;
 using Controls = JobExperienceWorld.Player.ControlSettings;
@@ -57,16 +58,16 @@ namespace JobExperienceWorld.Paint
 
         private void Build()
         {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = UiFeedback.Regular;
             _ringSprite = CreateSprite(true, out _ringTexture);
             _diskSprite = CreateSprite(false, out _diskTexture);
             _badge = PaintHud.NewCanvas("SpecialBadge", transform, Vector2.one * BadgeSize, CanvasScale);
             var rect = (RectTransform)_badge.transform;
-            var back = Ring(rect, new Color(0.2f, 0.22f, 0.25f, 0.9f));
+            var back = Ring(rect, UiPalette.Surface);
             PaintHud.Anchor(back.rectTransform, Vector2.zero, Vector2.one);
-            _glow = Ring(rect, new Color(1f, 1f, 1f, GlowAlpha));
+            _glow = Ring(rect, UiPalette.Alpha(UiPalette.Text, GlowAlpha));
             PaintHud.Anchor(_glow.rectTransform, Vector2.one * -0.08f, Vector2.one * 1.08f);
-            _fill = Ring(rect, Color.white);
+            _fill = Ring(rect, UiPalette.Text);
             _fill.type = Image.Type.Filled;
             _fill.fillMethod = Image.FillMethod.Radial360;
             _fill.fillOrigin = (int)Image.Origin360.Top;
@@ -82,12 +83,12 @@ namespace JobExperienceWorld.Paint
             _readyCanvas = PaintHud.NewCanvas("SpecialReadyNotice", transform, new Vector2(ReadyWidth, ReadyPanelHeight), CanvasScale);
             _readyGroup = Group(_readyCanvas);
             rect = (RectTransform)_readyCanvas.transform;
-            var background = PaintHud.Image(rect, new Color(0.04f, 0.05f, 0.08f, BackgroundAlpha));
+            var background = PaintHud.Image(rect, UiPalette.Alpha(UiPalette.Bg, BackgroundAlpha));
             PaintHud.Anchor(background.rectTransform, Vector2.zero, Vector2.one);
             var title = PaintHud.Label(rect, font, "필살기 준비!", ReadyTitleFont, new Vector2(0.03f, 0.5f), new Vector2(0.97f, 0.98f));
             title.alignment = TextAnchor.MiddleCenter;
             title.fontStyle = FontStyle.Bold;
-            var keyImage = PaintHud.Image(rect, new Color(0.2f, 0.22f, 0.28f));
+            var keyImage = PaintHud.Image(rect, UiPalette.Raised);
             keyImage.sprite = _diskSprite;
             keyImage.preserveAspect = true;
             PaintHud.Anchor(keyImage.rectTransform, new Vector2(0.13f, 0.05f), new Vector2(0.26f, 0.48f));
@@ -141,7 +142,7 @@ namespace JobExperienceWorld.Paint
                 var radius = (new Vector2(x + 0.5f, y + 0.5f) / SpriteSize - Vector2.one * 0.5f).magnitude * 2f;
                 var alpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.94f, 1f, radius));
                 if (ring) alpha *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 0.78f, radius));
-                pixels[y * SpriteSize + x] = new Color(1f, 1f, 1f, alpha);
+                pixels[y * SpriteSize + x] = UiPalette.Alpha(Color.white, alpha);
             }
             texture.SetPixels(pixels);
             texture.Apply(false, true);
@@ -227,7 +228,7 @@ namespace JobExperienceWorld.Paint
             _glow.enabled = state.SpecialReady;
             _button.text = state.SpecialActive ? state.SpecialRemaining.ToString("0.0") : Button;
             _button.fontSize = state.SpecialActive ? TimeFont : ButtonFont;
-            _button.color = state.SpecialReady || state.SpecialActive ? Color.white : new Color(0.6f, 0.6f, 0.6f, MutedAlpha);
+            _button.color = state.SpecialReady || state.SpecialActive ? UiPalette.Text : UiPalette.Alpha(UiPalette.Disabled, MutedAlpha);
             var showName = state.SpecialReady || state.SpecialActive;
             _name.text = showName ? PaintWeapons.SpecialName(state.Weapon) : "";
             _name.color = color;
@@ -260,7 +261,7 @@ namespace JobExperienceWorld.Paint
             if (!Desktop || !_visible || State == null) return;
             if (_bannerStyle == null)
             {
-                _bannerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = DesktopFont, fontStyle = FontStyle.Bold };
+                _bannerStyle = new GUIStyle(GUI.skin.label) { font = UiFeedback.Regular, alignment = TextAnchor.MiddleCenter, fontSize = DesktopFont, fontStyle = FontStyle.Bold };
                 _noticeStyle = new GUIStyle(_bannerStyle) { fontSize = DesktopNoticeFont };
             }
             var state = State;
@@ -271,11 +272,11 @@ namespace JobExperienceWorld.Paint
             var oldMatrix = GUI.matrix;
             var oldColor = GUI.color;
             if (state.SpecialReady) GUIUtility.ScaleAroundPivot(Vector2.one * Pulse(), rect.center);
-            GUI.color = new Color(0.05f, 0.06f, 0.09f, 0.9f);
+            GUI.color = UiPalette.OverlayStrong;
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = state.SpecialReady ? color : Color.gray;
+            GUI.color = state.SpecialReady ? color : UiPalette.Disabled;
             Border(rect);
-            GUI.color = Color.white;
+            GUI.color = UiPalette.Text;
             var label = state.SpecialActive ? $"{PaintWeapons.SpecialName(state.Weapon)} {state.SpecialRemaining:0.0}초"
                 : state.SpecialReady ? $"[G] {PaintWeapons.SpecialName(state.Weapon)} 준비!" : $"필살기 {state.Special:0}%";
             GUI.Label(new Rect(rect.x, rect.y + 3f, rect.width, 38f), label, _bannerStyle);
@@ -292,9 +293,9 @@ namespace JobExperienceWorld.Paint
                 var noticeRect = new Rect(rect.x - 70f, rect.y - 90f, rect.width + 140f, 75f);
                 GUIUtility.ScaleAroundPivot(Vector2.one * Mathf.LerpUnclamped(NoticeInitialScale, 1f, Back(age / ShowTime)), noticeRect.center);
                 var alpha = Alpha(age, hold);
-                GUI.color = new Color(0.03f, 0.04f, 0.06f, alpha * 0.9f);
+                GUI.color = UiPalette.Alpha(UiPalette.Bg, alpha * 0.9f);
                 GUI.DrawTexture(noticeRect, Texture2D.whiteTexture);
-                GUI.color = new Color(color.r, color.g, color.b, alpha);
+                GUI.color = UiPalette.Alpha(color, alpha);
                 GUI.Label(noticeRect, start ? _startText.text : $"필살기 준비!\n[G] {PaintWeapons.SpecialName(state.Weapon)}", _noticeStyle);
             }
             GUI.matrix = oldMatrix;

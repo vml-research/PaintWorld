@@ -7,6 +7,7 @@
             <ui:Label name="headline" class="desktop__headline" enable-rich-text="false" picking-mode="Ignore" />
             <ui:Label name="detail" class="desktop__detail" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:Label name="goal" class="desktop__goal" picking-mode="Ignore" />
         <ui:Label name="hint" class="desktop__hint" picking-mode="Ignore" />
         <ui:VisualElement name="menu" class="desktop__menu desktop__menu--hidden">
             <ui:VisualElement class="desktop__panel">

@@ -34,6 +34,39 @@ namespace JobExperienceWorld.Maze
         private bool _caughtBusy;
         private int _refuge = MazeGrid.Entrance;
         private int _seed;
+        private int _lastSafe = -1;
+
+        public static void ReturnFromTrap(MazeGrid grid, MazeGrid.Trap trap)
+        {
+            var player = PlayerLocomotion.Local;
+            var zones = WorldZones.Instance;
+            if (_instance == null || player == null || _instance._caughtBusy || grid != MazeGrid.Current ||
+                zones == null || zones.CurrentKind != ZoneKind.Maze || zones.FadeVisible) return;
+            var side = _instance._lastSafe;
+            if (side != trap.Start && side != trap.End)
+            {
+                var pos = player.transform.position;
+                side = (pos - MazeGrid.Center(trap.Start)).sqrMagnitude < (pos - MazeGrid.Center(trap.End)).sqrMagnitude
+                    ? trap.Start : trap.End;
+            }
+            _instance.StartCoroutine(_instance.Retry(player, zones, grid, side));
+        }
+
+        private IEnumerator Retry(PlayerLocomotion player, WorldZones zones, MazeGrid grid, int side)
+        {
+            _caughtBusy = true;
+            var fade = zones.FadeTo(1f, CaughtFadeSeconds);
+            var version = zones.FadeVersion;
+            yield return fade;
+            if (zones != null && version == zones.FadeVersion)
+            {
+                if (grid == MazeGrid.Current && zones.CurrentKind == ZoneKind.Maze && player != null &&
+                    MazeGrid.TryCell(player.transform.position, out _))
+                    player.TeleportTo(MazeGrid.Center(side) + Vector3.up * 0.05f, player.transform.rotation);
+                yield return zones.FadeTo(0f, CaughtFadeSeconds);
+            }
+            _caughtBusy = false;
+        }
 
         private void Awake() => _instance = this;
 
@@ -93,11 +126,18 @@ namespace JobExperienceWorld.Maze
             if (player == null || (zones != null && zones.CurrentKind != ZoneKind.Maze) || grid.Seed != _seed)
             {
                 _refuge = MazeGrid.Entrance;
+                _lastSafe = -1;
                 _seed = grid.Seed;
                 return;
             }
 
-            if (MazeGrid.TryCell(player.transform.position, out var current) && grid.IsRefugeCenter(current) && _refuge != current)
+            if (!MazeGrid.TryCell(player.transform.position, out var current))
+            {
+                _lastSafe = -1;
+                return;
+            }
+            if (!grid.IsTrap(current)) _lastSafe = current;
+            if (grid.IsRefugeCenter(current) && _refuge != current)
             {
                 _refuge = current;
                 AnnouncementDisplay.Show("휴게실 저장! 잡혀도 여기서 계속해요", 2.5f);
@@ -129,6 +169,7 @@ namespace JobExperienceWorld.Maze
         private IEnumerator Caught(PlayerLocomotion player)
         {
             _caughtBusy = true;
+            var grid = MazeGrid.Current;
             MazeAudio.Instance?.PlayCaught();
             // 무서움 상한 "중간" (지시서 054): 화면을 흔들거나 귀신이 눈앞을 덮지 않는다. 가장자리부터 회색 0.6초 → 짧은 페이드 → 휴게실.
             yield return DrainTo(0f, DrainPeak, DrainSeconds);
@@ -139,7 +180,7 @@ namespace JobExperienceWorld.Maze
                 yield return zones.FadeTo(1f, CaughtFadeSeconds);
             }
 
-            if (player != null && MazeGrid.TryCell(player.transform.position, out _))
+            if (player != null && grid == MazeGrid.Current && MazeGrid.TryCell(player.transform.position, out _))
             {
                 var retry = _refuge == MazeGrid.Entrance;
                 player.TeleportTo(MazeGrid.Center(_refuge) + Vector3.up * 0.05f, Quaternion.identity);

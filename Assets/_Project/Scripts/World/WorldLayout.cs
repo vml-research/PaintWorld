@@ -19,15 +19,6 @@ namespace JobExperienceWorld.World
         public static readonly Vector3 HubGatePoint = new Vector3(-18.5f, 0.05f, 0f);
         public const float HubGateYaw = 90f;
 
-        // 장애물 레이스 방 (지시서 024): 원점 근처 좌표(코스는 +x 방향)로 지은 뒤 RaceShift만큼 옮긴다.
-        public static readonly Vector3 RaceShift = new Vector3(0f, 0f, 600f);
-        /// <summary>레이스 방 출발 홀 (코스 = 동쪽을 본다)</summary>
-        public static readonly Vector3 RaceHallPoint = new Vector3(-8f, 0.05f, 0f) + RaceShift;
-        public const float RaceHallYaw = 90f;
-        /// <summary>광장 쪽 레이스 입구 앞 (아레나 입구 남쪽, 광장 쪽 = 동쪽을 본다)</summary>
-        public static readonly Vector3 RaceGatePoint = new Vector3(-18.5f, 0.05f, -10f);
-        public const float RaceGateYaw = 90f;
-
         // 공포 미로 (지시서 025): 광장 입구는 아레나 입구 북쪽 (x −22, z 10), 방은 미로 남서 모서리 = 원점 좌표로 지은 뒤 x +600.
         public static readonly Vector3 MazeShift = new Vector3(600f, 0f, 0f);
         /// <summary>미로 입구 홀 (미로 = 북쪽을 본다)</summary>
@@ -44,10 +35,6 @@ namespace JobExperienceWorld.World
                 case ZoneKind.Arena:
                     point = ArenaHallPoint;
                     yaw = ArenaHallYaw;
-                    return true;
-                case ZoneKind.Race:
-                    point = RaceHallPoint;
-                    yaw = RaceHallYaw;
                     return true;
                 case ZoneKind.Maze:
                     point = MazeHallPoint;
