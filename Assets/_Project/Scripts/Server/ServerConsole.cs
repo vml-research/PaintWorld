@@ -193,6 +193,7 @@ namespace JobExperienceWorld.Server
             BindPlayers();
             BindMatches();
             BindServer();
+            BindUpdate();
             BindLogs();
             CancelConfirm();
             SetPage(_page);
@@ -251,6 +252,7 @@ namespace JobExperienceWorld.Server
             UpdateViewport();
             Show(_hint, !_visible && Time.unscaledTime < _hintUntil);
             _characterServer.Tick();
+            TickUpdate();
             DrainLogs();
 
             _frames++;
@@ -295,7 +297,7 @@ namespace JobExperienceWorld.Server
             {
                 case 0: RefreshPlayers(); break;
                 case 1: RefreshMatches(); break;
-                case 2: RefreshServer(state, pending); break;
+                case 2: RefreshServer(state, pending); RefreshUpdate(); break;
                 case 3: RefreshLog(); break;
             }
         }

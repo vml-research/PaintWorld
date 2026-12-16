@@ -112,6 +112,13 @@
                         <ui:Button name="list" text="캐릭터 목록" class="action equal"/>
                         <ui:Button name="photos" text="사진 폴더" class="action equal"/>
                     </ui:VisualElement>
+                    <ui:VisualElement name="update-card" class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="서버 업데이트" class="title grow"/>
+                            <ui:Button name="update" text="업데이트 적용" class="action primary"/>
+                        </ui:VisualElement>
+                        <ui:Label name="update-info" class="caption wrap space"/>
+                    </ui:VisualElement>
                     <ui:VisualElement class="card">
                         <ui:VisualElement class="line">
                             <ui:Label text="캐릭터 서버" class="title grow"/>

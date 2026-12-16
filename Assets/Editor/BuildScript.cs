@@ -105,6 +105,8 @@ public static class BuildScript
             // 관제 앱 (지시서 017): 창 모드 서버 + 운영 패널, 캐릭터 서버(Python)도 켜고 끈다.
             WriteLauncher(ServerOutputPath, "서버_관제.bat",
                 "-server -serverIp 127.0.0.1 -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile server.log");
+            // 지시서 058: 관제 앱 [업데이트 적용]이 실행하는 업데이트 스크립트
+            File.Copy("tools/server_update.ps1", Path.Combine(Path.GetDirectoryName(ServerOutputPath), "server_update.ps1"), true);
         }
     }
 

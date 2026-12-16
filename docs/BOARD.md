@@ -8,7 +8,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 진행 중
 | 작업 | 담당 | 시작 | 범위·메모 |
 |---|---|---|---|
-| (없음) | | | |
+| 광장 서쪽 아레나·미로 입구 정렬 + 갈림길 · 안내판 글 개조식 | Claude | 2026-12-16 | `WorldBuilder.cs`(서쪽 입구·로비 소품·길·안내판 글)·`WorldLayout.cs`·`DebugTeleports.cs`·`World.unity`(058 끝난 뒤 다시 짓기) |
 
 ## 대기
 **작업 순서 (2026-12-14 사용자 결정, 025 미로 이번 행사에 포함):** 039 → 025 → 030 · 032 · 035 → 029 → 031 → 033 · 037 → 034 · 036 → 038 → 040. 2026-12-15 사용자 요청으로 PaintWorld 034·036·038을 먼저 완료했다. 033·037은 색칠 앱 협업 변경을 먼저 동기화한 뒤 진행한다.
@@ -29,6 +29,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [058 관제 앱 업데이트 버튼](specs/058-server-update-button.md) | Claude | 2026-12-16 |
 | [056 미로 키우기·함정·목표 표시·레이스 삭제](specs/056-maze-traps-merge.md) · [055 전체 화면 통일](specs/055-design-unify.md) · [검증 기록](design/055-056-results.md) | Codex (정리 Claude) | 2026-12-16 |
 | [057 런처 승인 줄이기·원격 주소 변경](specs/057-launcher-simplify-remote-server.md) | Claude | 2026-12-16 |
 | 배포 검토·[절차 문서](release.md) | Claude | 2026-12-16 |
@@ -38,9 +39,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [052c 레이스 새 장애물·코인·관전](specs/052-race-party-rounds.md) 술통·닭·진흙 길 | Claude | 2026-12-16 |
 | [052b 레이스 파티 3라운드 판](specs/052-race-party-rounds.md) 버티기·결승·왕관 | Claude | 2026-12-16 |
 | [052a 레이스 동시 출발 라운드](specs/052-race-party-rounds.md) 기획 안 A + 1라운드 구현 | Claude | 2026-12-16 |
-| [051 디자인 기반](specs/051-design-foundation.md) 토큰 통일·UiPalette·ui-guide·VR 기준 | Claude | 2026-12-15 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-16 Claude — 058 관제 앱 업데이트 버튼
+- 한 일: 개발 PC `tools/push_server_update.ps1`(zip + `update-info.json` + Taildrop), A PC 관제 앱 [서버 관리] "서버 업데이트" 칸·[업데이트 적용](`ServerConsoleUpdate.cs`), 적용 스크립트 `tools/server_update.ps1`(빌드 때 `Builds/Server`로 복사). 임시 폴더에서 적용·데이터 보존·중간 실패 되돌리기 확인, Unity 컴파일 오류 없음.
+- 남은 일: 이 기능이 든 게임 서버를 빌드해 처음 한 번은 손으로 덮어써야 한다. 관제 화면의 칸·버튼은 실제 빌드에서 확인 필요.
+- 주의: 버튼을 누르면 접속이 모두 끊긴다(자동 적용 없음). 새 게임 서버는 054·056 코드라 Quest APK(11-20)·학생 PC 게임(12-14)과 맞지 않으니 함께 다시 빌드.
 
 ### 2026-12-16 Claude — 055·056 마무리 (Codex 구현, 사용량 소진으로 멈춤)
 - 한 일: Codex 구현분을 재확인했다(콘솔 Error 0, EditMode 38/38, 레이스 grep·씬 0건). 검증 기록 [`055-056-results.md`](design/055-056-results.md)를 쓰고(Codex 마지막 확인: 함정 동기화 61구간 일치·형광등 PC 밀림 약 1.4 m·출구 줄무늬 5~8), 두 지시서를 완료로 바꿨다. `server-pc-setup.md`의 레이스 문구를 지웠다.

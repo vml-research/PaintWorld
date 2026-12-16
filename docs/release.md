@@ -16,7 +16,7 @@
 ## 검토 결과 (2026-12-16)
 
 1. **지금 빌드는 모두 054 이전이다.** APK·게임 서버 11-20, Windows 클라이언트 12-14. 052·053a·054가 씬 NetworkObject·네트워크 변수를 늘렸으므로 서버·Quest·Windows 클라이언트를 **같은 커밋에서 함께** 다시 빌드한다. 섞이면 접속·동기화가 깨진다.
-2. **`Builds/Dist/PaintWorldServer_update.zip`(11-20)은 쓰지 않는다.** Windows 클라이언트(022)·런처(042)·캐릭터 서버 새 파일(`launcher_*.py`, `photo_*.py`, `points.py` 등)이 없다. zip을 만드는 스크립트는 없어서 아래 2단계 명령으로 새로 만든다.
+2. **`Builds/Dist/PaintWorldServer_update.zip`(11-20)은 쓰지 않는다.** Windows 클라이언트(022)·런처(042)·캐릭터 서버 새 파일(`launcher_*.py`, `photo_*.py`, `points.py` 등)이 없다. 2단계 `tools/push_server_update.ps1`로 새로 만든다 (058).
 3. **학생 PC 게임은 자동 갱신이 없다.** 서버를 갱신하면 20대 모두 `GameClient_{n}.zip`을 다시 받거나 런처로 배포한다. 예전 클라이언트는 새 서버에 맞지 않는다.
 4. **런처 배포 키가 없다.** `3D_Paninting/Launcher/trust/`가 비어 있다. 첫 `build.ps1`이 이 PC에서 키를 만든다(1단계 5).
 8. **서버 주소:** 런처는 앱을 켤 때마다 색칠 앱 `config.json`의 `serverUrl`을 런처 설정 주소로 덮어쓰고(`Runner.WriteConfig`), 게임에는 `-serverIp {serverHost}`를 넘긴다. 그래서 앱 주소는 런처 주소를 따라간다. 057부터 런처 주소도 관리 화면 [선택 서버 주소 바꾸기]로 원격 변경한다(예전 주소의 서버가 살아 있어야 지시를 받는다). 예전 서버가 이미 꺼졌으면 PC마다 [관리자 설정]에서 바꾼다 → ASUS WAN `10.50.119.78` 고정 요청은 그대로 필요하다.
@@ -43,24 +43,14 @@
 5. `3D_Paninting\Launcher\build.ps1` (공개키가 없으면 배포 키를 자동으로 만듦). 처음이면 노란 안내대로 `%USERPROFILE%\.paintworld`의 키 파일 두 개(`launcher-release-key.pem`·`.public.json`)를 A PC 같은 위치로 복사·USB 백업, `Launcher/trust/release-public.json` 커밋.
 6. 커밋 해시와 산출물 시각을 `docs/event-1218.md` §4에 적는다.
 
-## 2. 업데이트 zip 만들기
-
-zip 맨 위는 `PaintWorldServer/`. 캐릭터 서버가 `../../PaintWorld/Builds/WindowsClient`·`../Builds/PaintApp`을 찾으므로 아래 구조를 지킨다. robocopy 종료 코드는 8 미만이면 정상이다.
+## 2. 업데이트 zip 만들기·보내기 (058)
 
 ```powershell
-$root  = "D:\Unity\_dist"; $stage = "$root\PaintWorldServer"
-Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
-$x = @('/E','/NFL','/NDL','/NJH','/NJS','/NP')
-robocopy D:\Unity\PaintWorld\Builds\Server        "$stage\GameServer"                      @x /XD *_DoNotShip Logs /XF *.log
-robocopy D:\Unity\PaintWorld\Builds\WindowsClient "$stage\PaintWorld\Builds\WindowsClient" @x /XD *_DoNotShip /XF *.log
-robocopy D:\Unity\3D_Paninting\Server             "$stage\3D_Paninting\Server"             @x /XD data .venv __pycache__ .pytest_cache
-robocopy D:\Unity\3D_Paninting\Builds\PaintApp    "$stage\3D_Paninting\Builds\PaintApp"    @x /XD Backups *_DoNotShip /XF *.log
-robocopy D:\Unity\3D_Paninting\Contract           "$stage\3D_Paninting\Contract" item_ids.json /NFL /NDL /NJH /NJS
-robocopy D:\Unity\3D_Paninting\Builds\Launcher  "$stage\3D_Paninting\Builds\Launcher"    @x
-python -c "import shutil; shutil.make_archive(r'D:\Unity\PaintWorld\Builds\Dist\PaintWorldServer_update', 'zip', r'D:\Unity\_dist', 'PaintWorldServer')"
+D:\Unity\PaintWorld\tools\push_server_update.ps1            # 만들고 A PC(desktop-tmgig9s)로 Taildrop
+D:\Unity\PaintWorld\tools\push_server_update.ps1 -NoSend    # 만들기만
 ```
 
-(`Compress-Archive` 대신 Python을 쓰는 이유: 한글 파일 이름 `서버_관제.bat`이 깨지지 않게.) 2026-12-16 기준 크기: 게임 서버 314 MB, 클라이언트 309 MB, 색칠 앱 120 MB, 서버 코드 1.2 MB.
+`Builds/Dist/PaintWorldServer_update_{yyyyMMdd-HHmm}.zip`: 맨 위 `PaintWorldServer/` 아래 `GameServer/`(게임 서버 = 관제 앱)·`PaintWorld/Builds/WindowsClient`·`3D_Paninting/Server`(코드)·`Contract/item_ids.json`·`Builds/PaintApp`·`Builds/Launcher` + `update-info.json`(만든 시각·두 저장소 커밋, `+` = 커밋 안 한 변경 포함). `data/`·`.venv`·로그·`*_DoNotShip`·키는 빼고, 스크립트가 넣고 뺀 것을 검사한다. `-NoGameServer`로 게임 서버를 뺄 수 있다.
 
 **검사** (zip을 새 폴더에 풀어서):
 - 있어야 함: `GameServer/JobExperienceServer.exe`·`서버_관제.bat`, `3D_Paninting/Server/main.py`·`points.py`·`photo_pages.py`·`launcher_release.py`·`pyproject.toml`·`uv.lock`, `3D_Paninting/Contract/item_ids.json`, `3D_Paninting/Builds/PaintApp/*.exe`, `PaintWorld/Builds/WindowsClient/JobExperienceClient.exe`.
@@ -69,12 +59,10 @@ python -c "import shutil; shutil.make_archive(r'D:\Unity\PaintWorld\Builds\Dist\
 
 ## 3. A PC 갱신 (인터넷이 되는 동안)
 
-1. `서버_관제.bat` 창을 닫는다 (실행 중이면 exe를 덮어쓸 수 없다).
-2. A PC `PaintWorldServer\3D_Paninting\Server\data`를 다른 곳에 복사해 둔다 (캐릭터·포인트·사진·발급 정보).
-3. 전달: 개발 PC에서 `tailscale file cp Builds\Dist\PaintWorldServer_update.zip desktop-tmgig9s:` → A PC는 Taildrop 받은 파일 폴더에서 꺼낸다.
-4. `PaintWorldServer` 폴더의 **바로 위 폴더**에 풀고 "덮어쓰기".
-5. `cd PaintWorldServer\3D_Paninting\Server` → `uv sync`.
-6. `서버_관제.bat` → 관제 창에서 게임 서버·캐릭터 서버 모두 실행 중인지 본다.
+1. A PC `PaintWorldServer\3D_Paninting\Server\data`를 다른 곳에 복사해 둔다 (캐릭터·포인트·사진·발급 정보, 업데이트가 건드리지 않지만 만일을 위해).
+2. 관제 앱 [서버 관리] → "서버 업데이트" 칸에 새 업데이트가 뜨면(30초마다 확인, Taildrop 받은 파일은 내려받기 폴더) [업데이트 적용] → 확인. 관제 앱이 꺼지고 PowerShell 창이 풀기·백업(`PaintWorldServer\Updates\backup-*`, 최근 2개)·덮어쓰기(`data`·`.venv`·`Logs` 유지)·`uv sync`를 한 뒤 관제 앱을 다시 켠다. 실패하면 백업으로 되돌리고 창에 이유를 남긴다(기록 `Updates\update-*.log`). **접속한 기기가 모두 끊기니 체험 중에는 누르지 않는다.**
+   - 처음 한 번(이 기능이 없는 관제 앱)과 버튼이 안 될 때: 관제 창을 닫고 zip을 `PaintWorldServer`의 바로 위 폴더에 풀어 "덮어쓰기" → `cd PaintWorldServer\3D_Paninting\Server; uv sync` → `서버_관제.bat`. 또는 `powershell -ExecutionPolicy Bypass -File PaintWorldServer\GameServer\server_update.ps1 -Zip <zip> -Root <PaintWorldServer 폴더>`.
+3. 관제 창에서 게임 서버·캐릭터 서버 모두 실행 중인지 본다.
 7. 브라우저에서 `http://192.168.50.100:8081/api/health`, `/api/paintapp`(version이 바뀜), `/download`에서 `GameClient_1.zip` 받아짐.
 8. `uv run python launcher_release.py publish --notes "12/18"` (준비 + 승인, [server-pc-setup](server-pc-setup.md#학생-pc-런처-운영-042043)). 관리 화면 [설정] → [관리 모드 켜기]를 먼저 해 두면 런처가 바로 관리 모드로 붙는다.
 
