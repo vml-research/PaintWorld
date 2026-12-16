@@ -297,7 +297,12 @@ public static class WorldBuilder
         PathStrip(new Vector3(8.5f, 0f, PlazaHalf), new Vector3(8.5f, 0f, 16f), 3f);
         PathStrip(new Vector3(-10f, 0f, 16f), new Vector3(15.5f, 0f, 16f), 3f);
         PathStrip(new Vector3(PlazaHalf, 0f, 0f), new Vector3(20f, 0f, 0f), 3f);
-        PathStrip(new Vector3(-PlazaHalf, 0f, 0f), new Vector3(-25f, 0f, 0f), 3f);
+        PathStrip(new Vector3(-PlazaHalf, 0f, 0f), new Vector3(WestForkX, 0f, 0f), 3f);
+        foreach (var z in new[] { WorldLayout.HubGatePoint.z, WorldLayout.MazeGatePoint.z }) // 갈림길 → 아레나(남)·미로(북) 문
+        {
+            PathStrip(new Vector3(WestForkX, 0f, 0f), new Vector3(WestForkX, 0f, z + Mathf.Sign(z) * 1.5f), 3f);
+            PathStrip(new Vector3(WestForkX, 0f, z), new Vector3(WestGateX, 0f, z), 3f);
+        }
         PathStrip(new Vector3(0f, 0f, -PlazaHalf), new Vector3(0f, 0f, -28f), 3f);
     }
 
@@ -727,7 +732,7 @@ public static class WorldBuilder
 
         // 입구 안내 (바깥, 동쪽에서 다가오는 사람이 본다)
         Sign(arena, "Sign_Arena", new Vector3(cx + half + 0.4f, 3.4f, 0f), Vector3.right, 3.6f, 1.3f, "물감총 아레나",
-            "안에 들어가면 오른손에 물감총이 생겨요\n오른쪽 트리거로 쏘기! 바닥을 내 색으로 칠하자");
+            "· 입장하면 주로 쓰는 손에 물감총\n· 발사: 트리거 (PC: 마우스 왼쪽 클릭)\n· 목표: 바닥·벽을 내 색으로 칠하기", 160, 120);
     }
 
     // ───────────────────────────── 물감총 경기장 방 (지시서 014) ─────────────────────────────
@@ -825,6 +830,9 @@ public static class WorldBuilder
     }
 
     private const string PlazaWestSign = "아레나 · 미로"; // 광장 서쪽 출구 (지시서 024·025)
+    // 광장 서쪽 길(z 0)이 x −19.5에서 남북으로 갈라져 x −26의 두 문(아레나 z −6, 미로 z 6, WorldLayout)으로 간다.
+    // 두 문 사이(z 0)에는 길 정면으로 점수판·무서움 주의 판이 나란히 서고, 뒤 벽은 두 문을 잇는 한 줄이다.
+    private const float WestGateX = -26f, WestForkX = -19.5f;
 
     // ───────────────────────────── 공포 미로 방 (지시서 025) ─────────────────────────────
     // 방 좌표 원점 = 미로 남서 모서리. 다 지은 뒤 루트를 WorldLayout.MazeShift만큼 옮긴다.
@@ -878,7 +886,9 @@ public static class WorldBuilder
         // 입구 홀: 광장 포털 + 안내 + 기록판
         Portal(room, "Portal_HallToPlaza", new Vector3(MazeHallMinX + 2f, 0f, MazeHallMinZ / 2f), 90f, -1f, WorldLayout.MazeGatePoint, WorldLayout.MazeGateYaw, "광장으로");
         Sign(room, "Sign_MazeRules", new Vector3(6.6f, 1.75f, -0.25f), Vector3.back, 4.6f, 2.3f, "색을 잃은 사무소",
-            "빛나는 물감 병을 찾아 북동쪽 출구 문에 부어요\n병 위를 지나가면 주워요 (한 사람 하나씩)\n트리거(PC는 F)로 손도장을 찍어 친구에게 알려요\n함정은 피해서 가도 돼요. 떨어지면 한 칸 뒤로!\n휴게실 가운데를 밟으면 잡혀도 여기서 계속\n무서우면 설정(☰) → 광장으로", 200, 128);
+            "<b>목표</b>\n· 물감 병을 모아 북동쪽 출구 문에 붓기\n· 병을 모두 부으면 문 열림 → 함께 탈출\n" +
+            "<b>조작</b>\n· 병 줍기: 가까이 다가가기 (1인 1개)\n· 손도장: 트리거 (PC: F)로 친구에게 길 표시\n" +
+            "<b>주의</b>\n· 휴게실은 안전 구역, 귀신에게 잡히면 마지막 휴게실로 이동\n· 함정에 걸리면 들어온 쪽으로 이동 (함정은 피해 가도 됨)\n· 무서우면 설정(☰, PC: Esc) → 무서움 줄이기 또는 광장으로", 200, 134);
         Sign(room, "Sign_MazeEntrance", new Vector3(MazeGrid.Cell / 2f, 2.85f, -0.25f), Vector3.back, 2.4f, 0.5f, "입구", null, 220);
         var boards = new[]
         {
@@ -892,7 +902,7 @@ public static class WorldBuilder
         }
 
         // 출구 방: 축하 안내 + 광장 포털
-        Sign(room, "Sign_Escaped", new Vector3(MazeExitMinX + 0.25f, 1.9f, (ext + MazeExitMaxZ) / 2f), Vector3.right, 3.4f, 1.2f, "탈출 성공!", "포털로 광장에 돌아가요", 220, 110);
+        Sign(room, "Sign_Escaped", new Vector3(MazeExitMinX + 0.25f, 1.9f, (ext + MazeExitMaxZ) / 2f), Vector3.right, 3.4f, 1.2f, "탈출 성공!", "포털을 지나 광장으로 이동", 220, 110);
         Portal(room, "Portal_ExitToPlaza", new Vector3(MazeExitMaxX - 2f, 0f, (ext + MazeExitMaxZ) / 2f), 270f, 1f, WorldLayout.MazeGatePoint, WorldLayout.MazeGateYaw, "광장으로");
 
         // 기록판 (서버, 씬 NetworkObject, 지시서 039: 종목 = 미로)
@@ -1155,16 +1165,23 @@ public static class WorldBuilder
         return material;
     }
 
-    // 광장 쪽 미로 입구 (아레나 입구 북쪽): 아치 + 물감 막 포털 + 뒤 벽 + 무서움 주의 안내
+    // 광장 쪽 미로 입구 (서쪽 갈림길 북쪽 문): 아치 + 물감 막 포털 + 뒤 벽 + 두 문 사이 무서움 주의 안내
     private static void BuildMazeGate(Transform parent)
     {
         var gate = new GameObject("MazeGate").transform;
         gate.SetParent(parent, false);
         var z = WorldLayout.MazeGatePoint.z;
-        Portal(gate, "Portal_ToMaze", new Vector3(-22f, 0f, z), 90f, -1f, WorldLayout.MazeHallPoint, WorldLayout.MazeHallYaw, "공포 미로");
-        Block(gate, "Gate_Back", new Vector3(-24.4f, 2.1f, z), new Vector3(0.4f, 4.2f, 7.6f), Mat("World_LobbyWall", new Color(0.55f, 0.65f, 0.8f)));
-        Sign(gate, "Sign_MazeWarning", new Vector3(-19.6f, 1.7f, z + 3.6f), new Vector3(1f, 0f, -0.6f).normalized, 2.6f, 1.5f, "무서움 주의!",
-            "어두워요\n무서우면 설정(☰)에서\n광장으로", 170, 100);
+        Portal(gate, "Portal_ToMaze", new Vector3(WestGateX, 0f, z), 90f, -1f, WorldLayout.MazeHallPoint, WorldLayout.MazeHallYaw, "공포 미로");
+        WestGateBack(gate, z);
+        Sign(gate, "Sign_MazeWarning", new Vector3(WestGateX + 0.6f, 1.9f, 1.5f), Vector3.right, 2.4f, 1.5f, "무서움 주의!",
+            "· 어두운 미로, 귀신 등장\n· 무서우면 설정(☰, PC: Esc)\n   → 무서움 줄이기 또는 광장으로", 170, 130);
+    }
+
+    // 문 뒤 벽 (포털을 지나쳐 걸어가지 않게): 문 바깥 4 m부터 두 문 사이 z 0까지, 두 문의 벽이 한 줄로 이어진다
+    private static void WestGateBack(Transform gate, float z)
+    {
+        var outer = z + Mathf.Sign(z) * 4f;
+        Block(gate, "Gate_Back", new Vector3(WestGateX - 2.4f, 2.1f, outer / 2f), new Vector3(0.4f, 4.2f, Mathf.Abs(outer)), Mat("World_LobbyWall", new Color(0.55f, 0.65f, 0.8f)));
     }
 
     // 설정 창 "광장으로" 버튼 (지시서 025, 모든 구역)
@@ -1235,13 +1252,12 @@ public static class WorldBuilder
     {
         var gate = new GameObject("ArenaGate").transform;
         gate.SetParent(parent, false);
-        Portal(gate, "Portal_ToArena", new Vector3(-22f, 0f, 0f), 90f, -1f, WorldLayout.ArenaHallPoint, WorldLayout.ArenaHallYaw, "물감총 경기장");
+        var z = WorldLayout.HubGatePoint.z;
+        Portal(gate, "Portal_ToArena", new Vector3(WestGateX, 0f, z), 90f, -1f, WorldLayout.ArenaHallPoint, WorldLayout.ArenaHallYaw, "물감총 경기장");
+        WestGateBack(gate, z);
 
-        // 문 뒤 벽 (포털을 지나쳐 걸어가지 않게)
-        Block(gate, "Gate_Back", new Vector3(-24.4f, 2.1f, 0f), new Vector3(0.4f, 4.2f, 7.6f), Mat("World_LobbyWall", new Color(0.55f, 0.65f, 0.8f)));
-
-        // 점수판 사본 (광장에서 다가오는 사람이 경기 상황을 본다)
-        var board = Sign(gate, "Scoreboard", new Vector3(-19.6f, 1.9f, 3.4f), new Vector3(1f, 0f, -0.6f).normalized, 3f, 2f, "물감총 경기 현황", "-", 120);
+        // 점수판 사본 (두 문 사이, 광장에서 오는 길 정면에서 경기 상황을 본다)
+        var board = Sign(gate, "Scoreboard", new Vector3(WestGateX + 0.6f, 1.9f, -1.5f), Vector3.right, 2.4f, 2f, "물감총 경기 현황", "-", 120);
         board.alignment = TextAnchor.UpperLeft;
         board.fontSize = 120;
         board.supportRichText = true;
@@ -1336,7 +1352,10 @@ public static class WorldBuilder
         Block(lobby, "Wall_S", new Vector3(midX, wallHeight / 2f, -halfZ), new Vector3(x1 - x0, wallHeight, 0.3f), wall);
 
         Sign(lobby, "Sign_Rules", new Vector3(midX, 1.5f, -halfZ + 0.2f), Vector3.forward, 2.6f, 1.6f, "물감총 규칙",
-            "· 바닥과 벽을 내 색으로 칠하면 점수(%)가 올라요\n· 맞으면 HP가 줄고 0이 되면 다운 → 위 관전석에서 준비하고 부활\n· 잉크가 떨어지면 잠깐 쉬거나 잉크 통을 주워요\n· 내 색 바닥 위에서는 잉크가 2배 빨리 차요\n· 칠해서 필살기를 채우고 A/X (PC: G)로 쓰세요\n· 무기는 맞은편 판에서 6가지 중 골라요\n· 사람 얼굴은 겨누지 않기로 약속!", 44);
+            "<b>점수</b>\n· 내 색으로 칠한 바닥·벽 넓이(%)\n· 경기 5분, 마지막 1분은 물감 폭풍\n" +
+            "<b>체력·잉크</b>\n· HP 0이면 다운 → 위쪽 관전석에서 부활\n· 잉크 보충: 잠시 쉬기 또는 잉크 통 줍기\n· 내 색 바닥 위에서는 잉크 2배 빠르게 회복\n" +
+            "<b>필살기·무기</b>\n· 칠하면 게이지 충전, 가득 차면 A/X (PC: G)\n· 무기 6종: 맞은편 판에서 선택\n" +
+            "<b>약속</b>\n· 다른 사람 얼굴 조준 금지", 110, 76);
 
         // 색 고르기 판 (북쪽 벽 안쪽 왼쪽, 2.4 × 1.6 m, 8 × 2 버튼)
         var palette = ChoicePanel(lobby, "PaintColorPanel", new Vector3(-22.4f, 1.5f, halfZ - 0.3f), 2.4f, 1.6f, "물감 색 고르기",
@@ -1899,7 +1918,7 @@ public static class WorldBuilder
             Prop(zone, $"{ArmoryProps}/Torch/Torch", new Vector3(x, 0f, -0.6f), 0f, 0.8f);
         }
         var archFront = Quaternion.Euler(0f, 20f, 0f) * Vector3.forward; // 위 아치(−5, 2.6, 20°) 앞
-        Sign(zone, "Sign_PhotoZone", new Vector3(-5f, ArchSignY, 2.6f) + archFront * ArchSignOut, archFront, 2.6f, 1f, "포토존", "A 버튼으로 카메라를 꺼내\n친구랑 같이 찍어요 (그립: 셀카)", 200, 100);
+        Sign(zone, "Sign_PhotoZone", new Vector3(-5f, ArchSignY, 2.6f) + archFront * ArchSignOut, archFront, 2.6f, 1f, "포토존", "· 카메라 꺼내기: A (왼손잡이 X)\n· 친구와 함께 촬영 · 셀카: 그립", 200, 120);
         zone.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
         return zone;
     }
@@ -2574,26 +2593,27 @@ public static class WorldBuilder
         var armory = new GameObject("ArenaLobbyDecor").transform;
         armory.SetParent(parent, false);
 
-        for (var i = 0; i < 3; i++)
+        // 아레나 문(남쪽) 길 남쪽에 한 줄: 무기 거치대 3개 + 방패, 궤짝·투구 (길 쪽 = 북쪽을 본다)
+        const float rackZ = -9.4f;
+        foreach (var (i, x, shield) in new[] { (1, -24.2f, "Wooden Shields/WoodenShield.001"), (2, -22f, "Iron Shields/IronShield.004"), (3, -19.8f, "Wooden Shields/WoodenShield.006") })
         {
-            Prop(armory, $"{ArmoryRoot}/Decorative Props/Weapon Racks/WeaponRack.00{i + 1}", new Vector3(-23f + i * 2.5f, 0f, 5.9f), 0f);
+            Prop(armory, $"{ArmoryRoot}/Decorative Props/Weapon Racks/WeaponRack.00{i}", new Vector3(x, 0f, rackZ), 180f);
+            Prop(armory, $"{ArmoryRoot}/Weapons and Shields/Shields/{shield}", new Vector3(x, 0f, rackZ + 0.55f), 180f);
         }
 
-        Prop(armory, $"{ArmoryRoot}/Decorative Props/Weapon Racks/WeaponRack.004", new Vector3(-23f, 0f, -5.9f), 180f);
-        Prop(armory, $"{ArmoryRoot}/Decorative Props/Weapon Racks/WeaponRack.005", new Vector3(-20.5f, 0f, -5.9f), 180f);
-        var chest = Prop(armory, $"{ArmoryProps}/Chest/ChestL.001 1", new Vector3(-18f, 0f, -5.9f), 180f);
-        Prop(armory, $"{ArmoryProps}/Helmet/Helmet.001", new Vector3(-18.3f, TopOf(chest), -5.9f), 160f);
-        Prop(armory, $"{ArmoryProps}/Helmet/Helmet.002", new Vector3(-17.7f, TopOf(chest), -5.9f), 200f);
-        foreach (var (x, shield) in new[] { (-24f, "Wooden Shields/WoodenShield.001"), (-21.7f, "Iron Shields/IronShield.004"), (-19.2f, "Wooden Shields/WoodenShield.006") })
-        {
-            Prop(armory, $"{ArmoryRoot}/Weapons and Shields/Shields/{shield}", new Vector3(x, 0f, 5.35f), 0f);
-        }
+        var chest = Prop(armory, $"{ArmoryProps}/Chest/ChestL.001 1", new Vector3(-17.8f, 0f, rackZ), 180f);
+        Prop(armory, $"{ArmoryProps}/Helmet/Helmet.001", new Vector3(-18.1f, TopOf(chest), rackZ), 160f);
+        Prop(armory, $"{ArmoryProps}/Helmet/Helmet.002", new Vector3(-17.5f, TopOf(chest), rackZ), 200f);
 
-        foreach (var side in new[] { -1f, 1f })
+        // 그 뒤 연습장: 과녁 · 허수아비 2 · 과녁, 양 끝에 통 (광장에서 오는 쪽 = 동쪽을 본다)
+        const float yardZ = -12.6f;
+        Prop(armory, $"{ArmoryRoot}/Decorative Props/Target/Target", new Vector3(-24.6f, 0f, yardZ), 90f);
+        Prop(armory, $"{ArmoryRoot}/Decorative Props/Combat Dummy/CombatDummy.001", new Vector3(-22.4f, 0f, yardZ), 90f);
+        Prop(armory, $"{ArmoryRoot}/Decorative Props/Combat Dummy/CombatDummy.002", new Vector3(-20.2f, 0f, yardZ), 90f);
+        Prop(armory, $"{ArmoryRoot}/Decorative Props/Target/Target", new Vector3(-18f, 0f, yardZ), 90f);
+        foreach (var (x, yaw) in new[] { (-26.4f, -40f), (-16.6f, 40f) })
         {
-            Prop(armory, $"{ArmoryRoot}/Decorative Props/Combat Dummy/CombatDummy.00{(side < 0 ? 1 : 2)}", new Vector3(-14.5f, 0f, side * 3.2f), 90f);
-            Prop(armory, $"{ArmoryRoot}/Decorative Props/Target/Target", new Vector3(-13.6f, 0f, side * 5.2f), 90f);
-            Prop(armory, $"{ArmoryRoot}/Decorative Props/Barrel/Barrel.001", new Vector3(-15.3f, 0f, side * 6.3f), side * 40f);
+            Prop(armory, $"{ArmoryRoot}/Decorative Props/Barrel/Barrel.001", new Vector3(x, 0f, yardZ), yaw);
         }
     }
 
@@ -2687,7 +2707,7 @@ public static class WorldBuilder
         (-16f, -16f, 16f, 16f),   // 광장 + 테두리 소품
         (-10f, 13f, 16f, 18f),    // 광장 북쪽 길
         (13f, -2f, 18f, 2f),      // 동쪽 길 (마을 입구까지)
-        (-25f, -2f, -13f, 2f),    // 서쪽 길
+        (-29f, -14f, -13f, 10f),  // 서쪽 길 · 갈림길 · 아레나/미로 문 · 무기 거치대 · 연습장
         (-2f, -28f, 2f, -13f),    // 남쪽 길
         (-3f, -31f, 3f, -27f),    // 남쪽 길 끝 화분
         (-2f, 16f, 2f, 30f),      // 정원 공원 가는 길
@@ -2695,8 +2715,6 @@ public static class WorldBuilder
         (11f, 39f, 16f, 42f),     // 정원 공원 동쪽 길
         (13f, 16f, 16f, 66f),     // x=14 길 (광장 북쪽 길 ~ 호수 북쪽 길)
         (-9f, -49f, 9f, -31f),    // 전시관 부지
-        (-26f, -8f, -12f, 8f),    // 아레나 입구 문 + 바깥 소품 (아레나·로비는 경기장 방으로 옮겨 빈 땅은 자연물로 채운다)
-        (-26f, 6f, -16f, 14f),    // 공포 미로 입구 (지시서 025)
         (13f, -25f, 58f, 24f),    // 마을 + 텃밭 + 포토존 (VillageCenter 33, 0을 180° 돌린 범위)
         (LakeX - LakeRadiusX - 9f, LakeZ - LakeRadiusZ - 6f, LakeX + LakeRadiusX + 4f, LakeZ + LakeRadiusZ + 6f), // 호수 + 피크닉
         (13f, 26f, 43f, 30f), (13f, 62f, 43f, 66f), // 다리 남·북쪽 연결 길
@@ -3001,9 +3019,11 @@ public static class WorldBuilder
         image.raycastTarget = false;
 
         var hasBody = !string.IsNullOrEmpty(body);
+        var bullets = hasBody && body.Contains('\n'); // 개조식 여러 줄: 본문 칸을 넓히고 왼쪽 정렬, 테두리에서 띄움
+        var split = bullets ? 0.78f : 0.62f;
         var titleText = CreateText(rect, "Title", title, titleSize, FontStyle.Bold);
         titleText.color = tool ? UiPalette.Accent : UiPalette.Ink;
-        titleText.rectTransform.anchorMin = new Vector2(0f, hasBody ? 0.62f : 0f);
+        titleText.rectTransform.anchorMin = new Vector2(0f, hasBody ? split : 0f);
         titleText.rectTransform.anchorMax = Vector2.one;
         Pad(titleText.rectTransform, 30f);
 
@@ -3011,9 +3031,10 @@ public static class WorldBuilder
         {
             var bodyText = CreateText(rect, "Body", body, bodySize, FontStyle.Normal);
             bodyText.rectTransform.anchorMin = Vector2.zero;
-            bodyText.rectTransform.anchorMax = new Vector2(1f, 0.62f);
+            bodyText.rectTransform.anchorMax = new Vector2(1f, split);
             bodyText.color = tool ? UiPalette.Text : UiPalette.Ink;
-            Pad(bodyText.rectTransform, 30f);
+            if (bullets) bodyText.alignment = TextAnchor.MiddleLeft;
+            Pad(bodyText.rectTransform, bullets ? 160f : 30f);
             return bodyText;
         }
 
@@ -3114,7 +3135,7 @@ public static class WorldBuilder
         Block(plaza, "Sign_Photo_Board", center + new Vector3(0.08f, 0f, 0f), new Vector3(0.1f, 1.4f, 2.9f), wall);
         Block(plaza, "Sign_Photo_Post", new Vector3(center.x + 0.08f, 0.45f, center.z), new Vector3(0.12f, 0.9f, 0.12f), wall);
         Sign(plaza, "Sign_Photo", center, Vector3.left, 2.8f, 1.3f, "사진 찍기",
-            "A 버튼(왼손잡이 X): 카메라 꺼내기·넣기\n트리거: 찰칵 · 그립: 셀카\n찍은 사진은 자리의 QR로 휴대폰에 받아요", 200, 100);
+            "· 카메라 꺼내기·넣기: A (왼손잡이 X)\n· 촬영: 트리거 · 셀카: 그립\n· PC: P 카메라 · 클릭 촬영 · V 셀카\n· 사진 받기: 내 자리 PC의 QR 코드", 200, 120);
     }
 
     // 광장 둘레 거울·패널·스폰만 지금 World 씬에 다시 적용한다 (MCP에서 부름, 확인 창 없음). 다른 구역은 건드리지 않는다.

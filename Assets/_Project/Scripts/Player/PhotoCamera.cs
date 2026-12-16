@@ -18,8 +18,8 @@ namespace JobExperienceWorld.Player
 {
     /// <summary>
     /// 손 카메라 (광장 구역에서만, 이 기기에서만 — 네트워크 없음).
-    /// VR: 주로 쓰는 손 A/X 꺼내기·넣기, 그 손 트리거 찰칵, 그립 셀카 전환. 데스크톱: P 꺼내기, 왼쪽 클릭 찰칵, V 셀카.
-    /// 카메라 뒷면 화면에 미리보기(두 프레임에 한 번), 찰칵하면 1280×960 JPG를 캐릭터 서버 POST /api/photos로 보낸다.
+    /// VR: 주로 쓰는 손 A/X 꺼내기·넣기, 그 손 트리거 촬영, 그립 셀카 전환. 데스크톱: P 꺼내기, 왼쪽 클릭 촬영, V 셀카.
+    /// 카메라 뒷면 화면에 미리보기(두 프레임에 한 번), 촬영하면 1280×960 JPG를 캐릭터 서버 POST /api/photos로 보낸다.
     /// 내 아바타는 평소 내 눈에 숨겨져 있어서, 사진 카메라가 그리는 동안만 보이게 하고 눈에 붙은 것(비네트·페이드)은 가린다.
     /// </summary>
     public class PhotoCamera : MonoBehaviour
@@ -178,7 +178,7 @@ namespace JobExperienceWorld.Player
             var info = _session == null ? _sessionHint : _session.group;
             if (Remaining > 0) return $"{info} · 전송 대기 {Remaining}장";
             if (_session == null) return info;
-            return info + (Desktop ? " · 클릭 찰칵 · V 셀카 · P 넣기" : " · 트리거 찰칵 · 그립 셀카 · A 넣기");
+            return info + (Desktop ? " · 클릭 촬영 · V 셀카 · P 넣기" : ControlSettings.LeftHanded ? " · 트리거 촬영 · 그립 셀카 · X 넣기" : " · 트리거 촬영 · 그립 셀카 · A 넣기");
         }
 
         private IEnumerator CheckSession(int generation)
@@ -199,12 +199,12 @@ namespace JobExperienceWorld.Player
             if (!_out || generation != _cameraGeneration) yield break;
             if (current == null || string.IsNullOrEmpty(current.sessionId) || string.IsNullOrEmpty(current.group))
             {
-                _sessionHint = current == null ? "조 확인 실패 · 다시 열어 주세요" : "촬영 중지 · 시작 후 다시 열어 주세요";
+                _sessionHint = current == null ? "촬영 조 확인 실패 · 카메라를 다시 꺼내 주세요" : "지금은 촬영 시간이 아니에요 · 안내 후 다시 꺼내 주세요";
                 _session = null;
             }
             else if (_session != null && _session.sessionId != current.sessionId)
             {
-                _sessionHint = "조가 바뀌었어요 · 다시 열어 주세요";
+                _sessionHint = "촬영 조가 바뀌었어요 · 카메라를 다시 꺼내 주세요";
                 _session = null;
             }
             else
@@ -316,7 +316,7 @@ namespace JobExperienceWorld.Player
                 if (player == null || player != NetworkPlayer.Local || player.CharacterId != characterId ||
                     LocalPlayerChoice.CharacterId != characterId)
                 {
-                    ShowStatus("캐릭터 변경 중 · 다시 찍어 주세요");
+                    ShowStatus("캐릭터 변경 중 · 다시 촬영해 주세요");
                     yield break;
                 }
 
@@ -347,7 +347,7 @@ namespace JobExperienceWorld.Player
                 yield return new WaitUntil(() => request.done);
                 if (request.hasError)
                 {
-                    ShowStatus("사진을 읽지 못했어요");
+                    ShowStatus("사진을 읽지 못했어요 · 다시 촬영해 주세요");
                     Debug.LogWarning("[PhotoCamera] 사진 읽기 실패 (AsyncGPUReadback)");
                     yield break;
                 }
@@ -358,7 +358,7 @@ namespace JobExperienceWorld.Player
                 yield return new WaitUntil(() => encode.IsCompleted);
                 if (encode.IsCanceled || encode.IsFaulted || encode.Result == null || encode.Result.Length == 0)
                 {
-                    ShowStatus("사진을 만들지 못했어요");
+                    ShowStatus("사진을 만들지 못했어요 · 다시 촬영해 주세요");
                     Debug.LogWarning($"[PhotoCamera] JPG 만들기 실패: {encode.Exception?.GetBaseException().Message}");
                     yield break;
                 }
@@ -370,7 +370,7 @@ namespace JobExperienceWorld.Player
                 _capturing = false;
             }
 
-            ShowStatus($"찰칵! 전송 대기 {Remaining}장");
+            ShowStatus($"촬영 완료 · 전송 대기 {Remaining}장");
         }
 
         private void ShowStatus(string text)

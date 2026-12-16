@@ -8,7 +8,6 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 진행 중
 | 작업 | 담당 | 시작 | 범위·메모 |
 |---|---|---|---|
-| 광장 서쪽 아레나·미로 입구 정렬 + 갈림길 · 안내판 글 개조식 | Claude | 2026-12-16 | `WorldBuilder.cs`(서쪽 입구·로비 소품·길·안내판 글)·`WorldLayout.cs`·`DebugTeleports.cs`·`World.unity`(058 끝난 뒤 다시 짓기) |
 
 ## 대기
 **작업 순서 (2026-12-14 사용자 결정, 025 미로 이번 행사에 포함):** 039 → 025 → 030 · 032 · 035 → 029 → 031 → 033 · 037 → 034 · 036 → 038 → 040. 2026-12-15 사용자 요청으로 PaintWorld 034·036·038을 먼저 완료했다. 033·037은 색칠 앱 협업 변경을 먼저 동기화한 뒤 진행한다.
@@ -29,6 +28,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| 광장 서쪽 아레나·미로 입구 갈림길 정렬 · 안내판 글 개조식·문구 다듬기(찰칵 → 촬영) | Claude | 2026-12-16 |
 | [058 관제 앱 업데이트 버튼](specs/058-server-update-button.md) | Claude | 2026-12-16 |
 | [056 미로 키우기·함정·목표 표시·레이스 삭제](specs/056-maze-traps-merge.md) · [055 전체 화면 통일](specs/055-design-unify.md) · [검증 기록](design/055-056-results.md) | Codex (정리 Claude) | 2026-12-16 |
 | [057 런처 승인 줄이기·원격 주소 변경](specs/057-launcher-simplify-remote-server.md) | Claude | 2026-12-16 |
@@ -38,9 +38,13 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [053a 아레나 순위·물감 폭풍·칭호](specs/053-arena-more-fun.md) 관찰·기획 + 구현 | Claude | 2026-12-16 |
 | [052c 레이스 새 장애물·코인·관전](specs/052-race-party-rounds.md) 술통·닭·진흙 길 | Claude | 2026-12-16 |
 | [052b 레이스 파티 3라운드 판](specs/052-race-party-rounds.md) 버티기·결승·왕관 | Claude | 2026-12-16 |
-| [052a 레이스 동시 출발 라운드](specs/052-race-party-rounds.md) 기획 안 A + 1라운드 구현 | Claude | 2026-12-16 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-16 Claude — 광장 서쪽 입구 정렬 · 안내판 개조식
+- 한 일: 광장 서쪽 길(z 0)을 x −19.5에서 남북으로 갈라 x −26의 두 문(아레나 z −6 · 미로 z 6)까지 흙길로 이음. 두 문 사이에 점수판·무서움 주의 판을 나란히 두고 뒤 벽을 한 줄로 이음. 무기 거치대·연습장은 아레나 갈래 남쪽으로 옮김(거치대 004·005 뺌). 도착점 `HubGatePoint`·`MazeGatePoint`도 옮김. 안내판 7개(아레나 입구·물감총 규칙·미로 규칙·무서움 주의·사진·포토존·탈출 성공) 글을 개조식으로 바꿈. 여러 줄 본문은 왼쪽 정렬하고 본문 칸을 넓힘(`Sign`). 오른손 고정 문구·귀신·무서움 줄이기 누락·작은 글자도 고침. 이어서 안내판·손 카메라 상태 글·PC Esc 조작표의 "찰칵"을 "촬영"으로 바꾸고 문구를 다듬음(카메라 넣기 안내는 왼손잡이면 X). `WorldBuilder.Build(false)`로 World 다시 지음. 콘솔 Error 0, 스크린샷으로 확인함.
+- 남은 일: 실제 Play·VR에서 포털 왕복과 판 글자 크기 확인.
+- 주의: 씬 NetworkObject는 그대로지만 포털 도착점이 바뀌었으므로 서버·Quest·PC 클라이언트를 같은 빌드로 맞춘다.
 
 ### 2026-12-16 Claude — 058 관제 앱 업데이트 버튼
 - 한 일: 개발 PC `tools/push_server_update.ps1`(zip + `update-info.json` + Taildrop), A PC 관제 앱 [서버 관리] "서버 업데이트" 칸·[업데이트 적용](`ServerConsoleUpdate.cs`), 적용 스크립트 `tools/server_update.ps1`(빌드 때 `Builds/Server`로 복사). 임시 폴더에서 적용·데이터 보존·중간 실패 되돌리기 확인, Unity 컴파일 오류 없음.
@@ -136,18 +140,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: World의 레이스·미로 내부만 갱신했다. 레이스 분기·선두와의 차이, 물감 5분·시작/결과·실제 다운 보상, 미로 시야·폭·두 홀의 공동 길 안내와 복귀를 구현했다. [Host Play 검증 기록](specs/046-multiplayer-play.md).
 - 남은 일: 040에서 서버·PC·Quest 동시 재빌드, 여러 대의 안내 동기화·72fps·손전등·합류 난이도와 실제 코인 적립을 확인한다.
 - 주의: NGO 동기화 필드와 RPC가 달라 구버전과 섞지 않는다. 에디터도 5분이며 빠른 결과 확인은 관제 [지금 끝내기]를 쓴다.
-
-### 2026-12-15 Claude — 042·043 학생 PC 런처·중앙 관리 구현
-- 한 일: 3D_Paninting `Launcher/`(C# net48 exe, 서명 목록 검증·설치·복구·자기 업데이트·관리 보고, xUnit 29개), 서버 `launcher_release.py`(keygen·prepare·approve·backup·restore)·`launcher_dist.py`·`launcher_management.py`·`/launcher/manage` 화면, `/download` 런처 칸. 임시 키로 런처 빌드 → 서버 승인 → 번호별 zip → 설치·실행, 관리 모드 등록·일괄 승인·업데이트 전송까지 이 PC에서 확인.
-- 남은 일: 실제 배포 키 `keygen`(서버 PC)·공개키 커밋·`build.ps1` 빌드, 실제 Unity 빌드 두 개와 학교 PC(일반 계정·SmartScreen·재부팅·자동 시작·UDP)로 042·043 확인 항목 실기 시험.
-- 주의: `Launcher/trust/release-public.json`이 없으면 `build.ps1`이 멈춘다(개발용 키를 넣지 말 것). 배포 개인키·`data/launcher/`는 배포 zip에 넣지 않는다. 3D_Paninting `.gitignore`에 `!Launcher/**/*.csproj` 추가.
-
-### 2026-12-15 Claude — 044 배포망·행사망 구분
-- 한 일: 044에 Quest 설치는 개발 PC ASUS 망(`192.168.50.31`), 행사는 행사장 공유기 망(지금 ipTIME)이라는 구분을 넣었다. Wi-Fi QR은 범위에서 빼고 사진 카드 QR을 쓰며, 서버 접속 확인은 040으로 옮겼다. 설정 `serverIp`가 개발 PC 주소면 설치를 막는 조건을 추가했다.
-- 남은 일: 행사 때 ASUS를 행사장으로 옮길 예정(확정 전)이라 `AGENTS.md`·`docs/server-pc-setup.md`의 "A PC = ASUS"는 그대로 두었다. 옮기는 순서·확인 항목은 `docs/event-1218.md` 3절. 044는 구현 대기다.
-- 주의: 이 PC의 빌드 IP 자동 적용은 꺼져 있다(APK `serverIp` = `192.168.50.100`). 공유기를 바꾸면 학생 PC 바깥 주소(config.json `serverUrl`)가 바뀐다. 공유 ZIP 경로 `/download/PaintWorldServer.zip`은 아직 열려 있다.
-
-### 2026-12-15 Codex — 042·043 보완과 044 Quest 지시서 작성
-- 한 일: 042·043에 최초 설치 검증, 관리 전환·서버 이전, 등록·취소 재전송, 게임 주소 처리를 반영했다. 044에 Quest 등록·배터리·Wi-Fi QR·무선 재연결·선택 배포·실행·종료와 검증 절차를 작성했다.
-- 남은 일: 세 지시서 모두 구현 대기다. 043은 042 이후, 044는 독립 진행할 수 있다.
-- 주의: QR은 Wi-Fi 연결용이다. 044 에디터 설치의 자동 삭제 방지는 구현 전이다. 기존 배포 스크립트는 서명 불일치·버전 하락 시 앱을 삭제할 수 있다.

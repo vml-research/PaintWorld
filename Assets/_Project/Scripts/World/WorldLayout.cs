@@ -15,16 +15,17 @@ namespace JobExperienceWorld.World
         public static readonly Vector3 ArenaHallPoint = new Vector3(-20.25f, 0.05f, 0f) + ArenaShift;
         public const float ArenaHallYaw = 270f;
 
-        /// <summary>광장 쪽 입구 앞 (광장 쪽 = 동쪽을 본다)</summary>
-        public static readonly Vector3 HubGatePoint = new Vector3(-18.5f, 0.05f, 0f);
+        // 광장 서쪽 길 끝 갈림길의 두 문 (x −26): 아레나는 남쪽 z −6, 미로는 북쪽 z 6. 나오면 문 앞 3.5 m에서 광장 쪽을 본다.
+        /// <summary>광장 쪽 아레나 입구 앞 (광장 쪽 = 동쪽을 본다)</summary>
+        public static readonly Vector3 HubGatePoint = new Vector3(-22.5f, 0.05f, -6f);
         public const float HubGateYaw = 90f;
 
-        // 공포 미로 (지시서 025): 광장 입구는 아레나 입구 북쪽 (x −22, z 10), 방은 미로 남서 모서리 = 원점 좌표로 지은 뒤 x +600.
+        // 공포 미로 (지시서 025): 방은 미로 남서 모서리 = 원점 좌표로 지은 뒤 x +600.
         public static readonly Vector3 MazeShift = new Vector3(600f, 0f, 0f);
         /// <summary>미로 입구 홀 (미로 = 북쪽을 본다)</summary>
         public static readonly Vector3 MazeHallPoint = new Vector3(4.5f, 0.05f, -6f) + MazeShift;
         public const float MazeHallYaw = 0f;
-        public static readonly Vector3 MazeGatePoint = new Vector3(-18.5f, 0.05f, 10f);
+        public static readonly Vector3 MazeGatePoint = new Vector3(-22.5f, 0.05f, 6f);
         public const float MazeGateYaw = 90f;
 
         /// <summary>운영자 "구역으로 보내기"의 도착 지점. 광장·아직 없는 방은 false (광장은 스폰 지점을 쓴다).</summary>
