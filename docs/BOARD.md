@@ -47,6 +47,11 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 남은 일: 한 판 시간(혼자·3명)은 040 리허설. 데스크톱 목표 줄 상태 전환·함정 되돌림 방향(양방향, 병 유지)·VR 형광등 Stun은 확인 기록이 없다. 서버·Quest·Windows 최종 빌드(`docs/release.md`).
 - 주의: 변경 111개가 커밋되지 않았다(지시서는 056a~d 따로 커밋을 요구했지만 이미 섞여 있음). 레이스 NetworkObject가 없어졌으니 056 이전 빌드와 섞지 않는다. 055 전후 캡처는 없다.
 
+### 2026-12-16 Claude — 런처 배포 키 생성·A PC 전송
+- 한 일: 개발 PC `build.ps1`로 실제 배포 키 생성(지문 `2295aa121249a8b8`, 개인키 `%USERPROFILE%\.paintworld`)·런처 빌드. 키 두 파일과 `Builds/Dist/PaintWorldServer_update_launcher.zip`(서버 코드·Contract·색칠 앱·Windows 클라이언트·런처, 게임 서버·data 제외)을 Taildrop으로 A PC에 보냄.
+- 남은 일: A PC에서 키 넣기·zip 덮어쓰기·`uv sync`·관리 모드 켜기·`publish`. 키 USB 백업, `Launcher/trust/release-public.json`·3D_Paninting 057 변경 커밋.
+- 주의: zip 속 색칠 앱(11-25)·Windows 클라이언트(12-14)는 최신이 아니다 → 최종 빌드 뒤 다시 `publish`(r2). 게임 서버는 A PC의 11-20 그대로.
+
 ### 2026-12-16 Claude — 057 런처 승인 줄이기·원격 주소 변경
 - 한 일: 사용자 결정대로 해시 손 대조·설치 확인 코드·기기 등록 승인을 없앴다(배포 서명은 유지). 서버는 새 런처를 바로 승인(같은 번호가 접속 중이면 "번호 중복 대기", 꺼진 예전 설치는 교체), 관리 화면 [선택 서버 주소 바꾸기] → 보고 응답 `moveServer` → 런처가 새 서버의 서명·승인 번호를 확인한 뒤 전환, 실패는 `moveResult`로 보고. `launcher_release.py publish`(준비 + 승인). 서버 pytest 173개, 런처 dotnet test 48개 통과.
 - 남은 일: 실제 서버 2대 사이 주소 변경·설치 마법사 화면은 실행해 보지 않았다. `build.ps1`이 공개키가 없으면 이 PC에서 배포 키를 만든다(스크래치로 확인) → 실제 첫 빌드 뒤 `%USERPROFILE%\.paintworld`를 A PC로 복사·USB 백업·공개키 커밋.
