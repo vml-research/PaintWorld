@@ -438,7 +438,7 @@ namespace JobExperienceWorld.Server
                 else Show(Text("invalid"), true);
             };
             Text("addresses").text = $"LAN    {(_lanIps.Length == 0 ? "주소 없음" : _lanIps)}\nHTTP 포트    {_httpPort}";
-            Btn("manage").clicked += () => OpenPage("/launcher/manage");
+            Btn("manage").clicked += () => OpenPage("/manage");
             Btn("cards").clicked += () => OpenPage("/photos/cards");
             Btn("download").clicked += () => OpenPage("/download");
             Btn("list").clicked += () => OpenPage("/api/characters");

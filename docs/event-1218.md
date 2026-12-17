@@ -30,23 +30,23 @@
 - [ ] ASUS WAN `10.50.119.78` 고정 요청 (11-18부터 남은 일)
 - [ ] 학생 PC 20대의 색칠 앱 `serverUrl` 확인 (11-18부터 남은 일)
 - [ ] A PC 환경 변수 `EVENT_WIFI_SSID`·`EVENT_WIFI_PASSWORD`·`EVENT_PUBLIC_HOST=192.168.50.100:8081` 설정 (021, 값은 문서에 쓰지 않음) + 서버 갱신 뒤 `uv sync`
-- [ ] 관제 PC [사진 카드]에서 행사 발급 → 학생 색칠 앱 20대 실행 → [새로고침] 후 자리 대조·일괄 승인. [운영 순서](server-pc-setup.md#행사-사진-qr-운영-031041) 확인. QR 공유 금지 안내, 인쇄 선택
-- [ ] 오전 촬영 시작 → 색칠 앱 [내 사진 받기]로 수령 → 교대 전 촬영 중지 → 기기별 미전송 0장 확인 → 카메라 닫기·기기 세션 종료 → 오후 촬영 시작 후 카메라 다시 열기
-- [ ] 오후 화면 QR 수령 → 촬영 중지 후 양쪽 조 전송·수령 완료 확인 → [수령 종료]로 모든 QR 만료
+- [ ] 관리 화면 [사진] 탭에서 "지금 촬영: 2026-12-18 · 1파트" 확인 (061, 발급·승인·인쇄 없음). [운영 순서](server-pc-setup.md#행사-사진-운영-061-날짜--파트)
+- [ ] 1파트 학생: 색칠 앱 [내 사진 받기]로 수령 → 교대 전 Quest 미전송 0장 확인 → [다음 파트 ▶] → 카메라 다시 꺼내기
+- [ ] 2파트 학생 수령 확인
 
 ## 4. 최종 배포 (지시서를 다 한 뒤)
 순서·명령·검사는 [`docs/release.md`](release.md). 런처(042)를 이번 행사에 쓸지 먼저 정한다.
 - [x] Quest APK 재빌드(릴리스 키) — **2026-12-17 13:41 (059 포함)**, `[BuildScript] 릴리스 키로 서명` 확인, APK 안 config `192.168.50.100:7777/8081`, sha256 `17aa75cfecf6707a…`. 12-16 17:41 APK는 059 이전이라 쓰지 않는다
-- [ ] 모든 Quest에 설치 (`Tools/Build/Quest Devices`, config 칸 비움)
+- [ ] 모든 Quest에 설치 (`Tools/Build/Quest Devices`, config 칸 비움) — 12-17 14:06 Quest 3 1대(`2G0YC5ZH1G03C2`) 설치(APK 해시 일치, config `192.168.50.100`). 개발 PC 임시 서버로 시험: 타이틀 목록·캐릭터 4명 다운로드·게임 접속·캐릭터 변경 정상, 예외 0
 - [x] 게임 서버 빌드 — 2026-12-17 (059 포함)
 - [x] Windows 클라이언트 빌드 + `GameClient_{n}.zip` 배포 확인 (022) — 2026-12-17, 푼 업데이트 zip의 임시 서버(8091)에서 `GameClient_7.zip` 받기, 푼 게임 서버 + 클라이언트 7: 타이틀 새 로고·목록 사진 → 월드 접속·광장 패널 사진·거울 확인, 예외 0
 - [x] 색칠 앱 빌드 — 2026-12-17 (059 포함), `PaintApp_7.zip` 받기 확인
 - [x] 업데이트 zip `Builds/Dist/PaintWorldServer_update_20261217-1347.zip`(233 MB, PaintWorld `8e4e0b6+`·3D_Paninting `b03d299+`, sha256 `2d3bd145a6316012…`) — 필수 파일 있음·data/.venv/로그/키 없음, 푼 서버에 사진 붙은 업로드 → 목록 `preview`·`/characters/7/preview.png` 200. **12-16 17:42 zip은 059 이전이라 쓰지 않는다**
-- [ ] 업데이트 zip → A PC (`tools/push_server_update.ps1`로 Taildrop 또는 USB) → 덮어쓰기·`uv sync`·`launcher_release.py publish` (`docs/release.md` 3단계)
+- [ ] 업데이트 zip → A PC (12-17 `20261217-1347.zip` Taildrop 보냄, A PC 적용은 미확인) (`tools/push_server_update.ps1`로 Taildrop 또는 USB) → 덮어쓰기·`uv sync`·`launcher_release.py publish` (`docs/release.md` 3단계)
 
 ## 5. 리허설 (행사 전)
 - [ ] 학생 PC 1대로 게임 접속, 경기장·미로 한 바퀴
-- [ ] 학생 PC [내 사진 받기] → ① Wi-Fi → ② 사진 저장·ZIP 확인 (안드로이드·아이폰 각 1대). 오전 7·8번, 오후 7번 분리와 재시작·종료 결과를 040에 기록
+- [ ] 학생 PC [내 사진 받기] → ① Wi-Fi → ② 사진 저장·ZIP 확인 (안드로이드·아이폰 각 1대). 1파트 7·8번, 2파트 7번 분리와 서버 재시작 뒤 QR 결과를 040에 기록
 - [ ] Quest 여러 대 동시 접속, 72fps 확인 (거울 5개·미로 손전등·안개)
 - [ ] 광장 거울 줄: Quest에서 거울 높이(0.4~1.6 m)·패널(1.85~2.65 m) 누르기 편한지
 - [ ] Quest 두 대가 다른 거울 앞에서 각각 자기 모습을 보는지와 양쪽 눈의 거울 전환 확인

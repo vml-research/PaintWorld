@@ -48,8 +48,46 @@ namespace JobExperienceWorld.Network
         private float _connectionDeadline = float.PositiveInfinity;
         private bool _delayed, _recoveryPending, _connected;
 
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // 관제 앱이 두 번 켜지면 두 번째 창은 UDP 7777을 못 잡고 "꺼짐"만 보였다 (2026-12-17). PC당 게임 서버 하나.
+        private static System.Threading.Mutex _serverMutex;
+        private static bool _duplicateServer;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void EnsureSingleServer()
+        {
+            if (!IsServerLaunch()) return;
+            try
+            {
+                _serverMutex = new System.Threading.Mutex(true, "PaintWorld.GameServer", out var created);
+                if (created) return;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Network] 서버 중복 확인 실패, 그대로 시작: {e.Message}");
+                return;
+            }
+
+            _duplicateServer = true;
+            Debug.LogError("[Network] 게임 서버가 이미 실행 중이라 이 창은 닫는다.");
+            if (!Application.isBatchMode)
+            {
+                MessageBoxW(IntPtr.Zero, "게임 서버(관제 앱)가 이미 켜져 있어요.\n작업 표시줄에서 먼저 켠 창을 찾아 주세요.\n이 창은 닫힙니다.",
+                    "PaintWorld 서버", 0x30); // MB_ICONWARNING
+            }
+
+            Application.Quit();
+        }
+#else
+        private static bool _duplicateServer => false;
+#endif
+
         private IEnumerator Start()
         {
+            if (_duplicateServer) yield break;
             _networkManager = GetComponent<NetworkManager>();
             _role = ResolveRole();
             // 진단: Windows 빌드도 Quest와 같은 Mobile 품질(렌더러)을 써야 화면이 같다.

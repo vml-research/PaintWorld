@@ -26,6 +26,9 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 ## 최근 완료 (10개 유지)
 | 지시서·작업 | 담당 | 날짜 |
 |---|---|---|
+| [061 사진 관리 단순화: 날짜 + 파트, 승인·카드 삭제](specs/061-photo-parts.md) | Claude | 2026-12-17 |
+| [060 관리 화면 개선·코인 조회·사진 카드와 스캔 바로가기](specs/060-manage-dashboard.md) | Codex | 2026-12-17 |
+| 관제 앱 중복 실행 막기(Mutex) · 관리 화면 [캐릭터]·[사진] 탭 · A PC 현장 문제 2건 문서화 | Claude | 2026-12-17 |
 | [059 캐릭터 미리보기 사진·로고 Paint World](specs/059-character-preview-logo.md) | Claude | 2026-12-17 |
 | [045 내 사진 받기 번호 골라 받기](specs/045-photo-number-select.md) | Claude | 2026-12-16 |
 | [037 색칠 앱 장식 누락 안내](specs/037-paint-upload-warning.md) | Claude | 2026-12-16 |
@@ -33,11 +36,39 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | 광장 서쪽 아레나·미로 입구 갈림길 정렬 · 안내판 글 개조식·문구 다듬기(찰칵 → 촬영) | Claude | 2026-12-16 |
 | [058 관제 앱 업데이트 버튼](specs/058-server-update-button.md) | Claude | 2026-12-16 |
 | [056 미로 키우기·함정·목표 표시·레이스 삭제](specs/056-maze-traps-merge.md) · [055 전체 화면 통일](specs/055-design-unify.md) · [검증 기록](design/055-056-results.md) | Codex (정리 Claude) | 2026-12-16 |
-| [057 런처 승인 줄이기·원격 주소 변경](specs/057-launcher-simplify-remote-server.md) | Claude | 2026-12-16 |
-| 배포 검토·[절차 문서](release.md) | Claude | 2026-12-16 |
-| [055·056 설계 검토](design/055-056-review.md) · 300시드 비교와 [목표 표시 시안](design/055-056-preview.html) | Codex | 2026-12-16 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-17 Claude — 061 사진 관리 단순화 (날짜 + 파트)
+- 한 일: 3D_Paninting 서버 `photo_sessions.py`를 `PhotoParts`로 교체(발급·승인·카드·중지·종료 삭제, 업로드 키·열람 코드는 `data/photo_parts.json` 비밀값으로 계산, `data/photos/{날짜}/{파트}/`), `POST /api/photos/part`, `/photos/cards` → `/manage?tab=photos`, 관리 화면 [사진] 탭 날짜·파트 선택 + [◀ 이전 파트]·[다음 파트 ▶] + Wi-Fi 설정 경고. 색칠 앱·Quest 응답 모양은 그대로라 앱 재빌드 없음. pytest 183 통과, 임시 서버 curl·headless Chrome 화면 확인.
+- 남은 일: 서버 업데이트 zip(`push_server_update.ps1`) → A PC [업데이트 적용] → 색칠 앱 [내 사진 받기]·휴대폰 수령 실기 확인. 관제 앱 버튼 이름 "사진 카드"는 그대로(바꾸려면 게임 서버 재빌드).
+- 주의: PC 승인이 없어 번호만 알면 누구나 그 번호 QR을 받음(사용자 결정). `photo_parts.json`을 지우면 이미 준 QR이 안 열림. 예전 `photo_sessions.json`은 더 안 읽음.
+
+### 2026-12-17 Claude — A PC 업데이트 전송 (060·Mutex 포함)
+- 한 일: 게임 서버 다시 빌드(18:34, Mutex·"관리 화면" 버튼 반영) → `push_server_update.ps1` → `PaintWorldServer_update_20261217-1835.zip`(233 MB) Taildrop 전송.
+- 남은 일: A PC 관제 앱 [서버 관리] → [업데이트 적용], 이후 `/manage` [코인] 탭·관제 앱 두 번 실행 막힘 확인. 미커밋 변경 커밋.
+- 주의: zip은 두 저장소 미커밋 상태(`a23bbf4+`·`b03d299+`)로 만듦. Windows 클라이언트·색칠 앱·런처는 다시 빌드하지 않음(바뀐 코드 없음).
+
+### 2026-12-17 Codex — 060 관리 화면·코인 조회
+- 한 일: Claude의 미커밋 `/manage` 변경 위에 PC 요약 필터·작은 창 대응·캐릭터 검색·사진 첫 선택 수정·[코인]과 관리 전용 GET `/api/points`·사진 카드와 스캔 새 탭 링크를 추가했다. 서버 pytest 187개와 임시 서버 Chrome 확인을 통과했다.
+- 남은 일: 040에서 최신 서버 업데이트 묶음을 만들어 A PC에 반영하고 실제 PC·코인 갱신을 확인한다.
+- 주의: 코인은 장식 예산 합계다. 5초마다 조회하며 적립 전송에 최대 한 주기(10초)가 더 걸릴 수 있다. 로그는 관제 앱에 유지했다.
+
+### 2026-12-17 Claude — 관리 화면 [캐릭터]·[사진] 탭
+- 한 일: `/launcher/manage`에 [캐릭터](번호·별명·미리보기 사진)·[사진](행사·조·번호 필터, 번호별 묶음, 클릭하면 원본) 탭, `?tab=photos`로 바로 열기. 새 API `GET /api/photos/manage/{경로}`(require_manage, `PhotoStore.file_at` 경로 검사), `GET /api/photos`에 `current`. 아래 항목의 `/characters` 단독 페이지는 지움. pytest 185 통과, 임시 데이터로 화면 확인.
+- 남은 일: A PC 반영(업데이트 zip). 후보: 코인 표 탭, 사진 카드·스캔 화면 바로가기.
+- 주의: [사진] 탭은 모든 학생 사진을 열람 코드 없이 보여 줌 → `127.0.0.1` 주소로만 열림(관리 화면과 같은 조건).
+- 추가(같은 날): 관리 화면 주소 `/launcher/manage` → **`/manage`**(자산 `/manage.js`·`.css`, 예전 주소는 307로 넘김, API `/api/launcher/manage/*`는 그대로). 관제 앱 버튼 "학생 PC 관리" → "관리 화면". 060(Codex)과 같은 파일이라 Claude는 여기서 멈춤.
+
+### 2026-12-17 Claude — 관제 앱 중복 막기 · `/characters` 페이지
+- 한 일: `NetworkBootstrap.EnsureSingleServer`(Windows 빌드만, Mutex `PaintWorld.GameServer`, 두 번째 서버는 안내 창 후 종료). 3D_Paninting `GET /characters` + `static/characters.html`(번호·별명·미리보기 사진, 5초 갱신) + 테스트. pytest 185 통과, 에디터·Windows 플레이어 스크립트 컴파일 오류 0.
+- 남은 일: 게임 서버 다시 빌드 → `push_server_update.ps1` → A PC [업데이트 적용]. 사진 QR은 A PC 환경 변수 `EVENT_WIFI_SSID`·`EVENT_WIFI_PASSWORD`·`EVENT_PUBLIC_HOST` 설정 후 관제 앱 재시작(코드 아님).
+- 주의: 중복 막기는 실제 빌드로 두 번 켜 보지 않음. `/characters`는 누구나 열 수 있음(`/api/characters`와 같은 정보).
+
+### 2026-12-17 Claude — A PC 현장 문제 문서화
+- 한 일: 관제 앱 두 개 실행으로 게임 서버 "꺼짐"(UDP 7777 중복), 런처 [시작하기] "대기 중" = 체험 단계 "준비"를 `docs/server-pc-setup.md` "문제가 생기면" 표에 추가. 사용자가 A PC에서 둘 다 해결 확인.
+- 남은 일: 없음 (코드 변경 없음).
+- 주의: 관제 앱 중복 실행을 막는 코드는 없다 — 두 번째 창은 7777을 못 잡고 "꺼짐"으로만 보인다.
 
 ### 2026-12-17 Claude — 040 059 포함 다시 빌드
 - 한 일: 059 커밋(PaintWorld `8e4e0b6`, 3D_Paninting `b03d299`) 뒤 게임 서버·Windows 클라이언트·Quest APK(13:41, 릴리스 키)·색칠 앱 다시 빌드, `Builds/Dist/PaintWorldServer_update_20261217-1347.zip`. 푼 zip으로 받기·사진 업로드·게임 접속(로고·목록 사진·광장 패널 사진·거울) 확인.
@@ -118,23 +149,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: 데스크톱 클라이언트 2개로 기존 코스를 관찰하고 기획안 A(탈락형 3라운드, 탈락자는 유령으로 계속)를 승인받아 지시서에 기록. 052a로 동시 출발 레이스 1라운드(`RaceParty`·`RacePartyRules`·출발 문·서버 순위·유령 색·VR 맞음 = 잠깐 멈춤·날아가는 아바타·관제 버튼)를 만들고 Host + 클라이언트 3개로 한 판 흐름을 확인했다. EditMode 19/19.
 - 남은 일: 052b 버티기·결승·3라운드 판, 052c 새 장애물·코인·관전 모드. VR 기기에서 멈춤·비네트 느낌, 머리 가까운 아바타 숨김, 사람 플레이 시간(120초·20초 유예) 확인.
 - 주의: 새 씬 NetworkObject `RaceParty`가 생겨 12/18 배포본과 섞지 않는다. 레이스 방만 다시 지을 때는 저장된 World에서 `WorldBuilder.ApplyRaceInterior()`. Windows 빌드 때 `Mobile_RPAsset` 등 설정 파일이 바뀌어 되돌렸다.
-
-### 2026-12-15 Claude — 051 디자인 기반
-- 한 일: `Tokens.uss` 색 묶음을 런처 색 하나로 합치고 USS 3종을 따라가게 했다. uGUI·OnGUI용 `Scripts/UI/UiPalette.cs`와 같은 값인지 보는 EditMode `UiPaletteTests`(2/2 통과), `docs/design/ui-guide.md`(결정: VR 판 = 혼합, 글꼴 = 웹만 Pretendard), 개인 스킬 `game-ui/references/vr.md`를 만들었다. 관제·관전·데스크톱 메뉴 전후 캡처 비교 완료([기록](specs/051-design-foundation.md)).
-- 남은 일: VR 판 실제 모양·웹 글꼴은 055에서. 관전 강조색 `#70ccff`는 040·055에서 프로젝터 실물로 확인한다.
-- 주의: 색을 바꿀 때는 `Tokens.uss`와 `UiPalette.cs`를 함께 고친다(한쪽만 고치면 테스트 실패). `Library/Captures051/`에 캡처가 있다(git 무시). Play 뒤 바뀐 `Pretendard-*-SDF.asset`을 에디터가 켜진 채 `git checkout`하면 UI Toolkit 글자 그리기가 깨진다(`MeshGenerator.DrawText` NullReferenceException, 에디터 재시작으로 복구). 글꼴은 에디터를 닫고 되돌린다.
-
-### 2026-12-15 Claude — 디자인·콘텐츠 개편 지시서 051~055
-- 한 일: 사용자 순서대로 지시서를 썼다. 051 디자인 기반 → 052 레이스 파티 라운드 → 053 아레나 → 054 미로 협동·귀신 → 055 디자인 마무리. 052~054는 기획 → 사용자 승인 → 구현 → 검증 순서다.
-- 남은 일: 052는 024 결정("동시 출발 안 함"), 054는 025 결정("긴장감만")을 바꾸므로 시작할 때 사용자에게 다시 확인한다.
-- 주의: 이 PC는 집 PC 역할이다(`docs/dev-setup.md`). 동기화 필드가 바뀌면 12/18 행사 배포본(040)과 섞이지 않게 한다.
-
-### 2026-12-15 Claude — 새 PC 작업 준비 문서
-- 한 일: 로컬 전용 `AGENTS.md`의 git 사본 `docs/agent-rules.md`와 새 PC 준비 문서 `docs/dev-setup.md`(브랜치·설치 프로그램·로컬 파일 복원·저장소 밖 키·MCP 연결·확인 절차)를 만들고 README에 연결했다.
-- 남은 일: 다른 PC에서 `docs/dev-setup.md` 순서대로 준비해 보고 빠진 것을 채운다.
-- 주의: `AGENTS.md`를 고치면 `Copy-Item AGENTS.md docs/agent-rules.md`로 사본도 덮어써 커밋한다(AGENTS.md 본문에도 적음).
-
-### 2026-12-15 Codex·Claude — 050 서버 관제 앱 UI·UX
-- 한 일: Codex가 관제 앱을 UI Toolkit으로 다시 만들고 접속자·경기 운영·서버 관리·로그 탭으로 나눴다. 마지막 접속자가 나갈 때 공지 초안이 남는 것까지 확인했다. 사용량 소진 뒤 Claude가 `Builds/Verify050` 빌드 성공·콘솔 0건을 확인하고 [기록](specs/050-server-console.md)을 마무리했다.
-- 남은 일: 040에서 `Builds/Verify050/서버_관제.bat`(또는 최종 서버 빌드)을 실행해 창 배치·탭·확인창과 클라이언트 접속 상태를 확인한다.
-- 주의: Play 중 `Pretendard-*-SDF.asset`에 커닝 정보가 쌓여 수만 줄짜리 변경이 생긴다. 커밋하지 말고 되돌린다. `Title_Fade.mat` 렌더 큐가 또 3000으로 바뀌어 4000으로 원복했다.

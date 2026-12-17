@@ -103,7 +103,7 @@
                 <ui:ScrollView name="server" class="fill hidden">
                     <ui:Label text="운영 바로가기" class="title heading"/>
                     <ui:VisualElement class="line">
-                        <ui:Button name="manage" text="학생 PC 관리" class="action equal primary"/>
+                        <ui:Button name="manage" text="관리 화면" class="action equal primary"/>
                         <ui:Button name="cards" text="사진 카드" class="action equal"/>
                         <ui:Button name="download" text="다운로드" class="action equal"/>
                     </ui:VisualElement>
