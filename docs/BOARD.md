@@ -41,7 +41,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 
 ### 2026-12-17 Claude — 061 사진 관리 단순화 (날짜 + 파트)
 - 한 일: 3D_Paninting 서버 `photo_sessions.py`를 `PhotoParts`로 교체(발급·승인·카드·중지·종료 삭제, 업로드 키·열람 코드는 `data/photo_parts.json` 비밀값으로 계산, `data/photos/{날짜}/{파트}/`), `POST /api/photos/part`, `/photos/cards` → `/manage?tab=photos`, 관리 화면 [사진] 탭 날짜·파트 선택 + [◀ 이전 파트]·[다음 파트 ▶] + Wi-Fi 설정 경고. 색칠 앱·Quest 응답 모양은 그대로라 앱 재빌드 없음. pytest 183 통과, 임시 서버 curl·headless Chrome 화면 확인.
-- 남은 일: 서버 업데이트 zip(`push_server_update.ps1`) → A PC [업데이트 적용] → 색칠 앱 [내 사진 받기]·휴대폰 수령 실기 확인. 관제 앱 버튼 이름 "사진 카드"는 그대로(바꾸려면 게임 서버 재빌드).
+- 남은 일: A PC [업데이트 적용](`PaintWorldServer_update_20261217-1855.zip` 전송함, 커밋 PaintWorld `0d136fd`·3D_Paninting `cec9ffa`) → 색칠 앱 [내 사진 받기]·휴대폰 수령 실기 확인. 관제 앱 버튼 이름 "사진 카드"는 그대로(바꾸려면 게임 서버 재빌드).
 - 주의: PC 승인이 없어 번호만 알면 누구나 그 번호 QR을 받음(사용자 결정). `photo_parts.json`을 지우면 이미 준 QR이 안 열림. 예전 `photo_sessions.json`은 더 안 읽음.
 
 ### 2026-12-17 Claude — A PC 업데이트 전송 (060·Mutex 포함)
