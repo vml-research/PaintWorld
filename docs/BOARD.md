@@ -15,7 +15,7 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 
 | 지시서 | 담당 | 메모 |
 |---|---|---|
-| [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | Claude | 12-16 17:42 묶음은 059 이전이라 **다시 빌드 필요** · 남은 것: 재빌드, A PC 반영, Quest 설치, 현장·리허설 |
+| [040 행사 최종 빌드·배포 묶음 검증과 리허설](specs/040-event-release-check.md) | Claude | 묶음 제작 완료(12-17 13:47 zip·13:41 APK, 059 포함) · 남은 것: A PC 반영, Quest 설치, 현장·리허설 |
 | [044 Quest 일괄 관리와 무선 배포](specs/044-quest-device-management.md) | 누구나 | 042·043과 독립 · 개발 PC ASUS 망에서 배포(행사장 망과 분리) · USB/무선 중복 제거·선택 설치·실행·종료 |
 
 ## 검토 대기 (`구현 완료`)
@@ -38,6 +38,11 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 | [055·056 설계 검토](design/055-056-review.md) · 300시드 비교와 [목표 표시 시안](design/055-056-preview.html) | Codex | 2026-12-16 |
 
 ## 인계 기록 (최신이 위, 20개 넘으면 오래된 것 삭제)
+
+### 2026-12-17 Claude — 040 059 포함 다시 빌드
+- 한 일: 059 커밋(PaintWorld `8e4e0b6`, 3D_Paninting `b03d299`) 뒤 게임 서버·Windows 클라이언트·Quest APK(13:41, 릴리스 키)·색칠 앱 다시 빌드, `Builds/Dist/PaintWorldServer_update_20261217-1347.zip`. 푼 zip으로 받기·사진 업로드·게임 접속(로고·목록 사진·광장 패널 사진·거울) 확인.
+- 남은 일: zip → A PC 적용(처음 한 번 손으로)·`uv sync`·런처 `publish`, Quest 모두 설치, 학생 PC 게임 다시 받기, 리허설. 이미 올린 캐릭터는 다시 보내야 사진이 생김.
+- 주의: 12-16 APK·zip은 쓰지 않는다. `Title_Fade.mat`·`Pretendard-*-SDF.asset` 변경은 Play·빌드 부산물이라 커밋하지 않는다.
 
 ### 2026-12-17 Claude — 059 미리보기 사진·로고
 - 한 일: 색칠 앱이 앞모습 244×270 PNG를 `preview`로 함께 올리고 서버가 저장·목록 `preview` URL, VR 타이틀 목록·광장 패널(가운데·이전·다음)에 사진. 타이틀 로고 "PAINT WORLD"로 교체(AI 생성, 같은 크기·meta).
@@ -133,8 +138,3 @@ Claude Code·Codex가 함께 보는 현황판. 규칙은 `AGENTS.md` "작업 방
 - 한 일: Codex가 관제 앱을 UI Toolkit으로 다시 만들고 접속자·경기 운영·서버 관리·로그 탭으로 나눴다. 마지막 접속자가 나갈 때 공지 초안이 남는 것까지 확인했다. 사용량 소진 뒤 Claude가 `Builds/Verify050` 빌드 성공·콘솔 0건을 확인하고 [기록](specs/050-server-console.md)을 마무리했다.
 - 남은 일: 040에서 `Builds/Verify050/서버_관제.bat`(또는 최종 서버 빌드)을 실행해 창 배치·탭·확인창과 클라이언트 접속 상태를 확인한다.
 - 주의: Play 중 `Pretendard-*-SDF.asset`에 커닝 정보가 쌓여 수만 줄짜리 변경이 생긴다. 커밋하지 말고 되돌린다. `Title_Fade.mat` 렌더 큐가 또 3000으로 바뀌어 4000으로 원복했다.
-
-### 2026-12-15 Codex — 049 런처 다운로드 페이지
-- 한 일: /download에 런처 배너·공통 PC 번호 선택·파일명 확인·설치 안내를 적용했다. 서버 테스트 35개와 Chrome에서 4종 모의 파일 다운로드 및 6개 화면 폭을 [확인했다](specs/049-launcher-download.md).
-- 남은 일: 040에서 학생 PC의 실제 서버 주소로 접속해 브라우저 다운로드 정책과 설치 과정을 확인한다.
-- 주의: 서버 갱신 때 main.py와 Server/static의 다운로드 HTML·CSS·JS 및 그림 두 장을 함께 반영한다. 운영 배포 없음.

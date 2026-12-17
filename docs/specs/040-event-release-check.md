@@ -49,3 +49,9 @@
 - zip의 `+`: PaintWorld는 Play·빌드 때 바뀐 `Pretendard-*-SDF.asset`(커밋 금지, 에디터를 닫고 되돌림)과 현황판, 3D_Paninting은 빌드가 넣은 `ProjectSettings.asset` `preloadedAssets`(Input System, event-1218 §2 결정 대기). 코드 변경 아님.
 - 주의: Meta XR SDK Immersive Debugger(DevAgent)가 모든 빌드에 개발 PC 주소 `192.168.50.31`과 Meta 원격 에이전트 토큰을 넣는다(`DevAgentBuildProcessor`, SDK 기본 동작, 이전 빌드도 같음). 개발 PC의 그 서버(포트 48735)는 꺼져 있고 자동 시작도 꺼짐 → 행사 중 Meta "AI Agent Bridge"를 켜지 않는다.
 - 남은 것(미확인, 배포 완료 아님): A PC 반영·`uv sync`·런처 publish, Quest 설치, 학생 PC 다운로드·학교망 UDP, 관제 이동·라운드, 사진 QR 휴대폰 수령(037·045 실기 포함), Quest 여러 대 72fps.
+
+## 진행 기록 (2026-12-17 Claude) — 059 포함 다시 빌드
+- 059(미리보기 사진·로고)를 커밋(PaintWorld `8e4e0b6`, 3D_Paninting `b03d299`)한 뒤 게임 서버·Windows 클라이언트·Quest APK(13:41, 릴리스 키)·색칠 앱을 다시 빌드하고 `Builds/Dist/PaintWorldServer_update_20261217-1347.zip`(`-NoSend`)을 만들었다. 런처는 바뀌지 않아 기존 빌드를 넣었다.
+- 확인: zip 필수·금지 파일, 임시 서버 8091에서 `PaintApp_7.zip`·`GameClient_7.zip` 받기, 사진 붙은 업로드 → `preview` 200, 푼 게임 서버 + 클라이언트 7로 타이틀 로고·목록 사진 → 월드 접속·광장 패널 사진·거울, 예외 0.
+- 12-16 17:41 APK·17:42 zip은 059 이전이라 쓰지 않는다. 남은 것은 그대로(A PC 반영, Quest 설치, 학생 PC 게임 다시 받기, 리허설).
+

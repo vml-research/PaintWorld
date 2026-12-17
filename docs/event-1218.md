@@ -36,12 +36,12 @@
 
 ## 4. 최종 배포 (지시서를 다 한 뒤)
 순서·명령·검사는 [`docs/release.md`](release.md). 런처(042)를 이번 행사에 쓸지 먼저 정한다.
-- [x] Quest APK 재빌드(릴리스 키) — 2026-12-16 17:41, 서명 인증서 = 키스토어 `08c74b10…7ec9`, APK 안 config `192.168.50.100:7777/8081`, sha256 `8d0af0f0c6d31e93…`
+- [x] Quest APK 재빌드(릴리스 키) — **2026-12-17 13:41 (059 포함)**, `[BuildScript] 릴리스 키로 서명` 확인, APK 안 config `192.168.50.100:7777/8081`, sha256 `17aa75cfecf6707a…`. 12-16 17:41 APK는 059 이전이라 쓰지 않는다
 - [ ] 모든 Quest에 설치 (`Tools/Build/Quest Devices`, config 칸 비움)
-- [x] 게임 서버 빌드 (`Tools/Build/Build Server (Windows)`) — 2026-12-16 17:30
-- [x] Windows 클라이언트 빌드 + `GameClient_{n}.zip` 배포 확인 (022) — 17:34, 푼 업데이트 zip의 임시 서버(8091)에서 `GameClient_7.zip` 받아 실행 → 같은 빌드 게임 서버 접속·캐릭터 7 장식 표시 확인
-- [x] 색칠 앱 빌드 (`3D_Paninting` `Tools/Build/Paint App (Windows)`) — 17:37, `PaintApp_7.zip` 받기·config(studentId 07, 접속 주소) 확인
-- [x] 업데이트 zip `Builds/Dist/PaintWorldServer_update_20261216-1742.zip`(233 MB, PaintWorld `6d84846+`·3D_Paninting `e1d8d11+`, sha256 `d4c339613b3f08cf…`) — 필수 파일 있음·data/.venv/로그/키 없음·장식 29개·기본 100·스캔 50 확인. 예전 zip은 `PaintWorldServer_update_1120.zip`, 예전 APK는 `app-20261216-1605.apk`로 보관
+- [x] 게임 서버 빌드 — 2026-12-17 (059 포함)
+- [x] Windows 클라이언트 빌드 + `GameClient_{n}.zip` 배포 확인 (022) — 2026-12-17, 푼 업데이트 zip의 임시 서버(8091)에서 `GameClient_7.zip` 받기, 푼 게임 서버 + 클라이언트 7: 타이틀 새 로고·목록 사진 → 월드 접속·광장 패널 사진·거울 확인, 예외 0
+- [x] 색칠 앱 빌드 — 2026-12-17 (059 포함), `PaintApp_7.zip` 받기 확인
+- [x] 업데이트 zip `Builds/Dist/PaintWorldServer_update_20261217-1347.zip`(233 MB, PaintWorld `8e4e0b6+`·3D_Paninting `b03d299+`, sha256 `2d3bd145a6316012…`) — 필수 파일 있음·data/.venv/로그/키 없음, 푼 서버에 사진 붙은 업로드 → 목록 `preview`·`/characters/7/preview.png` 200. **12-16 17:42 zip은 059 이전이라 쓰지 않는다**
 - [ ] 업데이트 zip → A PC (`tools/push_server_update.ps1`로 Taildrop 또는 USB) → 덮어쓰기·`uv sync`·`launcher_release.py publish` (`docs/release.md` 3단계)
 
 ## 5. 리허설 (행사 전)
