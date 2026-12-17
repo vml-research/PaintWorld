@@ -163,7 +163,7 @@ namespace JobExperienceWorld.Title
             }
 
             _everLoaded = true;
-            var signature = string.Join("|", list.Select(c => $"{c.id}:{c.name}"));
+            var signature = string.Join("|", list.Select(c => $"{c.id}:{c.name}:{c.preview}")); // 미리보기 버전이 바뀌면 새 사진
             if (signature != _listSignature)
             {
                 // ID·이름이 그대로면 버튼을 다시 만들지 않는다 (누르는 중인 포인터가 끊기지 않게).
@@ -204,6 +204,7 @@ namespace JobExperienceWorld.Title
                     label.text = DisplayName(id);
                 }
 
+                AddPreview(button, label, character);
                 _buttons[id] = button;
             }
 
@@ -346,6 +347,40 @@ namespace JobExperienceWorld.Title
                     pair.Value.GetComponentInChildren<Text>().color = chosen ? UiPalette.Accent : UiPalette.Text;
                 }
             }
+        }
+
+        // 지시서 059: 버튼(320×165) 왼쪽에 앞모습 사진, 오른쪽에 "7번 / 별명". 사진이 없으면 빈 칸.
+        private static void AddPreview(Button button, Text label, CharacterSummary character)
+        {
+            var rect = new GameObject("Preview", typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(button.transform, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
+            rect.sizeDelta = new Vector2(126f, 140f); // 사진 244×270과 같은 비율
+            rect.anchoredPosition = new Vector2(10f, 0f);
+            var image = rect.gameObject.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            image.color = UiPalette.Surface;
+
+            if (label != null)
+            {
+                label.rectTransform.anchorMin = Vector2.zero;
+                label.rectTransform.anchorMax = Vector2.one;
+                label.rectTransform.offsetMin = new Vector2(146f, 8f);
+                label.rectTransform.offsetMax = new Vector2(-8f, -8f);
+                label.text = string.IsNullOrEmpty(character.name) ? $"{character.id}번" : $"{character.id}번\n{character.name}";
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 20;
+                label.resizeTextMaxSize = label.fontSize;
+            }
+
+            CharacterService.Instance.LoadPreview(character, texture =>
+            {
+                if (image != null && texture != null)
+                {
+                    image.texture = texture;
+                    image.color = Color.white;
+                }
+            });
         }
 
         private string DisplayName(int id) =>

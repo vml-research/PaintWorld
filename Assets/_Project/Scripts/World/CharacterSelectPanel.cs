@@ -33,6 +33,10 @@ namespace JobExperienceWorld.World
 
         private readonly List<int> _ids = new List<int>();
         private readonly Dictionary<int, string> _names = new Dictionary<int, string>();
+        private readonly Dictionary<int, CharacterSummary> _summaries = new Dictionary<int, CharacterSummary>();
+        // 지시서 059: 이전·지금·다음 카드의 앞모습 사진 (실행 중에 만든다, 씬은 그대로)
+        private RawImage _currentImage, _previousImage, _nextImage;
+        private readonly Dictionary<RawImage, int> _imageIds = new Dictionary<RawImage, int>();
         private NetworkPlayer _boundPlayer;
         private Coroutine _refreshRoutine;
         private string _listSignature;
@@ -57,6 +61,7 @@ namespace JobExperienceWorld.World
                 _refreshButton.onClick.AddListener(Refresh);
             }
 
+            BuildPreviewImages();
             Render();
             SetStatus("서버 접속 중...");
         }
@@ -148,7 +153,7 @@ namespace JobExperienceWorld.World
                 yield break;
             }
 
-            var signature = string.Join("|", list.Select(c => $"{c.id}:{c.name}"));
+            var signature = string.Join("|", list.Select(c => $"{c.id}:{c.name}:{c.preview}")); // 미리보기 버전이 바뀌면 새 사진
             if (signature == _listSignature)
             {
                 yield break;
@@ -157,9 +162,12 @@ namespace JobExperienceWorld.World
             _listSignature = signature;
             _ids.Clear();
             _names.Clear();
+            _summaries.Clear();
+            _imageIds.Clear(); // 새 버전 사진으로 다시 받게
             foreach (var character in list.OrderBy(c => c.id))
             {
                 _ids.Add(character.id);
+                _summaries[character.id] = character;
                 if (!string.IsNullOrEmpty(character.name))
                 {
                     _names[character.id] = character.name;
@@ -235,16 +243,21 @@ namespace JobExperienceWorld.World
 
             // 양옆 카드는 캐릭터가 2명 이상일 때만 (1명이면 이미 그 캐릭터이거나 가운데에서 고름)
             var showSides = count >= 2 || (count == 1 && index < 0);
-            SetSide(_previousButton, showSides, count == 0 ? 0 : _ids[index < 0 ? count - 1 : (index - 1 + count) % count], "◀");
-            SetSide(_nextButton, showSides, count == 0 ? 0 : _ids[index < 0 ? 0 : (index + 1) % count], "▶");
+            var previousId = count == 0 ? 0 : _ids[index < 0 ? count - 1 : (index - 1 + count) % count];
+            var nextId = count == 0 ? 0 : _ids[index < 0 ? 0 : (index + 1) % count];
+            SetSide(_previousButton, showSides, previousId, "◀");
+            SetSide(_nextButton, showSides, nextId, "▶");
+            ShowPreview(_previousImage, showSides ? previousId : 0);
+            ShowPreview(_nextImage, showSides ? nextId : 0);
+            ShowPreview(_currentImage, index >= 0 ? id : 0);
 
-            // 가운데: 번호 + 이름 크게. 아직 안 골랐으면 ? + 지금 이름(플레이어 n)
+            // 가운데: 사진 아래 번호·이름. 아직 안 골랐으면 ? + 지금 이름(플레이어 n)
             if (_currentText != null)
             {
                 var local = NetworkPlayer.Local;
                 _currentText.text = index >= 0
-                    ? $"{id}번\n<size=80>{NameOf(id)}</size>\n<size=30>{index + 1} / {count}</size>"
-                    : $"?\n<size=56>{(local != null ? local.DisplayName : "")}</size>";
+                    ? $"{id}번 {NameOf(id)}\n<size=30>{index + 1} / {count}</size>"
+                    : $"?\n<size=40>{(local != null ? local.DisplayName : "")}</size>";
             }
 
             if (_hintText != null)
@@ -281,8 +294,93 @@ namespace JobExperienceWorld.World
             var label = button.GetComponentInChildren<Text>(true);
             if (visible && label != null)
             {
-                label.text = $"{arrow}\n{id}번\n<size=30>{NameOf(id)}</size>";
+                label.text = $"{arrow} {id}번\n<size=30>{NameOf(id)}</size>";
             }
+        }
+
+        // 사진 칸: 가운데 카드는 위쪽 큰 사진, 양옆 카드는 위쪽 작은 사진. 글자는 사진 아래로 내린다.
+        private void BuildPreviewImages()
+        {
+            if (_currentText != null)
+            {
+                var inner = (RectTransform)_currentText.transform.parent;
+                _currentImage = CreatePreviewImage(inner, new Vector2(270f, 300f), -16f);
+                var label = _currentText.rectTransform;
+                label.offsetMax = new Vector2(label.offsetMax.x, -330f);
+                _currentText.fontSize = 56;
+                _currentText.resizeTextForBestFit = true;
+                _currentText.resizeTextMinSize = 24;
+                _currentText.resizeTextMaxSize = 56;
+            }
+
+            _previousImage = BuildSideImage(_previousButton);
+            _nextImage = BuildSideImage(_nextButton);
+        }
+
+        private static RawImage BuildSideImage(Button button)
+        {
+            if (button == null)
+            {
+                return null;
+            }
+
+            var image = CreatePreviewImage((RectTransform)button.transform, new Vector2(170f, 188f), -14f);
+            var label = button.GetComponentInChildren<Text>(true);
+            if (label != null)
+            {
+                label.rectTransform.anchorMin = Vector2.zero;
+                label.rectTransform.anchorMax = Vector2.one;
+                label.rectTransform.offsetMin = new Vector2(8f, 8f);
+                label.rectTransform.offsetMax = new Vector2(-8f, -210f);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 20;
+                label.resizeTextMaxSize = label.fontSize;
+            }
+
+            return image;
+        }
+
+        private static RawImage CreatePreviewImage(RectTransform parent, Vector2 size, float top)
+        {
+            var rect = new GameObject("Preview", typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = new Vector2(0f, top);
+            var image = rect.gameObject.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            image.enabled = false;
+            return image;
+        }
+
+        // id 0 = 숨김. 사진이 없거나 아직 받는 중이면 빈 회색 칸.
+        private void ShowPreview(RawImage image, int id)
+        {
+            if (image == null || (_imageIds.TryGetValue(image, out var shown) && shown == id))
+            {
+                return;
+            }
+
+            _imageIds[image] = id;
+            image.enabled = id > 0;
+            image.texture = null;
+            image.color = UiPalette.Raised;
+            if (id <= 0 || !_summaries.TryGetValue(id, out var summary))
+            {
+                return;
+            }
+
+            CharacterService.Instance.LoadPreview(summary, texture =>
+            {
+                // 받는 사이 다른 캐릭터로 넘겼으면 버린다
+                if (image == null || texture == null || !_imageIds.TryGetValue(image, out var now) || now != id)
+                {
+                    return;
+                }
+
+                image.texture = texture;
+                image.color = Color.white;
+            });
         }
 
         private string NameOf(int id) => _names.TryGetValue(id, out var characterName) ? characterName : "";

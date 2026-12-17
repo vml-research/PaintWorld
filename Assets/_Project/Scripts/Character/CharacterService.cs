@@ -32,6 +32,8 @@ namespace JobExperienceWorld.Character
         public int id;
         public string name;
         public int version;
+        /// <summary>앞모습 미리보기 경로 (/characters/{id}/preview.png?v=N). 없으면 비어 있음 (지시서 059).</summary>
+        public string preview;
     }
 
     /// <summary>
@@ -283,8 +285,93 @@ namespace JobExperienceWorld.Character
             _scans.Remove(itemId);
         }
 
+        // ───── 미리보기 사진 (지시서 059): id마다 최신 버전 1장, 작아서(약 260 KB) 앱이 끝날 때까지 둔다 ─────
+        private class PreviewEntry
+        {
+            public string Path;
+            public Texture2D Texture;
+            public bool IsLoading;
+            public readonly List<Action<Texture2D>> Waiters = new List<Action<Texture2D>>();
+        }
+
+        private readonly Dictionary<int, PreviewEntry> _previews = new Dictionary<int, PreviewEntry>();
+
+        /// <summary>
+        /// 캐릭터 앞모습 사진. 없거나 실패하면 null. 받은 텍스처는 서비스가 갖고 있으니 Destroy하지 않는다
+        /// (새 버전 사진을 받으면 예전 것은 서비스가 지움 → 쓰는 쪽은 목록이 바뀌면 다시 요청).
+        /// </summary>
+        public void LoadPreview(CharacterSummary summary, Action<Texture2D> onDone)
+        {
+            if (summary == null || string.IsNullOrEmpty(summary.preview))
+            {
+                onDone(null);
+                return;
+            }
+
+            if (!_previews.TryGetValue(summary.id, out var entry) || entry.Path != summary.preview)
+            {
+                if (entry != null)
+                {
+                    DiscardPreview(entry);
+                }
+
+                entry = new PreviewEntry { Path = summary.preview };
+                _previews[summary.id] = entry;
+            }
+
+            if (entry.Texture != null)
+            {
+                onDone(entry.Texture);
+                return;
+            }
+
+            entry.Waiters.Add(onDone);
+            if (!entry.IsLoading)
+            {
+                entry.IsLoading = true;
+                StartCoroutine(LoadPreviewRoutine(summary.id, entry));
+            }
+        }
+
+        private IEnumerator LoadPreviewRoutine(int id, PreviewEntry entry)
+        {
+            Texture2D texture = null;
+            yield return GetTexture(entry.Path, t => texture = t);
+            entry.IsLoading = false;
+            var current = _previews.TryGetValue(id, out var e) && e == entry;
+            if (!current || texture == null)
+            {
+                if (texture != null) Destroy(texture); // 받는 사이 새 버전이 나옴
+                if (current) _previews.Remove(id);     // 실패: 다음 요청 때 다시 받음
+            }
+            else
+            {
+                texture.wrapMode = TextureWrapMode.Clamp;
+                entry.Texture = texture;
+            }
+
+            var waiters = entry.Waiters.ToArray();
+            entry.Waiters.Clear();
+            foreach (var waiter in waiters)
+            {
+                waiter(current ? texture : null);
+            }
+        }
+
+        private static void DiscardPreview(PreviewEntry entry)
+        {
+            if (entry.Texture != null) Destroy(entry.Texture);
+            entry.Texture = null;
+        }
+
         private void OnDestroy()
         {
+            foreach (var preview in _previews.Values)
+            {
+                DiscardPreview(preview);
+            }
+
+            _previews.Clear();
             foreach (var entry in _scans.Values)
             {
                 entry.Result?.Dispose();
