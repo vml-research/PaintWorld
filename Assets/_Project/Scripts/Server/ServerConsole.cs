@@ -194,6 +194,7 @@ namespace JobExperienceWorld.Server
             BindMatches();
             BindServer();
             BindUpdate();
+            BindQuest();
             BindLogs();
             CancelConfirm();
             SetPage(_page);
@@ -253,6 +254,7 @@ namespace JobExperienceWorld.Server
             Show(_hint, !_visible && Time.unscaledTime < _hintUntil);
             _characterServer.Tick();
             TickUpdate();
+            TickQuest();
             DrainLogs();
 
             _frames++;

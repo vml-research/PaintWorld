@@ -112,6 +112,13 @@
                         <ui:Button name="list" text="캐릭터 목록" class="action equal"/>
                         <ui:Button name="photos" text="사진 폴더" class="action equal"/>
                     </ui:VisualElement>
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="line">
+                            <ui:Label text="Quest" class="title grow"/>
+                            <ui:Button name="quest-launch" text="Quest 모두 실행" class="action primary"/>
+                        </ui:VisualElement>
+                        <ui:Label name="quest-info" class="caption wrap space"/>
+                    </ui:VisualElement>
                     <ui:VisualElement name="update-card" class="card">
                         <ui:VisualElement class="line">
                             <ui:Label text="서버 업데이트" class="title grow"/>

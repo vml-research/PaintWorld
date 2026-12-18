@@ -105,6 +105,6 @@ Assets/_Project/
   Prefabs/     NetworkPlayer.prefab
   Art/, UI/    월드 에셋, UI Toolkit 화면·테마
 Assets/Editor/ BuildScript.cs, 월드·타이틀 빌더, 서버 컨트롤 창
-docs/          BOARD.md(작업 현황), specs/(작업 지시서), reviews/(검토 보고서), event-1218.md(2차 행사 남은 일), server-pc-setup.md, dev-setup.md(새 PC 준비), agent-rules.md(AGENTS.md 사본), video/(설명 영상)
+docs/          BOARD.md(작업 현황), specs/(작업 지시서), reviews/(검토 보고서), event-1218.md(2차 행사 준비 기록, 2026-12-18 종료), server-pc-setup.md, dev-setup.md(새 PC 준비), agent-rules.md(AGENTS.md 사본), video/(설명 영상)
 tools/         deploy.ps1, deploy.sh
 ```

@@ -131,3 +131,6 @@ __pycache__/
 # 에이전트 규칙 문서 (로컬 전용)
 /AGENTS.md
 /CLAUDE.md
+
+# 발표 자료(용량 큼, 로컬 보관)
+/docs/slides/

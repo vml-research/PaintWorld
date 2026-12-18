@@ -107,6 +107,25 @@ public static class BuildScript
                 "-server -serverIp 127.0.0.1 -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile server.log");
             // 지시서 058: 관제 앱 [업데이트 적용]이 실행하는 업데이트 스크립트
             File.Copy("tools/server_update.ps1", Path.Combine(Path.GetDirectoryName(ServerOutputPath), "server_update.ps1"), true);
+            CopyAdb(Path.Combine(Path.GetDirectoryName(ServerOutputPath), "adb"));
+        }
+    }
+
+    // 관제 앱 [Quest 모두 실행]용: 서버 PC에는 Unity가 없으므로 Unity SDK의 adb를 함께 넣는다.
+    private static void CopyAdb(string target)
+    {
+        var source = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "AndroidPlayer", "SDK", "platform-tools");
+        if (!File.Exists(Path.Combine(source, "adb.exe")))
+        {
+            Debug.LogWarning($"[BuildScript] adb를 찾지 못해 서버 빌드에 넣지 않았습니다: {source}");
+            return;
+        }
+
+        Directory.CreateDirectory(target);
+        foreach (var name in new[] { "adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "libwinpthread-1.dll", "NOTICE.txt" })
+        {
+            var file = Path.Combine(source, name);
+            if (File.Exists(file)) File.Copy(file, Path.Combine(target, name), true);
         }
     }
 

@@ -4,7 +4,7 @@
 
 ## 0. PC 역할 나누기 (2026-12-15 결정)
 
-- **작업 PC(정본):** 최종 빌드, Quest 배포, 서버 PC 갱신, 12/18 행사 준비. 서명 키·런처 배포 키는 이 PC에만 있다.
+- **작업 PC(정본):** 최종 빌드, Quest 배포, 서버 PC 갱신, 행사 준비. 서명 키·런처 배포 키는 이 PC에만 있다.
 - **집 PC:** 게임 재미 검증과 UI·UX 개선만 한다. 아래 1·2(Unity·Git·uv), 3, 5만 하면 된다. 4(키·환경 변수)와 Blender는 필요 없다.
 
 집 PC에서 시험하는 법:
@@ -97,4 +97,4 @@ url = "http://127.0.0.1:8080/mcp"
 - 새 UI는 UI Toolkit(UXML·USS)으로 만든다. 기존 OnGUI 화면은 요청 없이 바꾸지 않는다. 한글 폰트는 Pretendard.
 - Play 중 `Assets/_Project/UI/Fonts/Pretendard-*-SDF.asset`에 커닝 정보가 쌓여 수만 줄 변경이 생긴다. 커밋하지 말고 되돌린다. `Title_Fade.mat` 렌더 큐가 3000으로 바뀌면 4000으로 되돌린다. 빌드 중 `ProjectSettings.asset` preloadedAssets에 XR 설정이 잠깐 붙는 것도 커밋하지 않는다.
 - Quest가 개발자 모드인데도 설치한 앱 실행을 "개발자 모드 필요"로 막으면 먼저 재부팅한다(확인: `adb logcat -d | findstr Mvan`).
-- 12/18 2차 행사 남은 일 전체는 [`event-1218.md`](event-1218.md).
+- 12/18 2차 행사 준비 기록(2026-12-18 종료)은 [`event-1218.md`](event-1218.md).
